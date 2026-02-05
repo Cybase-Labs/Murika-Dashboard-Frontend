@@ -1,4 +1,4 @@
-name: prod-murika-dashboard-frontend
+name: production-murika-dashboard-frontend
 
 services:
   prod-murika-dashboard-frontend:
