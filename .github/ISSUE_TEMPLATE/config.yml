@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Shadcn-Admin Discussions
-    url: https://github.com/satnaing/shadcn-admin/discussions
-    about: Please ask and answer questions here.
+  - name: Murika Dashboard Frontend Issues
+    url: https://github.com/Cybase-Labs/Murika-Dashboard-Frontend/issues
+    about: Report issues or ask questions regarding the Murika Dashboard Frontend project.

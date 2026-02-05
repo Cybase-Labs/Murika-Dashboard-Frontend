@@ -1,0 +1,24 @@
+name: prod-murika-dashboard-frontend
+
+services:
+  prod-murika-dashboard-frontend:
+    image: ghcr.io/cybase-labs/murika-dashboard-frontend:production
+    restart: unless-stopped
+    environment:
+      - VITE_PUBLIC_API_BASE_URL=${VITE_PUBLIC_API_BASE_URL}
+      - VITE_PUBLIC_API_FILE_URL=${VITE_PUBLIC_API_FILE_URL}
+      - VITE_PUBLIC_GOOGLE_CLIENT_ID=${VITE_PUBLIC_GOOGLE_CLIENT_ID}
+      - NODE_OPTIONS="--max-old-space-size=400"
+    networks:
+      - web_net
+    deploy:
+      resources:
+        limits:
+          memory: 600M
+          cpus: '1.0'
+        reservations:
+          memory: 300M
+
+networks:
+  web_net:
+    external: true

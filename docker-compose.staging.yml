@@ -1,0 +1,30 @@
+name: staging-murika-dashboard-frontend
+
+services:
+  staging-murika-dashboard-frontend:
+    image: ghcr.io/cybase-labs/murika-dashboard-frontend:staging
+    restart: unless-stopped
+    environment:
+      - VITE_PUBLIC_API_BASE_URL=${VITE_PUBLIC_API_BASE_URL}
+      - VITE_PUBLIC_API_FILE_URL=${VITE_PUBLIC_API_FILE_URL}
+      - VITE_PUBLIC_GOOGLE_CLIENT_ID=${VITE_PUBLIC_GOOGLE_CLIENT_ID}
+      - NODE_OPTIONS="--max-old-space-size=400"
+    networks:
+      - web_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 600M
+          cpus: '1.0'
+        reservations:
+          memory: 300M
+
+networks:
+  web_network:
+    external: true
