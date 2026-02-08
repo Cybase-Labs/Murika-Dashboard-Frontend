@@ -8,7 +8,7 @@ import {
   Settings,
   Wrench,
   UserCog,
-  Users,
+  User2,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -36,7 +36,7 @@ export const sidebarData: SidebarData = {
         {
           title: 'Users',
           url: '/users',
-          icon: Users,
+          icon: User2,
         },
       ],
     },

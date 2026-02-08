@@ -10,10 +10,18 @@ import { AppTitle } from './app-title'
 import { sidebarData } from './data/sidebar-data'
 import { NavGroup } from './nav-group'
 import { NavUser } from './nav-user'
+import { useAuthStore } from '@/stores/auth-store'
 // import { TeamSwitcher } from './team-switcher'
 
 export function AppSidebar() {
   const { collapsible, variant } = useLayout()
+  const { auth } = useAuthStore()
+
+  // If user is not authenticated, do not render the sidebar
+  if (!auth.accessToken || !auth.user) {
+    return null
+  }
+
   return (
     <Sidebar collapsible={collapsible} variant={variant}>
       <SidebarHeader>
@@ -28,7 +36,7 @@ export function AppSidebar() {
         ))}
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={sidebarData.user} />
+        <NavUser user={{...auth.user, avatar: '/avatars/shadcn.jpg'}} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
