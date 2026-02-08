@@ -1,8 +1,8 @@
 import { useSearch } from '@tanstack/react-router'
 import { Logo } from '@/assets/logo'
 import { cn } from '@/lib/utils'
-import dashboardDark from './assets/dashboard-dark.png'
-import dashboardLight from './assets/dashboard-light.png'
+import dashboardDark from './assets/murika-site-1.png'
+import dashboardLight from './assets/murika-site-1.png'
 import { UserAuthForm } from './components/user-auth-form'
 
 export function SignIn() {
@@ -14,7 +14,7 @@ export function SignIn() {
         <div className='mx-auto flex w-full flex-col justify-center space-y-2 py-8 sm:w-[480px] sm:p-8'>
           <div className='mb-4 flex items-center justify-center'>
             <Logo className='me-2' />
-            <h1 className='text-xl font-medium'>Shadcn Admin</h1>
+            <h1 className='text-xl font-medium'>Murika Admin</h1>
           </div>
         </div>
         <div className='mx-auto flex w-full max-w-sm flex-col justify-center space-y-2'>
@@ -54,14 +54,14 @@ export function SignIn() {
       >
         <img
           src={dashboardLight}
-          className='dark:hidden'
+          className='dark:hidden border'
           width={1024}
           height={1151}
           alt='Shadcn-Admin'
         />
         <img
           src={dashboardDark}
-          className='hidden dark:block'
+          className='hidden dark:block border'
           width={1024}
           height={1138}
           alt='Shadcn-Admin'
