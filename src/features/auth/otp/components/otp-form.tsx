@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from '@tanstack/react-router'
 import { showSubmittedData } from '@/lib/show-submitted-data'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -28,10 +27,11 @@ const formSchema = z.object({
     .max(6, 'Please enter the 6-digit code.'),
 })
 
-type OtpFormProps = React.HTMLAttributes<HTMLFormElement>
+type OtpFormProps = React.HTMLAttributes<HTMLFormElement> & {
+  submit?: (otp: string) => Promise<void>
+}
 
-export function OtpForm({ className, ...props }: OtpFormProps) {
-  const navigate = useNavigate()
+export function OtpForm({ className, submit, ...props }: OtpFormProps) {
   const [isLoading, setIsLoading] = useState(false)
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -44,12 +44,18 @@ export function OtpForm({ className, ...props }: OtpFormProps) {
 
   function onSubmit(data: z.infer<typeof formSchema>) {
     setIsLoading(true)
-    showSubmittedData(data)
-
-    setTimeout(() => {
-      setIsLoading(false)
-      navigate({ to: '/' })
-    }, 1000)
+    
+    if(submit != undefined) {
+      submit(data.otp)
+      .finally(() => {
+        setIsLoading(false)
+      })
+    } else {
+      showSubmittedData(data)
+      setTimeout(() => {
+        setIsLoading(false)
+      }, 1000)
+    }
   }
 
   return (

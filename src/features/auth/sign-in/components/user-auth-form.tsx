@@ -5,9 +5,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Loader2, LogIn } from 'lucide-react'
 import { toast } from 'sonner'
-import { IconFacebook, IconGithub } from '@/assets/brand-icons'
+import { IconGmail } from '@/assets/brand-icons'
 import { useAuthStore } from '@/stores/auth-store'
-import { sleep, cn } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -19,6 +19,8 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
+import { login } from '@/api/auth';
+import { GoogleAuthButton } from './google-auth-button'
 
 const formSchema = z.object({
   email: z.email({
@@ -27,7 +29,7 @@ const formSchema = z.object({
   password: z
     .string()
     .min(1, 'Please enter your password')
-    .min(7, 'Password must be at least 7 characters long'),
+    .min(3, 'Password must be at least 3 characters long'),
 })
 
 interface UserAuthFormProps extends React.HTMLAttributes<HTMLFormElement> {
@@ -54,22 +56,25 @@ export function UserAuthForm({
   function onSubmit(data: z.infer<typeof formSchema>) {
     setIsLoading(true)
 
-    toast.promise(sleep(2000), {
+    toast.promise(login(data.email, data.password).then(response=> {
+      if(response.data.user.role.toLowerCase() !== 'admin') {
+        throw new Error('Forbidden: You do not have access to this application.')
+      }
+      return response
+    }), {
       loading: 'Signing in...',
-      success: () => {
+      success: (res) => {
         setIsLoading(false)
 
-        // Mock successful authentication with expiry computed at success time
-        const mockUser = {
-          accountNo: 'ACC001',
-          email: data.email,
-          role: ['user'],
-          exp: Date.now() + 24 * 60 * 60 * 1000, // 24 hours from now
-        }
-
         // Set user and access token
-        auth.setUser(mockUser)
-        auth.setAccessToken('mock-access-token')
+        auth.setUser({
+          id: res.data.user.id,
+          name: res.data.user.email.split('@')[0], // Assuming name is the part before '@'
+          email: res.data.user.email,
+          role: [res.data.user.role],
+          exp: new Date(res.data.refreshTokenExpiry),
+        })
+        auth.setAccessToken(res.data.token)
 
         // Redirect to the stored location or default to dashboard
         const targetPath = redirectTo || '/'
@@ -77,7 +82,10 @@ export function UserAuthForm({
 
         return `Welcome back, ${data.email}!`
       },
-      error: 'Error',
+      error: () => {
+        setIsLoading(false)
+        return 'Failed to sign in. Please check your credentials and try again.'
+      },
     })
   }
 
@@ -137,12 +145,12 @@ export function UserAuthForm({
         </div>
 
         <div className='grid grid-cols-2 gap-2'>
-          <Button variant='outline' type='button' disabled={isLoading}>
-            <IconGithub className='h-4 w-4' /> GitHub
-          </Button>
-          <Button variant='outline' type='button' disabled={isLoading}>
-            <IconFacebook className='h-4 w-4' /> Facebook
-          </Button>
+          <Link to='/email-sign-in'>
+            <Button variant='outline' type='button' disabled={isLoading} className='w-full'>
+              <IconGmail className='h-4 w-4' /> Email
+            </Button>
+          </Link>
+          <GoogleAuthButton disabled={isLoading}/>
         </div>
       </form>
     </Form>
