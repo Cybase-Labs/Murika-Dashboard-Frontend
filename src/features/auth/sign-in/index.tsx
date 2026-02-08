@@ -18,10 +18,10 @@ export function SignIn() {
           </div>
         </div>
         <div className='mx-auto flex w-full max-w-sm flex-col justify-center space-y-2'>
-          <div className='flex flex-col space-y-2 text-start'>
+          <div className='flex flex-col space-y-2 text-start mb-4'>
             <h2 className='text-lg font-semibold tracking-tight'>Sign in</h2>
             <p className='text-sm text-muted-foreground'>
-              Enter your email and password below <br />
+              Enter your administration email and password below 
               to log into your account
             </p>
           </div>

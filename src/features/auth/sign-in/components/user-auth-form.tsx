@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Loader2, LogIn } from 'lucide-react'
 import { toast } from 'sonner'
-import { IconGoogle, IconGmail } from '@/assets/brand-icons'
+import { IconGmail } from '@/assets/brand-icons'
 import { useAuthStore } from '@/stores/auth-store'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -20,15 +20,16 @@ import {
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
 import { login } from '@/api/auth';
+import { GoogleAuthButton } from './google-auth-button'
 
-const emailPasswordSchema = z.object({
+const formSchema = z.object({
   email: z.email({
     error: (iss) => (iss.input === '' ? 'Please enter your email' : undefined),
   }),
   password: z
     .string()
     .min(1, 'Please enter your password')
-    .min(7, 'Password must be at least 7 characters long'),
+    .min(3, 'Password must be at least 3 characters long'),
 })
 
 interface UserAuthFormProps extends React.HTMLAttributes<HTMLFormElement> {
@@ -44,18 +45,23 @@ export function UserAuthForm({
   const navigate = useNavigate()
   const { auth } = useAuthStore()
 
-  const form = useForm<z.infer<typeof emailPasswordSchema>>({
-    resolver: zodResolver(emailPasswordSchema),
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
     defaultValues: {
       email: '',
       password: '',
     },
   })
 
-  function onSubmit(data: z.infer<typeof emailPasswordSchema>) {
+  function onSubmit(data: z.infer<typeof formSchema>) {
     setIsLoading(true)
 
-    toast.promise(login(data.email, data.password), {
+    toast.promise(login(data.email, data.password).then(response=> {
+      if(response.data.user.role.toLowerCase() !== 'admin') {
+        throw new Error('Forbidden: You do not have access to this application.')
+      }
+      return response
+    }), {
       loading: 'Signing in...',
       success: (res) => {
         setIsLoading(false)
@@ -76,7 +82,10 @@ export function UserAuthForm({
 
         return `Welcome back, ${data.email}!`
       },
-      error: 'Signing in failed. Please check your credentials and try again.',
+      error: () => {
+        setIsLoading(false)
+        return 'Failed to sign in. Please check your credentials and try again.'
+      },
     })
   }
 
@@ -136,12 +145,12 @@ export function UserAuthForm({
         </div>
 
         <div className='grid grid-cols-2 gap-2'>
-          <Button variant='outline' type='button' disabled={isLoading}>
-            <IconGmail className='h-4 w-4' /> Email
-          </Button>
-          <Button variant='outline' type='button' disabled={isLoading}>
-            <IconGoogle className='h-4 w-4' /> Google
-          </Button>
+          <Link to='/email-sign-in'>
+            <Button variant='outline' type='button' disabled={isLoading} className='w-full'>
+              <IconGmail className='h-4 w-4' /> Email
+            </Button>
+          </Link>
+          <GoogleAuthButton disabled={isLoading}/>
         </div>
       </form>
     </Form>
