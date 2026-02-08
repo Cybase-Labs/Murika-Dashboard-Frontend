@@ -43,7 +43,7 @@ export async function resetPassword(username: string): Promise<ResBodyDTO<string
 }
 
 export async function confirmResetPassword(otp: string, newPassword: string, sessionId?: string): Promise<ResBodyDTO<string>> {
-    return apiClient.post('/v1/auth/confirm-reset-password', { otp, newPassword, sessionId })
+    return apiClient.put('/v1/auth/confirm-reset-password', { otp, newPassword, sessionId })
     .then(response => {
         return response.data;
     })
