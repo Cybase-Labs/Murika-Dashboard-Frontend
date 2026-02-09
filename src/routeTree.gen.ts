@@ -18,6 +18,7 @@ import { Route as errors403RouteImport } from './routes/(errors)/403'
 import { Route as errors401RouteImport } from './routes/(errors)/401'
 import { Route as authSignInOtpRouteImport } from './routes/(auth)/sign-in-otp'
 import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
+import { Route as authResetPasswordOtpRouteImport } from './routes/(auth)/reset-password-otp'
 import { Route as authOtpRouteImport } from './routes/(auth)/otp'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as authEmailSignInRouteImport } from './routes/(auth)/email-sign-in'
@@ -76,6 +77,11 @@ const authSignInOtpRoute = authSignInOtpRouteImport.update({
 const authSignInRoute = authSignInRouteImport.update({
   id: '/(auth)/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authResetPasswordOtpRoute = authResetPasswordOtpRouteImport.update({
+  id: '/(auth)/reset-password-otp',
+  path: '/reset-password-otp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const authOtpRoute = authOtpRouteImport.update({
@@ -167,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/email-sign-in': typeof authEmailSignInRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
+  '/reset-password-otp': typeof authResetPasswordOtpRoute
   '/sign-in': typeof authSignInRoute
   '/sign-in-otp': typeof authSignInOtpRoute
   '/401': typeof errors401Route
@@ -191,6 +198,7 @@ export interface FileRoutesByTo {
   '/email-sign-in': typeof authEmailSignInRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
+  '/reset-password-otp': typeof authResetPasswordOtpRoute
   '/sign-in': typeof authSignInRoute
   '/sign-in-otp': typeof authSignInOtpRoute
   '/401': typeof errors401Route
@@ -218,6 +226,7 @@ export interface FileRoutesById {
   '/(auth)/email-sign-in': typeof authEmailSignInRoute
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/otp': typeof authOtpRoute
+  '/(auth)/reset-password-otp': typeof authResetPasswordOtpRoute
   '/(auth)/sign-in': typeof authSignInRoute
   '/(auth)/sign-in-otp': typeof authSignInOtpRoute
   '/(errors)/401': typeof errors401Route
@@ -245,6 +254,7 @@ export interface FileRouteTypes {
     | '/email-sign-in'
     | '/forgot-password'
     | '/otp'
+    | '/reset-password-otp'
     | '/sign-in'
     | '/sign-in-otp'
     | '/401'
@@ -269,6 +279,7 @@ export interface FileRouteTypes {
     | '/email-sign-in'
     | '/forgot-password'
     | '/otp'
+    | '/reset-password-otp'
     | '/sign-in'
     | '/sign-in-otp'
     | '/401'
@@ -295,6 +306,7 @@ export interface FileRouteTypes {
     | '/(auth)/email-sign-in'
     | '/(auth)/forgot-password'
     | '/(auth)/otp'
+    | '/(auth)/reset-password-otp'
     | '/(auth)/sign-in'
     | '/(auth)/sign-in-otp'
     | '/(errors)/401'
@@ -321,6 +333,7 @@ export interface RootRouteChildren {
   authEmailSignInRoute: typeof authEmailSignInRoute
   authForgotPasswordRoute: typeof authForgotPasswordRoute
   authOtpRoute: typeof authOtpRoute
+  authResetPasswordOtpRoute: typeof authResetPasswordOtpRoute
   authSignInRoute: typeof authSignInRoute
   authSignInOtpRoute: typeof authSignInOtpRoute
   errors401Route: typeof errors401Route
@@ -393,6 +406,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof authSignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/reset-password-otp': {
+      id: '/(auth)/reset-password-otp'
+      path: '/reset-password-otp'
+      fullPath: '/reset-password-otp'
+      preLoaderRoute: typeof authResetPasswordOtpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(auth)/otp': {
@@ -556,6 +576,7 @@ const rootRouteChildren: RootRouteChildren = {
   authEmailSignInRoute: authEmailSignInRoute,
   authForgotPasswordRoute: authForgotPasswordRoute,
   authOtpRoute: authOtpRoute,
+  authResetPasswordOtpRoute: authResetPasswordOtpRoute,
   authSignInRoute: authSignInRoute,
   authSignInOtpRoute: authSignInOtpRoute,
   errors401Route: errors401Route,
