@@ -2,6 +2,7 @@ import z from 'zod'
 import { createFileRoute } from '@tanstack/react-router'
 import { Users } from '@/features/users'
 import { roles } from '@/features/users/data/data'
+import { EStatus } from '@/api/types/auth'
 
 const usersSearchSchema = z.object({
   page: z.number().optional().catch(1),
@@ -10,10 +11,9 @@ const usersSearchSchema = z.object({
   status: z
     .array(
       z.union([
-        z.literal('active'),
-        z.literal('inactive'),
-        z.literal('invited'),
-        z.literal('suspended'),
+        z.literal(EStatus.ACTIVE),
+        z.literal(EStatus.INACTIVE),
+        z.literal(EStatus.DELETED),
       ])
     )
     .optional()
