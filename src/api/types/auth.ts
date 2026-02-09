@@ -1,11 +1,24 @@
+
+export enum EUserRole {
+  ADMIN = 'ADMIN',
+  MODERATOR = 'MODERATOR',
+  USER = 'USER',
+}
+
+export enum EStatus {
+  ACTIVE = 'ACTIVE',
+  INACTIVE = 'INACTIVE',
+  DELETED = 'DELETED',
+}
+
 export class UserDTO {
     id: string;
     email: string;
     phone: string | null;
     emailVerified: boolean;
     phoneVerified: boolean;
-    role: string;
-    status: string;
+    role: EUserRole;
+    status: EStatus;
     createdAt: string;
     updatedAt: string;
 
@@ -15,8 +28,8 @@ export class UserDTO {
         phone: string | null,
         emailVerified: boolean,
         phoneVerified: boolean,
-        role: string,
-        status: string,
+        role: EUserRole,
+        status: EStatus,
         createdAt: string,
         updatedAt: string
     ) {
