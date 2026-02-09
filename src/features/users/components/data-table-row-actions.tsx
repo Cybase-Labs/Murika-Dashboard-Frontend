@@ -10,11 +10,11 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { type User } from '../data/schema'
 import { useUsers } from './users-provider'
+import { UserDTO } from '@/api/types/auth'
 
 type DataTableRowActionsProps = {
-  row: Row<User>
+  row: Row<UserDTO>
 }
 
 export function DataTableRowActions({ row }: DataTableRowActionsProps) {
