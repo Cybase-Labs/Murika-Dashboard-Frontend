@@ -9,13 +9,35 @@ import { UsersDialogs } from './components/users-dialogs'
 import { UsersPrimaryButtons } from './components/users-primary-buttons'
 import { UsersProvider } from './components/users-provider'
 import { UsersTable } from './components/users-table'
-import { users } from './data/users'
+import { UserDTO } from '@/api/types/auth'
+import { useEffect, useState } from 'react'
+import { getAllPaginatedUsers } from '@/api/auth'
+import { PaginatedResBodyDTO } from '@/api/types/response'
 
 const route = getRouteApi('/_authenticated/users/')
 
 export function Users() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
+  const [systemUsers, setSystemUsers] = useState<Omit<PaginatedResBodyDTO<UserDTO>, "message" | "statusCode">>({
+    data: [] as UserDTO[],
+    total: 0,
+    totalPages: 0,
+    page: 1,
+    limit: 10,
+    hasNextPage: false,
+    hasPrevPage: false
+  });
+  
+  useEffect(() => {
+    getAllPaginatedUsers(search.page ?? 1, search.pageSize ?? 10)
+      .then(response => {
+        setSystemUsers(response);
+      })
+      .catch(error => {
+        console.error("Failed to fetch users:", error);
+      });
+  }, [search])
 
   return (
     <UsersProvider>
@@ -33,12 +55,12 @@ export function Users() {
           <div>
             <h2 className='text-2xl font-bold tracking-tight'>User List</h2>
             <p className='text-muted-foreground'>
-              Manage your users and their roles here.
+              Manage users and their roles here.
             </p>
           </div>
           <UsersPrimaryButtons />
         </div>
-        <UsersTable data={users} search={search} navigate={navigate} />
+        <UsersTable data={systemUsers.data} search={search} navigate={navigate} />
       </Main>
 
       <UsersDialogs />

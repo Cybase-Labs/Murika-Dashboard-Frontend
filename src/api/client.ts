@@ -11,8 +11,8 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
     const token = getCookie(ACCESS_TOKEN);
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (token && JSON.parse(token)) {
+      config.headers.Authorization = `Bearer ${JSON.parse(token)}`;
     }
     return config;
 });

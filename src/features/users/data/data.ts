@@ -1,35 +1,29 @@
-import { Shield, UserCheck, Users, CreditCard } from 'lucide-react'
-import { type UserStatus } from './schema'
+import { UserCheck, Users, User } from 'lucide-react'
+import { EStatus, EUserRole } from '@/api/types/auth'
 
-export const callTypes = new Map<UserStatus, string>([
-  ['active', 'bg-teal-100/30 text-teal-900 dark:text-teal-200 border-teal-200'],
-  ['inactive', 'bg-neutral-300/40 border-neutral-300'],
-  ['invited', 'bg-sky-200/40 text-sky-900 dark:text-sky-100 border-sky-300'],
+export const callTypes = new Map<EStatus, string>([
+  [EStatus.ACTIVE, 'bg-teal-100/30 text-teal-900 dark:text-teal-200 border-teal-200'],
+  [EStatus.INACTIVE, 'bg-neutral-300/40 border-neutral-300'],
   [
-    'suspended',
+    EStatus.DELETED,
     'bg-destructive/10 dark:bg-destructive/50 text-destructive dark:text-primary border-destructive/10',
   ],
 ])
 
 export const roles = [
   {
-    label: 'Superadmin',
-    value: 'superadmin',
-    icon: Shield,
-  },
-  {
     label: 'Admin',
-    value: 'admin',
+    value: EUserRole.ADMIN,
     icon: UserCheck,
   },
   {
-    label: 'Manager',
-    value: 'manager',
+    label: 'Moderator',
+    value: EUserRole.MODERATOR,
     icon: Users,
   },
   {
-    label: 'Cashier',
-    value: 'cashier',
-    icon: CreditCard,
+    label: 'User',
+    value: EUserRole.USER,
+    icon: User,
   },
 ] as const
