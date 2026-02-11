@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import useDialogState from '@/hooks/use-dialog-state'
 import { UserDTO } from '@/api/types/auth'
 
-type UsersDialogType = 'invite' | 'add' | 'edit' | 'delete'
+type UsersDialogType = 'invite' | 'suspend' | 'delete'
 
 type UsersContextType = {
   open: UsersDialogType | null
