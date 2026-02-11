@@ -26,22 +26,20 @@ import { roles } from '../data/data'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 import { usersColumns as columns } from './users-columns'
 import { EStatus, UserDTO } from '@/api/types/auth'
+import { getAllPaginatedUsers } from '@/api/auth'
+import { useQuery } from '@tanstack/react-query'
+import { PaginatedResBodyDTO } from '@/api/types/response'
 
 type DataTableProps = {
-  data: UserDTO[]
   search: Record<string, unknown>
   navigate: NavigateFn
 }
 
-export function UsersTable({ data, search, navigate }: DataTableProps) {
+export function UsersTable({ search, navigate }: DataTableProps) {
   // Local UI-only states
   const [rowSelection, setRowSelection] = useState({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [sorting, setSorting] = useState<SortingState>([])
-
-  // Local state management for table (uncomment to use local-only state, not synced with URL)
-  // const [columnFilters, onColumnFiltersChange] = useState<ColumnFiltersState>([])
-  // const [pagination, onPaginationChange] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 })
 
   // Synced with URL states (keys/defaults mirror users route search schema)
   const {
@@ -63,9 +61,19 @@ export function UsersTable({ data, search, navigate }: DataTableProps) {
     ],
   })
 
+  const [prevData, setPrevData] = useState<PaginatedResBodyDTO<UserDTO> | undefined>(undefined)
+  const dataQuery = useQuery<PaginatedResBodyDTO<UserDTO>>({
+    queryKey: ['data', pagination],
+    queryFn: () => getAllPaginatedUsers(pagination.pageIndex + 1, pagination.pageSize).then(resBody=> { // API is 1-indexed, table is 0-indexed
+      setPrevData(resBody);
+      return resBody;
+    }),
+    placeholderData: prevData, // use prev data so you don't have 0 rows flash while changing pages/loading next page
+  })
+
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data,
+    data: dataQuery.data?.data ?? [],
     columns,
     state: {
       sorting,
@@ -74,6 +82,8 @@ export function UsersTable({ data, search, navigate }: DataTableProps) {
       columnFilters,
       columnVisibility,
     },
+    rowCount: dataQuery.data?.total ?? 0,
+    manualPagination: true,
     enableRowSelection: true,
     onPaginationChange,
     onColumnFiltersChange,
