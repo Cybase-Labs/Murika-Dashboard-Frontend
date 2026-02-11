@@ -35,10 +35,10 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           <DropdownMenuItem
             onClick={() => {
               setCurrentRow(row.original)
-              setOpen('edit')
+              setOpen('suspend')
             }}
           >
-            Edit
+            Suspend
             <DropdownMenuShortcut>
               <UserPen size={16} />
             </DropdownMenuShortcut>
