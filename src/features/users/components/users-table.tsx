@@ -25,10 +25,11 @@ import { DataTablePagination, DataTableToolbar } from '@/components/data-table'
 import { roles } from '../data/data'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 import { usersColumns as columns } from './users-columns'
-import { EStatus, UserDTO } from '@/api/types/auth'
+import { UserDTO } from '@/api/types/auth'
 import { getAllPaginatedUsers } from '@/api/auth'
 import { useQuery } from '@tanstack/react-query'
 import { PaginatedResBodyDTO } from '@/api/types/response'
+import { EStatus } from '@/api/types/common'
 
 type DataTableProps = {
   search: Record<string, unknown>
@@ -63,7 +64,7 @@ export function UsersTable({ search, navigate }: DataTableProps) {
 
   const [prevData, setPrevData] = useState<PaginatedResBodyDTO<UserDTO> | undefined>(undefined)
   const dataQuery = useQuery<PaginatedResBodyDTO<UserDTO>>({
-    queryKey: ['data', pagination],
+    queryKey: ['data', 'users', pagination],
     queryFn: () => getAllPaginatedUsers(pagination.pageIndex + 1, pagination.pageSize).then(resBody=> { // API is 1-indexed, table is 0-indexed
       setPrevData(resBody);
       return resBody;
