@@ -58,3 +58,11 @@ export function getPageNumbers(currentPage: number, totalPages: number) {
 
   return rangeWithDots
 }
+
+export function clipTextEllipsis(text: string, maxLength: number) {
+  if (!text) return ''
+  if (text.length <= maxLength) {
+    return text
+  }
+  return text.slice(0, maxLength) + '...'
+}

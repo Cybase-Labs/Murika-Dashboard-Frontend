@@ -16,3 +16,5 @@ apiClient.interceptors.request.use((config) => {
     }
     return config;
 });
+
+export const filesBaseURL = import.meta.env.VITE_PUBLIC_API_FILE_URL || ''
