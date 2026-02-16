@@ -17,10 +17,13 @@ import {
 } from '@tanstack/react-table'
 import { useEffect, useState } from "react";
 import { resourceColumns as columns } from "./resources-columns";
-import { cn } from "@/lib/utils"
+import { clipTextEllipsis, cn } from "@/lib/utils"
 import { EStatus } from "@/api/types/common"
 import { DataTablePagination, DataTableToolbar } from "@/components/data-table"
 import { filesBaseURL } from "@/api/client";
+import { Button } from "@/components/ui/button";
+import { EditIcon, Trash2Icon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 type ResourcesProps = {
     search: Record<string, unknown>
@@ -94,13 +97,14 @@ export function Resources({ search, navigate }: ResourcesProps) {
         <div
             className={cn(
                 'max-sm:has-[div[role="toolbar"]]:mb-16', // Add margin bottom to the table on mobile when the toolbar is visible
-                'flex flex-1 flex-col gap-4'
+                'flex flex-1 flex-col gap-4 mt-8'
             )}
         >
             <DataTableToolbar
                 table={table}
                 searchPlaceholder='Filter resources...'
                 searchKey='title'
+                viewOptions={false}
                 filters={[
                     {
                         columnId: 'status',
@@ -113,13 +117,13 @@ export function Resources({ search, navigate }: ResourcesProps) {
                     },
                 ]}
             />
-            <div className='overflow-hidden'>
+            <div className="h-auto">
                 {/* 1 col in sm, 2 in md, 3 in lg+ */}
                 <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
                     {table.getRowModel().rows.map(row => (
                         <div
                             key={row.original.id}
-                            className='border rounded cursor-pointer hover:bg-muted'
+                            className='flex flex-col h-full border rounded cursor-pointer hover:bg-muted bg-card'
                         >
                             {row.original.coverImageId ? (
                                 <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.coverImageId} alt={row.original.title} className='w-full h-56 object-cover rounded bg-muted' />
@@ -128,9 +132,36 @@ export function Resources({ search, navigate }: ResourcesProps) {
                                     No Image
                                 </div>
                             )}
-                            <div className="p-4 flex flex-col gap-2">
+                            <div className="h-full p-4 flex flex-col gap-2">
                                 <div className='text-lg font-semibold'>{row.original.title}</div>
-                                <div className='text-sm text-gray-800' dangerouslySetInnerHTML={{ __html: row.original.content ?? '' }}></div>
+                                <div className='text-sm text-gray-800 dark:text-gray-300' dangerouslySetInnerHTML={{ __html: clipTextEllipsis(row.original.content ?? '', 200)}}></div>
+                                {row.original.isPublished? (
+                                    <Badge variant="default" className="w-max">
+                                        Published
+                                    </Badge>
+                                ) : (
+                                    <Badge variant="outline" className="w-max">
+                                        Draft
+                                    </Badge>
+                                )}
+                                {row.original.tags.length > 0 && (
+                                    <div className="flex flex-wrap gap-1">
+                                        {row.original.tags.map(tag => (
+                                            <Badge key={tag} variant="outline" className="w-max">
+                                                {tag}
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                )}
+                                <div className="h-full"/>
+                                <div className="w-full flex gap-x-2 justify-end items-center">
+                                    <Button variant="outline" size="sm">
+                                        <EditIcon className="h-4 w-4" />
+                                    </Button>
+                                    <Button variant="destructive" size="sm" className="ml-2">
+                                        <Trash2Icon className="h-4 w-4" />
+                                    </Button>
+                                </div>
                             </div>
                         </div>
                     ))}

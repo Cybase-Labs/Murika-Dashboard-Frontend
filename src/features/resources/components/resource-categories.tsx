@@ -17,10 +17,12 @@ import {
 } from '@tanstack/react-table'
 import { useEffect, useState } from "react"
 import { resourceCategoriesColumns as columns } from "./resource-categories-columns"
-import { cn } from "@/lib/utils"
+import { clipTextEllipsis, cn } from "@/lib/utils"
 import { EStatus } from "@/api/types/common"
 import { DataTableToolbar, DataTablePagination } from "@/components/data-table"
 import { filesBaseURL } from "@/api/client"
+import { Button } from "@/components/ui/button"
+import { EditIcon, Trash2Icon } from "lucide-react"
 
 type CategoriesProps = {
     search: Record<string, unknown>
@@ -102,6 +104,7 @@ export function ResourceCategories({ search, navigate }: CategoriesProps) {
                 table={table}
                 searchPlaceholder='Filter categories...'
                 searchKey='name'
+                viewOptions={false}
                 filters={[
                     {
                         columnId: 'status',
@@ -120,7 +123,7 @@ export function ResourceCategories({ search, navigate }: CategoriesProps) {
                     {table.getRowModel().rows.map(row => (
                         <div
                             key={row.original.id}
-                            className='border rounded cursor-pointer hover:bg-muted'
+                            className='flex flex-col h-full border rounded cursor-pointer hover:bg-muted bg-card'
                         >
                             {row.original.iconFileId ? (
                                 <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.iconFileId} alt={row.original.name} className='w-full h-56 object-cover rounded bg-muted' />
@@ -129,9 +132,18 @@ export function ResourceCategories({ search, navigate }: CategoriesProps) {
                                     No Icon
                                 </div>
                             )}
-                            <div className="p-4 flex flex-col gap-2">
+                            <div className="h-full p-4 flex flex-col gap-2">
                                 <div className='text-lg font-semibold'>{row.original.name}</div>
-                                <div className='text-sm text-gray-800' dangerouslySetInnerHTML={{ __html: row.original.description ?? '' }}></div>
+                                <div className='text-sm text-gray-800' dangerouslySetInnerHTML={{ __html: clipTextEllipsis(row.original.description ?? '', 200)}}></div>
+                                <div className="h-full"/>
+                                <div className="w-full flex gap-x-2 justify-end items-center">
+                                    <Button variant="outline" size="sm">
+                                        <EditIcon className="h-4 w-4" />
+                                    </Button>
+                                    <Button variant="destructive" size="sm" className="ml-2">
+                                        <Trash2Icon className="h-4 w-4" />
+                                    </Button>
+                                </div>
                             </div>
                         </div>
                     ))}

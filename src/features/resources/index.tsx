@@ -49,7 +49,7 @@ export function ResourcesHome() {
           className='space-y-4'
         >
           <div className='w-full overflow-x-auto pb-2'>
-            <TabsList >
+            <TabsList>
               <TabsTrigger value='resources'>Resources</TabsTrigger>
               <TabsTrigger value='categories'>Categories</TabsTrigger>
             </TabsList>
