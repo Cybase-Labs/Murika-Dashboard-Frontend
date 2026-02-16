@@ -120,7 +120,7 @@ export function ResourceCategories({ search, navigate }: CategoriesProps) {
                     {table.getRowModel().rows.map(row => (
                         <div
                             key={row.original.id}
-                            className='border rounded p-4 flex flex-col gap-2 cursor-pointer hover:bg-muted'
+                            className='border rounded cursor-pointer hover:bg-muted'
                         >
                             {row.original.iconFileId ? (
                                 <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.iconFileId} alt={row.original.name} className='w-full h-56 object-cover rounded bg-muted' />
