@@ -1,8 +1,8 @@
 import {
   LayoutDashboard,
   Monitor,
-  UsersIcon,
   HelpCircle,
+  BookOpenText,
   Bell,
   Palette,
   Settings,
@@ -29,14 +29,14 @@ export const sidebarData: SidebarData = {
           icon: LayoutDashboard,
         },
         {
-          title: 'Profiles',
-          url: '/tasks',
-          icon: UsersIcon,
-        },
-        {
           title: 'Users',
           url: '/users',
           icon: User2,
+        },
+        {
+          title: 'Resources',
+          url: '/resources',
+          icon: BookOpenText,
         },
       ],
     },
