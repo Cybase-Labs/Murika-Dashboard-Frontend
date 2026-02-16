@@ -3,9 +3,10 @@ import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DataTableColumnHeader } from '@/components/data-table'
-import { callTypes, roles } from '../data/data'
+import { roles } from '../data/data'
 import { DataTableRowActions } from './data-table-row-actions'
 import { UserDTO } from '@/api/types/auth'
+import { callTypes } from '@/lib/data'
 
 export const usersColumns: ColumnDef<UserDTO>[] = [
   {
