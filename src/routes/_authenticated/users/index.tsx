@@ -2,7 +2,7 @@ import z from 'zod'
 import { createFileRoute } from '@tanstack/react-router'
 import { Users } from '@/features/users'
 import { roles } from '@/features/users/data/data'
-import { EStatus } from '@/api/types/auth'
+import { EStatus } from '@/api/types/common'
 
 const usersSearchSchema = z.object({
   page: z.number().optional().catch(1),

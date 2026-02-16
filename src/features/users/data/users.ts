@@ -1,4 +1,5 @@
-import { EStatus, EUserRole, UserDTO } from '@/api/types/auth'
+import { EUserRole, UserDTO } from '@/api/types/auth'
+import { EStatus } from '@/api/types/common'
 import { faker } from '@faker-js/faker'
 
 // Set a fixed seed for consistent data generation
