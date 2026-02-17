@@ -5,6 +5,7 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { ProfilesTable } from './components/profiles-table'
 
 const route = getRouteApi('/_authenticated/profiles/')
 
@@ -32,6 +33,7 @@ export function Profiles() {
                         </p>
                     </div>
                 </div>
+                <ProfilesTable search={search} navigate={navigate} />
             </Main>
         </>
     );
