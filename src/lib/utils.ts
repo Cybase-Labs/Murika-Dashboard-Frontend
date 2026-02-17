@@ -66,3 +66,12 @@ export function clipTextEllipsis(text: string, maxLength: number) {
   }
   return text.slice(0, maxLength) + '...'
 }
+
+export function formatEnumValue(value: string) {
+  if(!value) return ''
+  return value
+    .toLowerCase()
+    .split('_')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
+}
