@@ -1,0 +1,59 @@
+import { EStatus } from "./common"
+
+export enum EProfileUserType {
+    CREATIVE_ARTIST = 'CREATIVE_ARTIST', 
+    CLIENT = 'CLIENT', 
+    CREATIVE_HUB = 'CREATIVE_HUB', 
+    MODERATOR = 'MODERATOR', 
+    CREATIVE_SUPPORTER = 'CREATIVE_SUPPORTER', 
+    CREATIVE_SUPPORTER_COMPANY = 'CREATIVE_SUPPORTER_COMPANY'
+}
+
+export interface ProfessionalTitleDTO {
+    id: string,
+    title_name: string,
+    description: string | null,
+    category_id: string,
+    is_active: boolean,
+    created_at: string,
+    updated_at: string
+}
+
+export interface ProfileDTO {
+    id: string,
+    user_id: string,
+    username: string,
+    email: string,
+    official_name: string,
+    stage_name: string,
+    short_bio: string | null,
+    phone: string,
+    profile_image_file_id: null,
+    profile_image_url: null,
+    user_type: EProfileUserType,
+    banner_image_file_id: null,
+    banner_image_url: null,
+    location: null,
+    company_name: null,
+    company_website: null,
+    is_verified: boolean,
+    isEmailPublic: boolean,
+    isPhonePublic: boolean,
+    is_deleted: boolean,
+    profile_status: EStatus,
+    verification_requested_at: string | null,
+    verified_at: null,
+    profile_completeness_score: string,
+    resume_file_id: null,
+    resume_url: null,
+    work_experience: null,
+    tin_number: null,
+    representative_name: string | null,
+    created_at: string,
+    updated_at: string,
+    professional_categories: [],
+    professional_titles: ProfessionalTitleDTO[],
+    creative_supporter_categories: [],
+    creative_supporter_titles: [],
+    creative_skills: []
+}
