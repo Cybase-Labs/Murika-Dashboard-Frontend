@@ -39,7 +39,7 @@ export const profilesColumns: ColumnDef<ProfileDTO>[] = [
     {
         accessorKey: 'profile_image_file_id',
         header: ({ column }) => (
-            <DataTableColumnHeader column={column} title='Avatar' />
+            <DataTableColumnHeader column={column} title='Picture' />
         ),
         cell: ({ row }) => {
             const imageFileId = row.getValue('profile_image_file_id')
