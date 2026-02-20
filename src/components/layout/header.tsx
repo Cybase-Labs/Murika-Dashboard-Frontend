@@ -28,7 +28,7 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
       className={cn(
         'z-50 h-16',
         fixed && 'header-fixed peer/header sticky top-0 w-[inherit]',
-        offset > 10 && fixed ? 'shadow' : 'shadow-none',
+        offset > 10 && fixed ? 'shadow' : 'shadow-none', // If you want to add a shadow only when scrolled, change to: offset > 10 && fixed ? 'shadow' : 'shadow-none'
         className
       )}
       {...props}
