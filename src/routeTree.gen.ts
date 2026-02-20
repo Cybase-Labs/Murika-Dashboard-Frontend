@@ -26,7 +26,6 @@ import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authen
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
-import { Route as AuthenticatedResourcesIndexRouteImport } from './routes/_authenticated/resources/index'
 import { Route as AuthenticatedHelpCenterIndexRouteImport } from './routes/_authenticated/help-center/index'
 import { Route as AuthenticatedChatsIndexRouteImport } from './routes/_authenticated/chats/index'
 import { Route as AuthenticatedAppsIndexRouteImport } from './routes/_authenticated/apps/index'
@@ -36,6 +35,7 @@ import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_a
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
 import { Route as AuthenticatedContentSkillsIndexRouteImport } from './routes/_authenticated/content/skills/index'
+import { Route as AuthenticatedContentKnowledgeHubIndexRouteImport } from './routes/_authenticated/content/knowledge-hub/index'
 import { Route as AuthenticatedContentCategoriesIndexRouteImport } from './routes/_authenticated/content/categories/index'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -124,12 +124,6 @@ const AuthenticatedSettingsIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
-const AuthenticatedResourcesIndexRoute =
-  AuthenticatedResourcesIndexRouteImport.update({
-    id: '/resources/',
-    path: '/resources/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedHelpCenterIndexRoute =
   AuthenticatedHelpCenterIndexRouteImport.update({
     id: '/help-center/',
@@ -182,6 +176,12 @@ const AuthenticatedContentSkillsIndexRoute =
     path: '/content/skills/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedContentKnowledgeHubIndexRoute =
+  AuthenticatedContentKnowledgeHubIndexRouteImport.update({
+    id: '/content/knowledge-hub/',
+    path: '/content/knowledge-hub/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedContentCategoriesIndexRoute =
   AuthenticatedContentCategoriesIndexRouteImport.update({
     id: '/content/categories/',
@@ -211,11 +211,11 @@ export interface FileRoutesByFullPath {
   '/apps': typeof AuthenticatedAppsIndexRoute
   '/chats': typeof AuthenticatedChatsIndexRoute
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
-  '/resources': typeof AuthenticatedResourcesIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/tasks': typeof AuthenticatedTasksIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
+  '/content/knowledge-hub': typeof AuthenticatedContentKnowledgeHubIndexRoute
   '/content/skills': typeof AuthenticatedContentSkillsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -239,11 +239,11 @@ export interface FileRoutesByTo {
   '/apps': typeof AuthenticatedAppsIndexRoute
   '/chats': typeof AuthenticatedChatsIndexRoute
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
-  '/resources': typeof AuthenticatedResourcesIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
   '/tasks': typeof AuthenticatedTasksIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
+  '/content/knowledge-hub': typeof AuthenticatedContentKnowledgeHubIndexRoute
   '/content/skills': typeof AuthenticatedContentSkillsIndexRoute
 }
 export interface FileRoutesById {
@@ -270,11 +270,11 @@ export interface FileRoutesById {
   '/_authenticated/apps/': typeof AuthenticatedAppsIndexRoute
   '/_authenticated/chats/': typeof AuthenticatedChatsIndexRoute
   '/_authenticated/help-center/': typeof AuthenticatedHelpCenterIndexRoute
-  '/_authenticated/resources/': typeof AuthenticatedResourcesIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/content/categories/': typeof AuthenticatedContentCategoriesIndexRoute
+  '/_authenticated/content/knowledge-hub/': typeof AuthenticatedContentKnowledgeHubIndexRoute
   '/_authenticated/content/skills/': typeof AuthenticatedContentSkillsIndexRoute
 }
 export interface FileRouteTypes {
@@ -301,11 +301,11 @@ export interface FileRouteTypes {
     | '/apps'
     | '/chats'
     | '/help-center'
-    | '/resources'
     | '/settings/'
     | '/tasks'
     | '/users'
     | '/content/categories'
+    | '/content/knowledge-hub'
     | '/content/skills'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -329,11 +329,11 @@ export interface FileRouteTypes {
     | '/apps'
     | '/chats'
     | '/help-center'
-    | '/resources'
     | '/settings'
     | '/tasks'
     | '/users'
     | '/content/categories'
+    | '/content/knowledge-hub'
     | '/content/skills'
   id:
     | '__root__'
@@ -359,11 +359,11 @@ export interface FileRouteTypes {
     | '/_authenticated/apps/'
     | '/_authenticated/chats/'
     | '/_authenticated/help-center/'
-    | '/_authenticated/resources/'
     | '/_authenticated/settings/'
     | '/_authenticated/tasks/'
     | '/_authenticated/users/'
     | '/_authenticated/content/categories/'
+    | '/_authenticated/content/knowledge-hub/'
     | '/_authenticated/content/skills/'
   fileRoutesById: FileRoutesById
 }
@@ -503,13 +503,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
-    '/_authenticated/resources/': {
-      id: '/_authenticated/resources/'
-      path: '/resources'
-      fullPath: '/resources'
-      preLoaderRoute: typeof AuthenticatedResourcesIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/help-center/': {
       id: '/_authenticated/help-center/'
       path: '/help-center'
@@ -573,6 +566,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedContentSkillsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/content/knowledge-hub/': {
+      id: '/_authenticated/content/knowledge-hub/'
+      path: '/content/knowledge-hub'
+      fullPath: '/content/knowledge-hub'
+      preLoaderRoute: typeof AuthenticatedContentKnowledgeHubIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/content/categories/': {
       id: '/_authenticated/content/categories/'
       path: '/content/categories'
@@ -613,10 +613,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppsIndexRoute: typeof AuthenticatedAppsIndexRoute
   AuthenticatedChatsIndexRoute: typeof AuthenticatedChatsIndexRoute
   AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
-  AuthenticatedResourcesIndexRoute: typeof AuthenticatedResourcesIndexRoute
   AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedContentCategoriesIndexRoute: typeof AuthenticatedContentCategoriesIndexRoute
+  AuthenticatedContentKnowledgeHubIndexRoute: typeof AuthenticatedContentKnowledgeHubIndexRoute
   AuthenticatedContentSkillsIndexRoute: typeof AuthenticatedContentSkillsIndexRoute
 }
 
@@ -627,11 +627,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppsIndexRoute: AuthenticatedAppsIndexRoute,
   AuthenticatedChatsIndexRoute: AuthenticatedChatsIndexRoute,
   AuthenticatedHelpCenterIndexRoute: AuthenticatedHelpCenterIndexRoute,
-  AuthenticatedResourcesIndexRoute: AuthenticatedResourcesIndexRoute,
   AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedContentCategoriesIndexRoute:
     AuthenticatedContentCategoriesIndexRoute,
+  AuthenticatedContentKnowledgeHubIndexRoute:
+    AuthenticatedContentKnowledgeHubIndexRoute,
   AuthenticatedContentSkillsIndexRoute: AuthenticatedContentSkillsIndexRoute,
 }
 
