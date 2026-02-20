@@ -2,8 +2,8 @@ import { apiClient } from "./client";
 import { ResourceCategoryDTO, ResourceDTO } from "./types/resources";
 import { PaginatedResBodyDTO } from "./types/response";
 
-export async function getPaginatedResourceCategories(page: number, limit: number, search?: string): Promise<PaginatedResBodyDTO<ResourceCategoryDTO>> {
-    return apiClient.get('/v1/resource-categories', { params: { page, limit, search } })
+export async function getPaginatedResourceCategories(page: number, limit: number, topLevel?: boolean, search?: string): Promise<PaginatedResBodyDTO<ResourceCategoryDTO>> {
+    return apiClient.get('/v1/resource-categories', { params: { page, limit, topLevel, search } })
     .then(response => {
         return response.data;
     })

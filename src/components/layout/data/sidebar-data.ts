@@ -1,20 +1,29 @@
 import {
   LayoutDashboard,
-  Monitor,
-  HelpCircle,
-  BookOpenText,
-  Bell,
-  Palette,
-  Settings,
-  Wrench,
-  UserCog,
-  User2,
   UsersIcon,
   ListIcon,
   UserCheck2,
   BookAIcon,
-  GraduationCapIcon,
   ExternalLinkIcon,
+  Calendar1Icon,
+  Bell,
+  HelpCircle,
+  Palette,
+  Settings,
+  UserCog,
+  Wrench,
+  WifiSyncIcon,
+  FilesIcon,
+  LogsIcon,
+  AppWindowMacIcon,
+  LampDeskIcon,
+  TicketCheckIcon,
+  CalendarOffIcon,
+  CalendarDays,
+  StarIcon,
+  NewspaperIcon,
+  NotebookPenIcon,
+  TagsIcon,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -35,44 +44,107 @@ export const sidebarData: SidebarData = {
           icon: LayoutDashboard,
         },
         {
-          title: 'Users',
-          url: '/users',
-          icon: User2,
-        },
-        {
-          title: 'Profiles',
-          url: '/profiles',
+          title: 'User & Profile',
           icon: UsersIcon,
+          url: '/users',
         },
         {
-          title: 'Profile Categories',
-          url: '/profiles/categories',
-          icon: ListIcon,
-        },
-        {
-          title: 'Skills',
-          url: '/profiles/skills',
-          icon: GraduationCapIcon,
-        },
-        {
-          title: 'Media Platforms',
-          url: '/profiles/media-platforms',
-          icon: ExternalLinkIcon,
-        },
-        {
-          title: 'Profile Verification',
-          url: '/profiles/verification',
+          title: 'Verification center',
           icon: UserCheck2,
+          url: '/verification',
         },
         {
-          title: 'Legal Documents',
-          url: '/profiles/legal-documents',
+          title: 'Moderation & Reports',
+          icon: ListIcon,
+          url: '/moderation',
+        },
+        {
+          title: 'Content Management',
+          icon: FilesIcon,
+          items: [
+            {
+              title: 'Featured Content',
+              url: '/content/featured',
+              icon: StarIcon,
+            },
+            {
+              title: 'Knowledge Hub',
+              url: '/content/knowledge-hub',
+              icon: NewspaperIcon,
+            },
+            {
+              title: 'Categories',
+              url: '/content/categories',
+              icon: ListIcon,
+            },
+            {
+              title: 'Skills',
+              url: '/content/skills',
+              icon: NotebookPenIcon,
+            },
+            {
+              title: 'Tags',
+              url: '/content/tags',
+              icon: TagsIcon,
+            }
+          ],
+        },
+        {
+          title: 'Jobs & Marketplace',
+          icon: ExternalLinkIcon,
+          url: '/jobs',
+        },
+        {
+          title: 'Events Management',
+          icon: Calendar1Icon,
+          items: [
+            {
+              title: 'All Events',
+              url: '/events',
+              icon: CalendarDays,
+            },
+            {
+              title: 'Flagged Events',
+              url: '/events/flagged',
+              icon: CalendarOffIcon,
+            },
+            {
+              title: 'Ticket Settings',
+              url: '/events/ticket-settings',
+              icon: TicketCheckIcon,
+            },
+          ]
+        },
+        {
+          title: 'Support & Operations',
           icon: BookAIcon,
-        },
-        {
-          title: 'Resources',
-          url: '/resources',
-          icon: BookOpenText,
+          items: [
+            {
+              title: 'Helpdesk',
+              url: '/support/helpdesk',
+              icon: LampDeskIcon,
+            },
+            {
+              title: 'Broadcasts',
+              url: '/support/broadcasts',
+              icon: WifiSyncIcon,
+            },
+            {
+              title: 'Templates',
+              url: '/support/templates',
+              icon: FilesIcon,
+            },
+            {
+              title: 'Audit Logs',
+              url: '/support/audit-logs',
+              icon: LogsIcon,
+            },
+            {
+              title: 'System Status',
+              url: '/support/system-status',
+              icon: AppWindowMacIcon,
+            }
+          ]
         },
       ],
     },
@@ -80,34 +152,29 @@ export const sidebarData: SidebarData = {
       title: 'Other',
       items: [
         {
-          title: 'Settings',
+          title: 'Settings & Security',
           icon: Settings,
           items: [
             {
-              title: 'Profile',
+              title: 'App settings',
               url: '/settings',
               icon: UserCog,
             },
             {
-              title: 'Account',
-              url: '/settings/account',
+              title: 'Access Control',
+              url: '/settings/access-control',
               icon: Wrench,
             },
             {
-              title: 'Appearance',
-              url: '/settings/appearance',
+              title: 'Security',
+              url: '/settings/security',
               icon: Palette,
             },
             {
-              title: 'Notifications',
-              url: '/settings/notifications',
+              title: 'Export Data',
+              url: '/settings/export-data',
               icon: Bell,
-            },
-            {
-              title: 'Display',
-              url: '/settings/display',
-              icon: Monitor,
-            },
+            }
           ],
         },
         {

@@ -1,6 +1,6 @@
-import { EStatus } from "@/api/types/common";
+import { EAIStatus, EStatus } from "@/api/types/common";
 
-export const callTypes = new Map<EStatus, string>([
+export const callTypes = new Map<EStatus | EAIStatus, string>([
   [EStatus.ACTIVE, 'bg-teal-100/30 text-teal-900 dark:text-teal-200 border-teal-200'],
   [EStatus.INACTIVE, 'bg-neutral-300/40 border-neutral-300'],
   [
