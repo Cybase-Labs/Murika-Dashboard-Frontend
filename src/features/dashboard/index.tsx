@@ -129,20 +129,15 @@ export function Dashboard() {
                     value: 300,
                     change: '+18.7% from last month',
                   },
-                  {
-                    title: 'New Portfolio Items',
-                    value: 200,
-                    change: '+22.3% from last month',
-                  },
+                  // {
+                  //   title: 'New Portfolio Items',
+                  //   value: 200,
+                  //   change: '+22.3% from last month',
+                  // },
                   {
                     title: 'Submitted Applications',
                     value: 300,
                     change: '+18.7% from last month',
-                  },
-                  {
-                    title: 'New Portfolio Items',
-                    value: 200,
-                    change: '+22.3% from last month',
                   },
                   {
                     title: 'KnowledgeHub Resources',
