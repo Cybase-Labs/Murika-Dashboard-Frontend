@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/sidebar'
 import { SignOutDialog } from '@/components/sign-out-dialog'
 import { AuthUser } from '@/stores/auth-store'
+import { formatEnumValue } from '@/lib/utils'
 
 type NavUserProps = {
   user: AuthUser & { avatar: string }
@@ -50,7 +51,7 @@ export function NavUser({ user }: NavUserProps) {
                   <AvatarFallback className='rounded-lg'>NA</AvatarFallback>
                 </Avatar>
                 <div className='grid flex-1 text-start text-sm leading-tight'>
-                  <span className='truncate font-semibold'>{user.role.join(', ')}</span>
+                  <span className='truncate font-semibold'>{formatEnumValue(user.role.join(', '))}</span>
                   <span className='truncate text-xs'>{user.email}</span>
                 </div>
                 <ChevronsUpDown className='ms-auto size-4' />
@@ -69,7 +70,7 @@ export function NavUser({ user }: NavUserProps) {
                     <AvatarFallback className='rounded-lg'>NA</AvatarFallback>
                   </Avatar>
                   <div className='grid flex-1 text-start text-sm leading-tight'>
-                    <span className='truncate font-semibold'>{user.role.join(', ')}</span>
+                    <span className='truncate font-semibold'>{formatEnumValue(user.role.join(', '))}</span>
                     <span className='truncate text-xs'>{user.email}</span>
                   </div>
                 </div>
