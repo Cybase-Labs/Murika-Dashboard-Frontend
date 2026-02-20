@@ -1,0 +1,6 @@
+import { ComingSoon } from '@/components/coming-soon'
+import { createFileRoute } from '@tanstack/react-router'
+
+export const Route = createFileRoute('/_authenticated/content/featured/')({
+  component: ComingSoon,
+})

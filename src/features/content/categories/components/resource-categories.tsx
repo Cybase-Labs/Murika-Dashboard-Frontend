@@ -123,12 +123,12 @@ export function ResourceCategoryTable({ search, navigate }: CategoriesProps) {
                     {table.getRowModel().rows.map(row => (
                         <div
                             key={row.original.id}
-                            className='flex flex-col h-full border rounded cursor-pointer hover:bg-muted bg-card'
+                            className='flex flex-col h-full border rounded-md cursor-pointer bg-white shadow-sm dark:bg-gray-900'
                         >
                             {row.original.iconFileId ? (
-                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.iconFileId} alt={row.original.name} className='w-full h-56 object-cover rounded bg-muted' />
+                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.iconFileId} alt={row.original.name} className='w-full h-56 object-cover rounded-t-md bg-muted' />
                             ) : (
-                                <div className='w-full h-56 bg-muted rounded flex items-center justify-center text-sm text-muted-foreground'>
+                                <div className='w-full h-56 bg-muted rounded-t-md flex items-center justify-center text-sm text-muted-foreground'>
                                     No Icon
                                 </div>
                             )}
@@ -138,10 +138,10 @@ export function ResourceCategoryTable({ search, navigate }: CategoriesProps) {
                                 <div className="h-full"/>
                                 <div className="w-full flex gap-x-2 justify-end items-center">
                                     <Button variant="outline" size="sm">
-                                        <EditIcon className="h-4 w-4" />
+                                        <EditIcon className="h-4 w-4" /> Edit
                                     </Button>
                                     <Button variant="destructive" size="sm" className="ml-2">
-                                        <Trash2Icon className="h-4 w-4" />
+                                        <Trash2Icon className="h-4 w-4" /> Remove
                                     </Button>
                                 </div>
                             </div>
