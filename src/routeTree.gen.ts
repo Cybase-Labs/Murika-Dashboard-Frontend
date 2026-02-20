@@ -23,12 +23,14 @@ import { Route as authOtpRouteImport } from './routes/(auth)/otp'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as authEmailSignInRouteImport } from './routes/(auth)/email-sign-in'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
+import { Route as AuthenticatedVerificationCenterIndexRouteImport } from './routes/_authenticated/verification-center/index'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
-import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks/index'
+import { Route as AuthenticatedSupportIndexRouteImport } from './routes/_authenticated/support/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
+import { Route as AuthenticatedModerationIndexRouteImport } from './routes/_authenticated/moderation/index'
+import { Route as AuthenticatedJobsMarketplaceIndexRouteImport } from './routes/_authenticated/jobs-marketplace/index'
 import { Route as AuthenticatedHelpCenterIndexRouteImport } from './routes/_authenticated/help-center/index'
-import { Route as AuthenticatedChatsIndexRouteImport } from './routes/_authenticated/chats/index'
-import { Route as AuthenticatedAppsIndexRouteImport } from './routes/_authenticated/apps/index'
+import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events/index'
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
@@ -36,6 +38,7 @@ import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_auth
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
 import { Route as AuthenticatedContentSkillsIndexRouteImport } from './routes/_authenticated/content/skills/index'
 import { Route as AuthenticatedContentKnowledgeHubIndexRouteImport } from './routes/_authenticated/content/knowledge-hub/index'
+import { Route as AuthenticatedContentFeaturedIndexRouteImport } from './routes/_authenticated/content/featured/index'
 import { Route as AuthenticatedContentCategoriesIndexRouteImport } from './routes/_authenticated/content/categories/index'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -108,21 +111,40 @@ const AuthenticatedSettingsRouteRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedVerificationCenterIndexRoute =
+  AuthenticatedVerificationCenterIndexRouteImport.update({
+    id: '/verification-center/',
+    path: '/verification-center/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedTasksIndexRoute = AuthenticatedTasksIndexRouteImport.update({
-  id: '/tasks/',
-  path: '/tasks/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
+const AuthenticatedSupportIndexRoute =
+  AuthenticatedSupportIndexRouteImport.update({
+    id: '/support/',
+    path: '/support/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSettingsIndexRoute =
   AuthenticatedSettingsIndexRouteImport.update({
     id: '/',
     path: '/',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedModerationIndexRoute =
+  AuthenticatedModerationIndexRouteImport.update({
+    id: '/moderation/',
+    path: '/moderation/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedJobsMarketplaceIndexRoute =
+  AuthenticatedJobsMarketplaceIndexRouteImport.update({
+    id: '/jobs-marketplace/',
+    path: '/jobs-marketplace/',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedHelpCenterIndexRoute =
   AuthenticatedHelpCenterIndexRouteImport.update({
@@ -130,16 +152,12 @@ const AuthenticatedHelpCenterIndexRoute =
     path: '/help-center/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedChatsIndexRoute = AuthenticatedChatsIndexRouteImport.update({
-  id: '/chats/',
-  path: '/chats/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAppsIndexRoute = AuthenticatedAppsIndexRouteImport.update({
-  id: '/apps/',
-  path: '/apps/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
+const AuthenticatedEventsIndexRoute =
+  AuthenticatedEventsIndexRouteImport.update({
+    id: '/events/',
+    path: '/events/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSettingsNotificationsRoute =
   AuthenticatedSettingsNotificationsRouteImport.update({
     id: '/notifications',
@@ -182,6 +200,12 @@ const AuthenticatedContentKnowledgeHubIndexRoute =
     path: '/content/knowledge-hub/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedContentFeaturedIndexRoute =
+  AuthenticatedContentFeaturedIndexRouteImport.update({
+    id: '/content/featured/',
+    path: '/content/featured/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedContentCategoriesIndexRoute =
   AuthenticatedContentCategoriesIndexRouteImport.update({
     id: '/content/categories/',
@@ -208,13 +232,16 @@ export interface FileRoutesByFullPath {
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
-  '/apps': typeof AuthenticatedAppsIndexRoute
-  '/chats': typeof AuthenticatedChatsIndexRoute
+  '/events': typeof AuthenticatedEventsIndexRoute
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
+  '/jobs-marketplace': typeof AuthenticatedJobsMarketplaceIndexRoute
+  '/moderation': typeof AuthenticatedModerationIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
-  '/tasks': typeof AuthenticatedTasksIndexRoute
+  '/support': typeof AuthenticatedSupportIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
+  '/verification-center': typeof AuthenticatedVerificationCenterIndexRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
+  '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
   '/content/knowledge-hub': typeof AuthenticatedContentKnowledgeHubIndexRoute
   '/content/skills': typeof AuthenticatedContentSkillsIndexRoute
 }
@@ -236,13 +263,16 @@ export interface FileRoutesByTo {
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
-  '/apps': typeof AuthenticatedAppsIndexRoute
-  '/chats': typeof AuthenticatedChatsIndexRoute
+  '/events': typeof AuthenticatedEventsIndexRoute
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
+  '/jobs-marketplace': typeof AuthenticatedJobsMarketplaceIndexRoute
+  '/moderation': typeof AuthenticatedModerationIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
-  '/tasks': typeof AuthenticatedTasksIndexRoute
+  '/support': typeof AuthenticatedSupportIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
+  '/verification-center': typeof AuthenticatedVerificationCenterIndexRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
+  '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
   '/content/knowledge-hub': typeof AuthenticatedContentKnowledgeHubIndexRoute
   '/content/skills': typeof AuthenticatedContentSkillsIndexRoute
 }
@@ -267,13 +297,16 @@ export interface FileRoutesById {
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
-  '/_authenticated/apps/': typeof AuthenticatedAppsIndexRoute
-  '/_authenticated/chats/': typeof AuthenticatedChatsIndexRoute
+  '/_authenticated/events/': typeof AuthenticatedEventsIndexRoute
   '/_authenticated/help-center/': typeof AuthenticatedHelpCenterIndexRoute
+  '/_authenticated/jobs-marketplace/': typeof AuthenticatedJobsMarketplaceIndexRoute
+  '/_authenticated/moderation/': typeof AuthenticatedModerationIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
-  '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
+  '/_authenticated/support/': typeof AuthenticatedSupportIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
+  '/_authenticated/verification-center/': typeof AuthenticatedVerificationCenterIndexRoute
   '/_authenticated/content/categories/': typeof AuthenticatedContentCategoriesIndexRoute
+  '/_authenticated/content/featured/': typeof AuthenticatedContentFeaturedIndexRoute
   '/_authenticated/content/knowledge-hub/': typeof AuthenticatedContentKnowledgeHubIndexRoute
   '/_authenticated/content/skills/': typeof AuthenticatedContentSkillsIndexRoute
 }
@@ -298,13 +331,16 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/display'
     | '/settings/notifications'
-    | '/apps'
-    | '/chats'
+    | '/events'
     | '/help-center'
+    | '/jobs-marketplace'
+    | '/moderation'
     | '/settings/'
-    | '/tasks'
+    | '/support'
     | '/users'
+    | '/verification-center'
     | '/content/categories'
+    | '/content/featured'
     | '/content/knowledge-hub'
     | '/content/skills'
   fileRoutesByTo: FileRoutesByTo
@@ -326,13 +362,16 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/display'
     | '/settings/notifications'
-    | '/apps'
-    | '/chats'
+    | '/events'
     | '/help-center'
+    | '/jobs-marketplace'
+    | '/moderation'
     | '/settings'
-    | '/tasks'
+    | '/support'
     | '/users'
+    | '/verification-center'
     | '/content/categories'
+    | '/content/featured'
     | '/content/knowledge-hub'
     | '/content/skills'
   id:
@@ -356,13 +395,16 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/display'
     | '/_authenticated/settings/notifications'
-    | '/_authenticated/apps/'
-    | '/_authenticated/chats/'
+    | '/_authenticated/events/'
     | '/_authenticated/help-center/'
+    | '/_authenticated/jobs-marketplace/'
+    | '/_authenticated/moderation/'
     | '/_authenticated/settings/'
-    | '/_authenticated/tasks/'
+    | '/_authenticated/support/'
     | '/_authenticated/users/'
+    | '/_authenticated/verification-center/'
     | '/_authenticated/content/categories/'
+    | '/_authenticated/content/featured/'
     | '/_authenticated/content/knowledge-hub/'
     | '/_authenticated/content/skills/'
   fileRoutesById: FileRoutesById
@@ -482,6 +524,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/verification-center/': {
+      id: '/_authenticated/verification-center/'
+      path: '/verification-center'
+      fullPath: '/verification-center'
+      preLoaderRoute: typeof AuthenticatedVerificationCenterIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/users/': {
       id: '/_authenticated/users/'
       path: '/users'
@@ -489,11 +538,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUsersIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/tasks/': {
-      id: '/_authenticated/tasks/'
-      path: '/tasks'
-      fullPath: '/tasks'
-      preLoaderRoute: typeof AuthenticatedTasksIndexRouteImport
+    '/_authenticated/support/': {
+      id: '/_authenticated/support/'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AuthenticatedSupportIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/settings/': {
@@ -503,6 +552,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/moderation/': {
+      id: '/_authenticated/moderation/'
+      path: '/moderation'
+      fullPath: '/moderation'
+      preLoaderRoute: typeof AuthenticatedModerationIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/jobs-marketplace/': {
+      id: '/_authenticated/jobs-marketplace/'
+      path: '/jobs-marketplace'
+      fullPath: '/jobs-marketplace'
+      preLoaderRoute: typeof AuthenticatedJobsMarketplaceIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/help-center/': {
       id: '/_authenticated/help-center/'
       path: '/help-center'
@@ -510,18 +573,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHelpCenterIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/chats/': {
-      id: '/_authenticated/chats/'
-      path: '/chats'
-      fullPath: '/chats'
-      preLoaderRoute: typeof AuthenticatedChatsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/apps/': {
-      id: '/_authenticated/apps/'
-      path: '/apps'
-      fullPath: '/apps'
-      preLoaderRoute: typeof AuthenticatedAppsIndexRouteImport
+    '/_authenticated/events/': {
+      id: '/_authenticated/events/'
+      path: '/events'
+      fullPath: '/events'
+      preLoaderRoute: typeof AuthenticatedEventsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/settings/notifications': {
@@ -573,6 +629,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedContentKnowledgeHubIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/content/featured/': {
+      id: '/_authenticated/content/featured/'
+      path: '/content/featured'
+      fullPath: '/content/featured'
+      preLoaderRoute: typeof AuthenticatedContentFeaturedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/content/categories/': {
       id: '/_authenticated/content/categories/'
       path: '/content/categories'
@@ -610,12 +673,15 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
-  AuthenticatedAppsIndexRoute: typeof AuthenticatedAppsIndexRoute
-  AuthenticatedChatsIndexRoute: typeof AuthenticatedChatsIndexRoute
+  AuthenticatedEventsIndexRoute: typeof AuthenticatedEventsIndexRoute
   AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
-  AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
+  AuthenticatedJobsMarketplaceIndexRoute: typeof AuthenticatedJobsMarketplaceIndexRoute
+  AuthenticatedModerationIndexRoute: typeof AuthenticatedModerationIndexRoute
+  AuthenticatedSupportIndexRoute: typeof AuthenticatedSupportIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
+  AuthenticatedVerificationCenterIndexRoute: typeof AuthenticatedVerificationCenterIndexRoute
   AuthenticatedContentCategoriesIndexRoute: typeof AuthenticatedContentCategoriesIndexRoute
+  AuthenticatedContentFeaturedIndexRoute: typeof AuthenticatedContentFeaturedIndexRoute
   AuthenticatedContentKnowledgeHubIndexRoute: typeof AuthenticatedContentKnowledgeHubIndexRoute
   AuthenticatedContentSkillsIndexRoute: typeof AuthenticatedContentSkillsIndexRoute
 }
@@ -624,13 +690,19 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
-  AuthenticatedAppsIndexRoute: AuthenticatedAppsIndexRoute,
-  AuthenticatedChatsIndexRoute: AuthenticatedChatsIndexRoute,
+  AuthenticatedEventsIndexRoute: AuthenticatedEventsIndexRoute,
   AuthenticatedHelpCenterIndexRoute: AuthenticatedHelpCenterIndexRoute,
-  AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
+  AuthenticatedJobsMarketplaceIndexRoute:
+    AuthenticatedJobsMarketplaceIndexRoute,
+  AuthenticatedModerationIndexRoute: AuthenticatedModerationIndexRoute,
+  AuthenticatedSupportIndexRoute: AuthenticatedSupportIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
+  AuthenticatedVerificationCenterIndexRoute:
+    AuthenticatedVerificationCenterIndexRoute,
   AuthenticatedContentCategoriesIndexRoute:
     AuthenticatedContentCategoriesIndexRoute,
+  AuthenticatedContentFeaturedIndexRoute:
+    AuthenticatedContentFeaturedIndexRoute,
   AuthenticatedContentKnowledgeHubIndexRoute:
     AuthenticatedContentKnowledgeHubIndexRoute,
   AuthenticatedContentSkillsIndexRoute: AuthenticatedContentSkillsIndexRoute,
