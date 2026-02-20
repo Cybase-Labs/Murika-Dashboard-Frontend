@@ -135,8 +135,8 @@ export const columns: ColumnDef<CreativeSupporterCategoryDTO>[] = [
                 <Button variant="outline" size="sm">
                     <EditIcon className="h-4 w-4" />
                 </Button>
-                <Button variant="destructive" size="sm" className="ml-2">
-                    <Trash2Icon className="h-4 w-4" />
+                <Button variant="outline" size="sm" className="ml-2">
+                    <Trash2Icon color="red" className="h-4 w-4" />
                 </Button>
             </div>
         ),

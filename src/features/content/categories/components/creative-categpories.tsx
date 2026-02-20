@@ -135,8 +135,8 @@ export const columns: ColumnDef<CreativeCategoryDTO>[] = [
                 <Button variant="outline" size="sm">
                     <EditIcon className="h-4 w-4" />
                 </Button>
-                <Button variant="destructive" size="sm" className="ml-2">
-                    <Trash2Icon className="h-4 w-4" />
+                <Button variant="outline" size="sm" className="ml-2">
+                    <Trash2Icon color="red" className="h-4 w-4" />
                 </Button>
             </div>
         ),
@@ -164,7 +164,7 @@ export const CreativeCategoriesTable: FC<Props> = ({ search, navigate }) => {
         pagination: { defaultPage: 1, defaultPageSize: 10 },
         globalFilter: { enabled: false },
         columnFilters: [
-            { columnId: 'status', searchKey: 'status', type: 'array' },
+            { columnId: 'category_status', searchKey: 'status', type: 'array' },
         ],
     })
 
@@ -219,7 +219,7 @@ export const CreativeCategoriesTable: FC<Props> = ({ search, navigate }) => {
             <DataTableToolbar
                 table={table}
                 searchPlaceholder='Filter categories...'
-                searchKey='name'
+                searchKey='category_name'
                 filters={[
                     {
                         columnId: 'status',
