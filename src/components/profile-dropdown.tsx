@@ -31,7 +31,7 @@ export function ProfileDropdown() {
           <Button variant='ghost' className='relative h-8 w-8 rounded-full'>
             <Avatar className='h-12 w-12'>
               <AvatarImage src='/avatars/01.png' alt={auth.user.name} />
-              <AvatarFallback className='bg-gray-200 dark:bg-gray-900'>{auth.user?.name?.substring(0, 1).toUpperCase() ?? 'N'}</AvatarFallback>
+              <AvatarFallback className='bg-gray-200 dark:bg-gray-900'>{auth.user?.name?.charAt(0)?.toUpperCase() ?? 'N'}</AvatarFallback>
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
