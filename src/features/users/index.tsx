@@ -9,10 +9,12 @@ import { UsersDialogs } from './components/users-dialogs'
 import { UsersPrimaryButtons } from './components/users-primary-buttons'
 import { UsersProvider } from './components/users-provider'
 import { UsersTable } from './components/users-table'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ProfilesTable } from './components/profiles-table'
 
 const route = getRouteApi('/_authenticated/users/')
 
-export function Users() {
+export function UsersPage() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
 
@@ -28,18 +30,42 @@ export function Users() {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div className='flex flex-wrap items-end justify-between gap-2'>
-          <div>
-            <h2 className='text-2xl font-bold tracking-tight'>Users</h2>
-            <p className='text-foreground'>
-              Management of users their roles.
-            </p>
+        <Tabs
+          orientation='vertical'
+          defaultValue='users'
+          className='space-y-4'
+        >
+          <div className='w-full overflow-x-auto pb-2'>
+            <TabsList>
+              <TabsTrigger value='users'>Users</TabsTrigger>
+              <TabsTrigger value='profiles'>Profiles</TabsTrigger>
+            </TabsList>
           </div>
-          <UsersPrimaryButtons />
-        </div>
-        <UsersTable search={search} navigate={navigate} />
+          <TabsContent value='users' className='space-y-4'>
+            <div className='flex flex-wrap items-end justify-between gap-2'>
+              <div>
+                <h2 className='text-2xl font-bold tracking-tight'>Users</h2>
+                <p className='text-foreground'>
+                  Management of users their roles.
+                </p>
+              </div>
+              <UsersPrimaryButtons />
+            </div>
+            <UsersTable search={search} navigate={navigate} />
+          </TabsContent>
+          <TabsContent value='profiles' className='space-y-4'>
+            <div className='flex flex-wrap items-end justify-between gap-2'>
+              <div>
+                <h2 className='text-2xl font-bold tracking-tight'>Profiles</h2>
+                <p className='text-foreground'>
+                  Management of user profiles.
+                </p>
+              </div>
+            </div>
+            <ProfilesTable search={search} navigate={navigate} />
+          </TabsContent>
+        </Tabs>
       </Main>
-
       <UsersDialogs />
     </UsersProvider>
   )
