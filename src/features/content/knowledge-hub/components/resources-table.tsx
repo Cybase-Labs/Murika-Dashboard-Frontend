@@ -4,6 +4,7 @@ import { PaginatedResBodyDTO } from "@/api/types/response";
 import { type NavigateFn, useTableUrlState } from '@/hooks/use-table-url-state'
 import { useQuery } from "@tanstack/react-query"
 import {
+    ColumnDef,
     PaginationState,
     type SortingState,
     type VisibilityState,
@@ -16,7 +17,6 @@ import {
     useReactTable,
 } from '@tanstack/react-table'
 import { useEffect, useState } from "react";
-import { resourceColumns as columns } from "./resources-columns";
 import { clipTextEllipsis, cn } from "@/lib/utils"
 import { EStatus } from "@/api/types/common"
 import { DataTablePagination, DataTableToolbar } from "@/components/data-table"
@@ -30,7 +30,18 @@ type ResourcesProps = {
     navigate: NavigateFn
 }
 
-export function Resources({ search, navigate }: ResourcesProps) {
+const columns: ColumnDef<ResourceDTO>[] = [
+    {
+        accessorKey: 'title',
+        header: 'Title',
+    },
+    {
+        accessorKey: 'status',
+        header: 'Status',
+    }
+]
+
+export function ResourcesTable({ search, navigate }: ResourcesProps) {
     // Local UI-only states
     const [rowSelection, setRowSelection] = useState({})
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
@@ -123,10 +134,10 @@ export function Resources({ search, navigate }: ResourcesProps) {
                     {table.getRowModel().rows.map(row => (
                         <div
                             key={row.original.id}
-                            className='flex flex-col h-full border rounded cursor-pointer hover:bg-muted bg-card'
+                            className='flex flex-col h-full border rounded-md cursor-pointer bg-white shadow-sm dark:bg-gray-900'
                         >
                             {row.original.coverImageId ? (
-                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.coverImageId} alt={row.original.title} className='w-full h-56 object-cover rounded bg-muted' />
+                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.coverImageId} alt={row.original.title} className='w-full h-56 object-cover rounded-t-md bg-muted' />
                             ) : (
                                 <div className='w-full h-56 bg-muted rounded flex items-center justify-center text-sm text-muted-foreground'>
                                     No Image
@@ -156,10 +167,10 @@ export function Resources({ search, navigate }: ResourcesProps) {
                                 <div className="h-full"/>
                                 <div className="w-full flex gap-x-2 justify-end items-center">
                                     <Button variant="outline" size="sm">
-                                        <EditIcon className="h-4 w-4" />
+                                        <EditIcon className="h-4 w-4" /> Edit
                                     </Button>
                                     <Button variant="destructive" size="sm" className="ml-2">
-                                        <Trash2Icon className="h-4 w-4" />
+                                        <Trash2Icon className="h-4 w-4" /> Remove
                                     </Button>
                                 </div>
                             </div>
