@@ -1,4 +1,4 @@
-import { EStatus } from "./common"
+import { EAIStatus, EStatus } from './common'
 
 export enum EProfileUserType {
     CREATIVE_ARTIST = 'CREATIVE_ARTIST', 
@@ -56,4 +56,29 @@ export interface ProfileDTO {
     creative_supporter_categories: [],
     creative_supporter_titles: [],
     creative_skills: []
+}
+
+export interface CreativeCategoryDTO {
+    id: string;
+    category_name: string;
+    category_slug: string;
+    description: string | null;
+    category_attachment_url: string | null;
+    category_attachment_id: string | null;
+    category_color: string | null;
+    display_order: number;
+    category_status: EAIStatus;
+    is_active: boolean;
+    created_at: string;
+}
+
+export interface CreativeSupporterCategoryDTO {
+    id: string;
+    category_name: string;
+    description: string | null;
+    category_color: string | null;
+    display_order: number;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string;
 }

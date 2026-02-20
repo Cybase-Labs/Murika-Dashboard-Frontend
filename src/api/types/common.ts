@@ -3,3 +3,8 @@ export enum EStatus {
   INACTIVE = 'INACTIVE',
   DELETED = 'DELETED',
 }
+
+export enum EAIStatus {
+  ACTIVE = 'ACTIVE',
+  INACTIVE = 'INACTIVE'
+}
