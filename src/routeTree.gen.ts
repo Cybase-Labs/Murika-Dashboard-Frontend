@@ -35,6 +35,8 @@ import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_auth
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
+import { Route as AuthenticatedContentSkillsIndexRouteImport } from './routes/_authenticated/content/skills/index'
+import { Route as AuthenticatedContentCategoriesIndexRouteImport } from './routes/_authenticated/content/categories/index'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -174,6 +176,18 @@ const AuthenticatedErrorsErrorRoute =
     path: '/errors/$error',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedContentSkillsIndexRoute =
+  AuthenticatedContentSkillsIndexRouteImport.update({
+    id: '/content/skills/',
+    path: '/content/skills/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedContentCategoriesIndexRoute =
+  AuthenticatedContentCategoriesIndexRouteImport.update({
+    id: '/content/categories/',
+    path: '/content/categories/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
@@ -201,6 +215,8 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/tasks': typeof AuthenticatedTasksIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
+  '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
+  '/content/skills': typeof AuthenticatedContentSkillsIndexRoute
 }
 export interface FileRoutesByTo {
   '/email-sign-in': typeof authEmailSignInRoute
@@ -227,6 +243,8 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsIndexRoute
   '/tasks': typeof AuthenticatedTasksIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
+  '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
+  '/content/skills': typeof AuthenticatedContentSkillsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -256,6 +274,8 @@ export interface FileRoutesById {
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
+  '/_authenticated/content/categories/': typeof AuthenticatedContentCategoriesIndexRoute
+  '/_authenticated/content/skills/': typeof AuthenticatedContentSkillsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -285,6 +305,8 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/tasks'
     | '/users'
+    | '/content/categories'
+    | '/content/skills'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/email-sign-in'
@@ -311,6 +333,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/tasks'
     | '/users'
+    | '/content/categories'
+    | '/content/skills'
   id:
     | '__root__'
     | '/_authenticated'
@@ -339,6 +363,8 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/'
     | '/_authenticated/tasks/'
     | '/_authenticated/users/'
+    | '/_authenticated/content/categories/'
+    | '/_authenticated/content/skills/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -540,6 +566,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/content/skills/': {
+      id: '/_authenticated/content/skills/'
+      path: '/content/skills'
+      fullPath: '/content/skills'
+      preLoaderRoute: typeof AuthenticatedContentSkillsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/content/categories/': {
+      id: '/_authenticated/content/categories/'
+      path: '/content/categories'
+      fullPath: '/content/categories'
+      preLoaderRoute: typeof AuthenticatedContentCategoriesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -576,6 +616,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedResourcesIndexRoute: typeof AuthenticatedResourcesIndexRoute
   AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
+  AuthenticatedContentCategoriesIndexRoute: typeof AuthenticatedContentCategoriesIndexRoute
+  AuthenticatedContentSkillsIndexRoute: typeof AuthenticatedContentSkillsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -588,6 +630,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedResourcesIndexRoute: AuthenticatedResourcesIndexRoute,
   AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
+  AuthenticatedContentCategoriesIndexRoute:
+    AuthenticatedContentCategoriesIndexRoute,
+  AuthenticatedContentSkillsIndexRoute: AuthenticatedContentSkillsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

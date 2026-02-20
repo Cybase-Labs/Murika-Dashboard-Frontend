@@ -22,7 +22,6 @@ import {
   CalendarDays,
   StarIcon,
   NewspaperIcon,
-  GraduationCapIcon,
   NotebookPenIcon,
   TagsIcon,
 } from 'lucide-react'
@@ -77,11 +76,6 @@ export const sidebarData: SidebarData = {
               title: 'Categories',
               url: '/content/categories',
               icon: ListIcon,
-            },
-            {
-              title: 'Disciplines',
-              url: '/content/disciplines',
-              icon: GraduationCapIcon,
             },
             {
               title: 'Skills',

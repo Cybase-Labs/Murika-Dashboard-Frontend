@@ -11,7 +11,7 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { ResourceCategories } from './components/resource-categories'
+import { ResourceCategoryTable } from '../content/categories/components/resource-categories'
 import { Resources } from './components/resources'
 import { getRouteApi } from '@tanstack/react-router'
 
@@ -161,7 +161,7 @@ export function ResourcesHome() {
             <Resources search={search} navigate={navigate} />
           </TabsContent>
           <TabsContent value='categories' className='space-y-4'>
-            <ResourceCategories search={search} navigate={navigate} />
+            <ResourceCategoryTable search={search} navigate={navigate} />
           </TabsContent>
         </Tabs>
       </Main>
