@@ -44,7 +44,6 @@ export function UsersPage() {
           <TabsContent value='users' className='space-y-4'>
             <div className='flex flex-wrap items-end justify-between gap-2'>
               <div>
-                <h2 className='text-2xl font-bold tracking-tight'>Users</h2>
                 <p className='text-foreground'>
                   Management of users their roles.
                 </p>
@@ -56,7 +55,6 @@ export function UsersPage() {
           <TabsContent value='profiles' className='space-y-4'>
             <div className='flex flex-wrap items-end justify-between gap-2'>
               <div>
-                <h2 className='text-2xl font-bold tracking-tight'>Profiles</h2>
                 <p className='text-foreground'>
                   Management of user profiles.
                 </p>

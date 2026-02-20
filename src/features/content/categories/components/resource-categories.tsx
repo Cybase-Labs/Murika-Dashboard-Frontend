@@ -29,7 +29,7 @@ type CategoriesProps = {
     navigate: NavigateFn
 }
 
-export function ResourceCategories({ search, navigate }: CategoriesProps) {
+export function ResourceCategoryTable({ search, navigate }: CategoriesProps) {
     // Local UI-only states
     const [rowSelection, setRowSelection] = useState({})
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
@@ -54,7 +54,7 @@ export function ResourceCategories({ search, navigate }: CategoriesProps) {
     const [prevData, setPrevData] = useState<PaginatedResBodyDTO<ResourceCategoryDTO> | undefined>(undefined)
     const dataQuery = useQuery<PaginatedResBodyDTO<ResourceCategoryDTO>>({
         queryKey: ['data', pagination, 'resource-categories'],
-        queryFn: () => getPaginatedResourceCategories(pagination.pageIndex + 1, pagination.pageSize).then(resBody => { // API is 1-indexed, table is 0-indexed
+        queryFn: () => getPaginatedResourceCategories(pagination.pageIndex + 1, pagination.pageSize, true).then(resBody => { // API is 1-indexed, table is 0-indexed
             setPrevData(resBody);
             return resBody;
         }),
