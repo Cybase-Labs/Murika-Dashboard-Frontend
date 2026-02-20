@@ -139,7 +139,7 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                             {row.original.coverImageId ? (
                                 <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.coverImageId} alt={row.original.title} className='w-full h-56 object-cover rounded-t-md bg-muted' />
                             ) : (
-                                <div className='w-full h-56 bg-muted rounded flex items-center justify-center text-sm text-muted-foreground'>
+                                <div className='w-full h-56 bg-muted rounded-t-md flex items-center justify-center text-sm text-muted-foreground'>
                                     No Image
                                 </div>
                             )}

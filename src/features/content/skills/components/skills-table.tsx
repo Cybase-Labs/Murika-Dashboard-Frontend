@@ -1,0 +1,310 @@
+import { useEffect, useState } from "react";
+import { useTableUrlState, type NavigateFn } from '@/hooks/use-table-url-state'
+import { flexRender, getCoreRowModel, getFacetedRowModel, getFacetedUniqueValues, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, SortingState, useReactTable, VisibilityState } from "@tanstack/react-table";
+import { getPaginatedSkills } from "@/api/portfolio";
+import { PaginatedResBodyDTO } from "@/api/types/response";
+import { SkillDTO } from "@/api/types/portfolio";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { EditIcon, Trash2Icon } from "lucide-react";
+import { DataTableColumnHeader } from "@/components/data-table/column-header";
+import { callTypes } from '@/lib/data'
+import { type ColumnDef } from '@tanstack/react-table'
+import { clipTextEllipsis, cn } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
+import { EStatus } from "@/api/types/common";
+import { DataTablePagination, DataTableToolbar } from "@/components/data-table";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table'
+
+export const columns: ColumnDef<SkillDTO>[] = [
+    {
+        id: 'select',
+        header: ({ table }) => (
+            <Checkbox
+                checked={
+                    table.getIsAllPageRowsSelected() ||
+                    (table.getIsSomePageRowsSelected() && 'indeterminate')
+                }
+                onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+                aria-label='Select all'
+                className='translate-y-0.5'
+            />
+        ),
+        meta: {
+            className: cn('max-md:sticky start-0 z-10 rounded-tl-[inherit]'),
+        },
+        cell: ({ row }) => (
+            <Checkbox
+                checked={row.getIsSelected()}
+                onCheckedChange={(value) => row.toggleSelected(!!value)}
+                aria-label='Select row'
+                className='translate-y-0.5'
+            />
+        ),
+        enableSorting: false,
+        enableHiding: false,
+    },
+    {
+        accessorKey: 'skill_name',
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title='Name' />
+        ),
+        cell: ({ row }) => (
+            <div className='w-fit ps-2 text-nowrap'>{row.getValue('skill_name')}</div>
+        ),
+    },
+    {
+        accessorKey: 'description',
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title='Description' />
+        ),
+        cell: ({ row }) => <div>{clipTextEllipsis(row.getValue('description') as string, 35)}</div>,
+        enableSorting: false,
+    },
+    {
+        accessorKey: 'category',
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title='Category' />
+        ),
+        cell: ({ row }) => {
+            const category = row.original.category
+            return (
+                <div className='w-fit ps-2 text-nowrap'>{category?.category_name ?? ''}</div>
+            )
+        },
+        enableSorting: false,
+    },
+    {
+        accessorKey: 'skill_status',
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title='Status' />
+        ),
+        cell: ({ row }) => {
+            const { skill_status } = row.original
+            const badgeColor = callTypes.get(skill_status)
+            return (
+                <div className='flex space-x-2'>
+                    <Badge variant='outline' className={cn('capitalize', badgeColor)}>
+                        {(row.getValue('skill_status') as string).split('_').join(' ').toLowerCase()}
+                    </Badge>
+                </div>
+            )
+        },
+        filterFn: (row, id, value) => {
+            return value.includes(row.getValue(id))
+        },
+        enableHiding: false,
+        enableSorting: false,
+    },
+    {
+        accessorKey: 'created_at',
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title='Created At' />
+        ),
+        cell: ({ row }) => <div>{
+            Intl.DateTimeFormat('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+            }).format(new Date(row.getValue('created_at') as string))
+        }</div>,
+        enableSorting: false,
+    },
+    {
+        id: 'actions',
+        cell: ({ }) => (
+            <div className="w-full flex gap-x-2 justify-end items-center">
+                <Button variant="outline" size="sm">
+                    <EditIcon className="h-4 w-4" />
+                </Button>
+                <Button variant="outline" size="sm" className="ml-2">
+                    <Trash2Icon color="red" className="h-4 w-4" />
+                </Button>
+            </div>
+        ),
+        enableSorting: false,
+        enableHiding: false,
+    },
+]
+
+type SkillsTableProps = {
+    search: Record<string, unknown>
+    navigate: NavigateFn
+}
+
+export const SkillsTable = ({ search, navigate }: SkillsTableProps) => {
+    // Local UI-only states
+    const [rowSelection, setRowSelection] = useState({})
+    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+    const [sorting, setSorting] = useState<SortingState>([])
+
+    // Synced with URL states (keys/defaults mirror users route search schema)
+    const {
+        columnFilters,
+        onColumnFiltersChange,
+        pagination,
+        onPaginationChange,
+        ensurePageInRange,
+    } = useTableUrlState({
+        search,
+        navigate,
+        pagination: { defaultPage: 1, defaultPageSize: 10 },
+        globalFilter: { enabled: false },
+        columnFilters: [
+            { columnId: 'skill_status', searchKey: 'status', type: 'string' },
+        ],
+    })
+
+    const [prevData, setPrevData] = useState<PaginatedResBodyDTO<SkillDTO> | undefined>(undefined)
+    const dataQuery = useQuery<PaginatedResBodyDTO<SkillDTO>>({
+        queryKey: ['data', 'skills', pagination],
+        queryFn: () => getPaginatedSkills(pagination.pageIndex + 1, pagination.pageSize).then(resBody => { // API is 1-indexed, table is 0-indexed
+            setPrevData(resBody);
+            return resBody;
+        }),
+        placeholderData: prevData, // use prev data so you don't have 0 rows flash while changing pages/loading next page
+    })
+
+    // eslint-disable-next-line react-hooks/incompatible-library
+    const table = useReactTable({
+        data: dataQuery.data?.data ?? [],
+        columns,
+        state: {
+            sorting,
+            pagination,
+            rowSelection,
+            columnFilters,
+            columnVisibility,
+        },
+        rowCount: dataQuery.data?.total ?? 0,
+        manualPagination: true,
+        enableRowSelection: true,
+        onPaginationChange,
+        onColumnFiltersChange,
+        onRowSelectionChange: setRowSelection,
+        onSortingChange: setSorting,
+        onColumnVisibilityChange: setColumnVisibility,
+        getPaginationRowModel: getPaginationRowModel(),
+        getCoreRowModel: getCoreRowModel(),
+        getFilteredRowModel: getFilteredRowModel(),
+        getSortedRowModel: getSortedRowModel(),
+        getFacetedRowModel: getFacetedRowModel(),
+        getFacetedUniqueValues: getFacetedUniqueValues(),
+    })
+
+    useEffect(() => {
+        ensurePageInRange(table.getPageCount())
+    }, [table, ensurePageInRange])
+
+    return (
+        <div
+            className={cn(
+                'max-sm:has-[div[role="toolbar"]]:mb-16', // Add margin bottom to the table on mobile when the toolbar is visible
+                'flex flex-1 flex-col gap-4'
+            )}
+        >
+            <DataTableToolbar
+                table={table}
+                searchPlaceholder='Filter skills...'
+                searchKey='skill_name'
+                filters={[
+                    {
+                        columnId: 'skill_status', 
+                        title: 'Status',
+                        options: [
+                            { label: 'Active', value: EStatus.ACTIVE },
+                            { label: 'Inactive', value: EStatus.INACTIVE },
+                        ],
+                    },
+                ]}
+            />
+            <div className='overflow-hidden rounded-md border'>
+                <Table className='bg-card'>
+                    <TableHeader>
+                        {table.getHeaderGroups().map((headerGroup) => (
+                            <TableRow key={headerGroup.id} className='group/row'>
+                                {headerGroup.headers.map((header) => {
+                                    return (
+                                        <TableHead
+                                            key={header.id}
+                                            colSpan={header.colSpan}
+                                            className={cn(
+                                                'bg-background group-hover/row:bg-muted group-data-[state=selected]/row:bg-muted',
+                                                header.column.columnDef.meta?.className,
+                                                header.column.columnDef.meta?.thClassName
+                                            )}
+                                        >
+                                            {header.isPlaceholder
+                                                ? null
+                                                : flexRender(
+                                                    header.column.columnDef.header,
+                                                    header.getContext()
+                                                )}
+                                        </TableHead>
+                                    )
+                                })}
+                            </TableRow>
+                        ))}
+                    </TableHeader>
+                    <TableBody>
+                        {dataQuery.isLoading ? (
+                            <TableRow>
+                                <TableCell
+                                    colSpan={columns.length}
+                                    className='h-24 text-center'
+                                >
+                                    Loading...
+                                </TableCell>
+                            </TableRow>
+                        ) :
+                            table.getRowModel().rows?.length ? (
+                                table.getRowModel().rows.map((row) => (
+                                    <TableRow
+                                        key={row.id}
+                                        data-state={row.getIsSelected() && 'selected'}
+                                        className='group/row'
+                                    >
+                                        {row.getVisibleCells().map((cell) => (
+                                            <TableCell
+                                                key={cell.id}
+                                                className={cn(
+                                                    'bg-background group-hover/row:bg-muted group-data-[state=selected]/row:bg-muted',
+                                                    cell.column.columnDef.meta?.className,
+                                                    cell.column.columnDef.meta?.tdClassName
+                                                )}
+                                            >
+                                                {flexRender(
+                                                    cell.column.columnDef.cell,
+                                                    cell.getContext()
+                                                )}
+                                            </TableCell>
+                                        ))}
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell
+                                        colSpan={columns.length}
+                                        className='h-24 text-center'
+                                    >
+                                        No results.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                    </TableBody>
+                </Table>
+            </div>
+            <DataTablePagination table={table} className='mt-auto' />
+        </div>
+    );
+}

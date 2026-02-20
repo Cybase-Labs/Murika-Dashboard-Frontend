@@ -82,3 +82,15 @@ export interface CreativeSupporterCategoryDTO {
     created_at: string;
     updated_at: string;
 }
+
+export interface SkillDTO {
+    id: string;
+    skill_name: string;
+    skill_slug: string;
+    category_id: string;
+    description: string | null;
+    is_active: boolean;
+    skill_status: EAIStatus;
+    created_at: string;
+    category: CreativeCategoryDTO;
+}

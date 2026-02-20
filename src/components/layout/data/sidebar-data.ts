@@ -23,7 +23,6 @@ import {
   StarIcon,
   NewspaperIcon,
   NotebookPenIcon,
-  TagsIcon,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -51,7 +50,7 @@ export const sidebarData: SidebarData = {
         {
           title: 'Verification center',
           icon: UserCheck2,
-          url: '/verification',
+          url: '/verification-center',
         },
         {
           title: 'Moderation & Reports',
@@ -81,25 +80,20 @@ export const sidebarData: SidebarData = {
               title: 'Skills',
               url: '/content/skills',
               icon: NotebookPenIcon,
-            },
-            {
-              title: 'Tags',
-              url: '/content/tags',
-              icon: TagsIcon,
             }
           ],
         },
         {
           title: 'Jobs & Marketplace',
           icon: ExternalLinkIcon,
-          url: '/jobs',
+          url: '/jobs-marketplace',
         },
         {
           title: 'Events Management',
           icon: Calendar1Icon,
           items: [
             {
-              title: 'All Events',
+              title: 'Events',
               url: '/events',
               icon: CalendarDays,
             },
@@ -121,7 +115,7 @@ export const sidebarData: SidebarData = {
           items: [
             {
               title: 'Helpdesk',
-              url: '/support/helpdesk',
+              url: '/support',
               icon: LampDeskIcon,
             },
             {
