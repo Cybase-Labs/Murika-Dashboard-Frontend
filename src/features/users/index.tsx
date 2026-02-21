@@ -37,7 +37,7 @@ export function UsersPage() {
         >
           <div className='w-full overflow-x-auto pb-2'>
             <TabsList>
-              <TabsTrigger value='profiles'>Profile Management</TabsTrigger>
+              <TabsTrigger value='profiles'>Profile</TabsTrigger>
               <TabsTrigger value='auth'>Authentication</TabsTrigger>
             </TabsList>
           </div>
