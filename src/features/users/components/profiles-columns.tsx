@@ -7,6 +7,7 @@ import { callTypes } from '@/lib/data'
 import { Badge } from '@/components/ui/badge'
 import { filesBaseURL } from '@/api/client'
 import { UserIcon } from 'lucide-react'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 
 export const profilesColumns: ColumnDef<ProfileDTO>[] = [
     {
@@ -44,16 +45,20 @@ export const profilesColumns: ColumnDef<ProfileDTO>[] = [
         cell: ({ row }) => {
             const imageFileId = row.getValue('profile_image_file_id')
             return (
-                imageFileId ?
-                    <img
-                        src={`${filesBaseURL}/v1/files/stream/id/${imageFileId}`}
-                        alt='Resource Cover Image'
-                        className='inline-block h-14 w-14 rounded-lg object-cover'
-                    />
-                    :
-                    <div className='flex h-14 w-14 rounded-lg bg-gray-200 dark:bg-gray-900 justify-center items-center'>
+                <Avatar
+                    className='flex h-20 w-20 rounded-md bg-gray-200 dark:bg-gray-900 justify-center items-center'
+                >
+                    {imageFileId ? (
+                        <AvatarImage
+                            src={`${filesBaseURL}/v1/files/stream/id/${imageFileId}`}
+                            alt='Resource Cover Image'
+                            className='inline-block h-20 w-20 rounded-md object-cover'
+                        />
+                    ) : null}
+                    <AvatarFallback className="flex justify-center items-center h-20 w-20 rounded-md object-cover">
                         <UserIcon className='h-10 w-10 text-gray-300 dark:text-gray-600' />
-                    </div>
+                    </AvatarFallback>
+                </Avatar>
             )
         },
         enableSorting: false,
