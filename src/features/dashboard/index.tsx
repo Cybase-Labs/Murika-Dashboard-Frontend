@@ -33,13 +33,13 @@ export function Dashboard() {
       disabled: false,
     },
     {
-      title: '1 Week',
+      title: 'Week',
       href: '/?period=week',
       isActive: search.period === 'week',
       disabled: false,
     },
     {
-      title: '1 Month',
+      title: 'Month',
       href: '/?period=month',
       isActive: search.period === 'month',
       disabled: false,
