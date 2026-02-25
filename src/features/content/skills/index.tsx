@@ -29,8 +29,8 @@ export function SkillsHome() {
         <Main>
           <div className='mb-4 flex items-center justify-between space-y-2'>
             <div>
-              <h1 className='text-2xl font-bold tracking-tight'>Skills</h1>
-              <p className='text-foreground mt-1'>
+              <h1 className='text-lg font-bold tracking-tight'>Skills</h1>
+              <p className='text-foreground mt-1 text-sm'>
                 Manage the skills that can be associated with creatives.
               </p>
             </div>
