@@ -36,6 +36,7 @@ import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_auth
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
+import { Route as AuthenticatedContentTagsIndexRouteImport } from './routes/_authenticated/content/tags/index'
 import { Route as AuthenticatedContentSkillsIndexRouteImport } from './routes/_authenticated/content/skills/index'
 import { Route as AuthenticatedContentKnowledgeHubIndexRouteImport } from './routes/_authenticated/content/knowledge-hub/index'
 import { Route as AuthenticatedContentFeaturedIndexRouteImport } from './routes/_authenticated/content/featured/index'
@@ -188,6 +189,12 @@ const AuthenticatedErrorsErrorRoute =
     path: '/errors/$error',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedContentTagsIndexRoute =
+  AuthenticatedContentTagsIndexRouteImport.update({
+    id: '/content/tags/',
+    path: '/content/tags/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedContentSkillsIndexRoute =
   AuthenticatedContentSkillsIndexRouteImport.update({
     id: '/content/skills/',
@@ -244,6 +251,7 @@ export interface FileRoutesByFullPath {
   '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
   '/content/knowledge-hub': typeof AuthenticatedContentKnowledgeHubIndexRoute
   '/content/skills': typeof AuthenticatedContentSkillsIndexRoute
+  '/content/tags': typeof AuthenticatedContentTagsIndexRoute
 }
 export interface FileRoutesByTo {
   '/email-sign-in': typeof authEmailSignInRoute
@@ -275,6 +283,7 @@ export interface FileRoutesByTo {
   '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
   '/content/knowledge-hub': typeof AuthenticatedContentKnowledgeHubIndexRoute
   '/content/skills': typeof AuthenticatedContentSkillsIndexRoute
+  '/content/tags': typeof AuthenticatedContentTagsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -309,6 +318,7 @@ export interface FileRoutesById {
   '/_authenticated/content/featured/': typeof AuthenticatedContentFeaturedIndexRoute
   '/_authenticated/content/knowledge-hub/': typeof AuthenticatedContentKnowledgeHubIndexRoute
   '/_authenticated/content/skills/': typeof AuthenticatedContentSkillsIndexRoute
+  '/_authenticated/content/tags/': typeof AuthenticatedContentTagsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -343,6 +353,7 @@ export interface FileRouteTypes {
     | '/content/featured'
     | '/content/knowledge-hub'
     | '/content/skills'
+    | '/content/tags'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/email-sign-in'
@@ -374,6 +385,7 @@ export interface FileRouteTypes {
     | '/content/featured'
     | '/content/knowledge-hub'
     | '/content/skills'
+    | '/content/tags'
   id:
     | '__root__'
     | '/_authenticated'
@@ -407,6 +419,7 @@ export interface FileRouteTypes {
     | '/_authenticated/content/featured/'
     | '/_authenticated/content/knowledge-hub/'
     | '/_authenticated/content/skills/'
+    | '/_authenticated/content/tags/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -615,6 +628,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/content/tags/': {
+      id: '/_authenticated/content/tags/'
+      path: '/content/tags'
+      fullPath: '/content/tags'
+      preLoaderRoute: typeof AuthenticatedContentTagsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/content/skills/': {
       id: '/_authenticated/content/skills/'
       path: '/content/skills'
@@ -684,6 +704,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedContentFeaturedIndexRoute: typeof AuthenticatedContentFeaturedIndexRoute
   AuthenticatedContentKnowledgeHubIndexRoute: typeof AuthenticatedContentKnowledgeHubIndexRoute
   AuthenticatedContentSkillsIndexRoute: typeof AuthenticatedContentSkillsIndexRoute
+  AuthenticatedContentTagsIndexRoute: typeof AuthenticatedContentTagsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -706,6 +727,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContentKnowledgeHubIndexRoute:
     AuthenticatedContentKnowledgeHubIndexRoute,
   AuthenticatedContentSkillsIndexRoute: AuthenticatedContentSkillsIndexRoute,
+  AuthenticatedContentTagsIndexRoute: AuthenticatedContentTagsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
