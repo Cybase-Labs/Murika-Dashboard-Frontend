@@ -50,7 +50,7 @@ export function ProfilesTable({ search, navigate }: DataTableProps) {
     } = useTableUrlState({
         search,
         navigate,
-        pagination: { defaultPage: 1, defaultPageSize: 10 },
+        pagination: { defaultPage: 1, defaultPageSize: 20 },
         globalFilter: { enabled: false },
         columnFilters: [
             // username per-column text filter
