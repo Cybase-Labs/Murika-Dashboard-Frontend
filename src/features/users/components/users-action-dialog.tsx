@@ -24,8 +24,8 @@ import {
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
 import { SelectDropdown } from '@/components/select-dropdown'
-import { roles } from '../data/data'
-import { UserDTO } from '@/api/types/auth'
+import { EUserRole, UserDTO } from '@/api/types/auth'
+import { formatEnumValue } from '@/lib/utils'
 
 const formSchema = z
   .object({
@@ -264,8 +264,8 @@ export function UsersActionDialog({
                       onValueChange={field.onChange}
                       placeholder='Select a role'
                       className='col-span-4'
-                      items={roles.map(({ label, value }) => ({
-                        label,
+                      items={Object.values(EUserRole).map(value => ({
+                        label: formatEnumValue(value),
                         value,
                       }))}
                     />
