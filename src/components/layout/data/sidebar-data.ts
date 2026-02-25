@@ -23,6 +23,7 @@ import {
   StarIcon,
   NewspaperIcon,
   NotebookPenIcon,
+  TagIcon,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -62,7 +63,7 @@ export const sidebarData: SidebarData = {
           icon: FilesIcon,
           items: [
             {
-              title: 'Featured Content',
+              title: 'Featured',
               url: '/content/featured',
               icon: StarIcon,
             },
@@ -80,6 +81,11 @@ export const sidebarData: SidebarData = {
               title: 'Skills',
               url: '/content/skills',
               icon: NotebookPenIcon,
+            },
+            {
+              title: 'Tags',
+              url: '/content/tags',
+              icon: TagIcon,
             }
           ],
         },
