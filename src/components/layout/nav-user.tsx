@@ -48,7 +48,7 @@ export function NavUser({ user }: NavUserProps) {
               >
                 <Avatar className='h-8 w-8 rounded-lg'>
                   <AvatarImage src='/avatars/01.png' alt={user.name} />
-                  <AvatarFallback className='rounded-lg'>NA</AvatarFallback>
+                  <AvatarFallback className='rounded-lg'>{user?.name?.charAt(0).toUpperCase() ?? 'NA'}</AvatarFallback>
                 </Avatar>
                 <div className='grid flex-1 text-start text-sm leading-tight'>
                   <span className='truncate font-semibold'>{formatEnumValue(user.role.join(', '))}</span>
@@ -67,7 +67,7 @@ export function NavUser({ user }: NavUserProps) {
                 <div className='flex items-center gap-2 px-1 py-1.5 text-start text-sm'>
                   <Avatar className='h-8 w-8 rounded-lg'>
                     <AvatarImage src='/avatars/01.png' alt={user.name} />
-                    <AvatarFallback className='rounded-lg'>NA</AvatarFallback>
+                    <AvatarFallback className='rounded-lg'>{user?.name?.charAt(0).toUpperCase() ?? 'NA'}</AvatarFallback>
                   </Avatar>
                   <div className='grid flex-1 text-start text-sm leading-tight'>
                     <span className='truncate font-semibold'>{formatEnumValue(user.role.join(', '))}</span>

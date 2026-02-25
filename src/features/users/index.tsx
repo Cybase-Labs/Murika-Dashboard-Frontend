@@ -32,16 +32,26 @@ export function UsersPage() {
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <Tabs
           orientation='vertical'
-          defaultValue='users'
+          defaultValue='profiles'
           className='space-y-4'
         >
           <div className='w-full overflow-x-auto pb-2'>
             <TabsList>
-              <TabsTrigger value='users'>Users</TabsTrigger>
-              <TabsTrigger value='profiles'>Profiles</TabsTrigger>
+              <TabsTrigger value='profiles'>Profile</TabsTrigger>
+              <TabsTrigger value='auth'>Authentication</TabsTrigger>
             </TabsList>
           </div>
-          <TabsContent value='users' className='space-y-4'>
+          <TabsContent value='profiles' className='space-y-4'>
+            <div className='flex flex-wrap items-end justify-between gap-2'>
+              <div>
+                <p className='text-foreground'>
+                  User profiles management.
+                </p>
+              </div>
+            </div>
+            <ProfilesTable search={search} navigate={navigate} />
+          </TabsContent>
+          <TabsContent value='auth' className='space-y-4'>
             <div className='flex flex-wrap items-end justify-between gap-2'>
               <div>
                 <p className='text-foreground'>
@@ -51,16 +61,6 @@ export function UsersPage() {
               <UsersPrimaryButtons />
             </div>
             <UsersTable search={search} navigate={navigate} />
-          </TabsContent>
-          <TabsContent value='profiles' className='space-y-4'>
-            <div className='flex flex-wrap items-end justify-between gap-2'>
-              <div>
-                <p className='text-foreground'>
-                  Management of user profiles.
-                </p>
-              </div>
-            </div>
-            <ProfilesTable search={search} navigate={navigate} />
           </TabsContent>
         </Tabs>
       </Main>
