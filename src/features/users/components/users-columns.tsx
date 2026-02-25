@@ -3,7 +3,6 @@ import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DataTableColumnHeader } from '@/components/data-table'
-import { roles } from '../data/data'
 import { DataTableRowActions } from './data-table-row-actions'
 import { UserDTO } from '@/api/types/auth'
 import { callTypes } from '@/lib/data'
@@ -81,18 +80,8 @@ export const usersColumns: ColumnDef<UserDTO>[] = [
       <DataTableColumnHeader column={column} title='Role' />
     ),
     cell: ({ row }) => {
-      const { role } = row.original
-      const userType = roles.find(({ value }) => value === role)
-
-      if (!userType) {
-        return null
-      }
-
       return (
         <div className='flex items-center gap-x-2'>
-          {userType.icon && (
-            <userType.icon size={16} className='text-muted-foreground' />
-          )}
           <span className='text-sm capitalize'>{(row.getValue('role') as string).split('_').join(' ').toLowerCase()}</span>
         </div>
       )

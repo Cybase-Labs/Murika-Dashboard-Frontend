@@ -22,7 +22,7 @@ import { EStatus } from "@/api/types/common"
 import { DataTablePagination, DataTableToolbar } from "@/components/data-table"
 import { filesBaseURL } from "@/api/client";
 import { Button } from "@/components/ui/button";
-import { EditIcon, Trash2Icon } from "lucide-react";
+import { EditIcon, ImageIcon, Trash2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 type ResourcesProps = {
@@ -129,23 +129,22 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                 ]}
             />
             <div className="h-auto">
-                {/* 1 col in sm, 2 in md, 3 in lg+ */}
-                <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
+                <div className='grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-4'>
                     {table.getRowModel().rows.map(row => (
                         <div
                             key={row.original.id}
-                            className='flex flex-col h-full border rounded-md cursor-pointer bg-white shadow-sm dark:bg-gray-900'
+                            className='flex flex-col md:flex-row h-full border rounded-md cursor-pointer bg-white dark:bg-gray-900'
                         >
                             {row.original.coverImageId ? (
-                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.coverImageId} alt={row.original.title} className='w-full h-56 object-cover rounded-t-md bg-muted' />
+                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.coverImageId} alt={row.original.title} className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 object-cover rounded-t-md md:rounded-t-none md:rounded-l-md bg-muted' />
                             ) : (
-                                <div className='w-full h-56 bg-muted rounded-t-md flex items-center justify-center text-sm text-muted-foreground'>
-                                    No Image
+                                <div className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 bg-muted rounded-t-md md:rounded-t-none md:rounded-l-md flex items-center justify-center text-sm text-muted-foreground'>
+                                    <ImageIcon className="h-12 w-12 text-gray-300" />
                                 </div>
                             )}
-                            <div className="h-full p-4 flex flex-col gap-2">
+                            <div className="w-full h-full p-4 flex flex-col gap-2">
                                 <div className='text-lg font-semibold'>{row.original.title}</div>
-                                <div className='text-sm text-gray-800 dark:text-gray-300' dangerouslySetInnerHTML={{ __html: clipTextEllipsis(row.original.content ?? '', 200)}}></div>
+                                <div className='text-sm text-gray-800 dark:text-gray-300' dangerouslySetInnerHTML={{ __html: clipTextEllipsis(row.original.content ?? '', 300)}}></div>
                                 {row.original.isPublished? (
                                     <Badge variant="default" className="w-max">
                                         Published
@@ -158,8 +157,8 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                                 {row.original.tags.length > 0 && (
                                     <div className="flex flex-wrap gap-1">
                                         {row.original.tags.map(tag => (
-                                            <Badge key={tag} variant="outline" className="w-max">
-                                                {tag}
+                                            <Badge key={tag.id} variant="outline" className="w-max">
+                                                {tag.name}
                                             </Badge>
                                         ))}
                                     </div>
