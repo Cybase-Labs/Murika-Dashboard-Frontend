@@ -30,6 +30,8 @@ export interface ResourceTagDTO {
     name: string;
     description: string | null;
     status: EStatus;
+    createdAt: string;
+    updatedAt: string;
 }
 
 export interface ResourceDTO {
