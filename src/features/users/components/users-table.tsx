@@ -22,14 +22,13 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { DataTablePagination, DataTableToolbar } from '@/components/data-table'
-import { roles } from '../data/data'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 import { usersColumns as columns } from './users-columns'
-import { UserDTO } from '@/api/types/auth'
 import { getAllPaginatedUsers } from '@/api/auth'
 import { useQuery } from '@tanstack/react-query'
 import { PaginatedResBodyDTO } from '@/api/types/response'
 import { EStatus } from '@/api/types/common'
+import { EUserRole, UserDTO } from '@/api/types/auth'
 
 type DataTableProps = {
   search: Record<string, unknown>
@@ -52,7 +51,7 @@ export function UsersTable({ search, navigate }: DataTableProps) {
   } = useTableUrlState({
     search,
     navigate,
-    pagination: { defaultPage: 1, defaultPageSize: 10 },
+    pagination: { defaultPage: 1, defaultPageSize: 20 },
     globalFilter: { enabled: false },
     columnFilters: [
       // username per-column text filter
@@ -127,7 +126,11 @@ export function UsersTable({ search, navigate }: DataTableProps) {
           {
             columnId: 'role',
             title: 'Role',
-            options: roles.map((role) => ({ ...role })),
+            options: [
+              { label: 'Admin', value: EUserRole.ADMIN },
+              { label: 'Moderator', value: EUserRole.MODERATOR },
+              { label: 'User', value: EUserRole.USER },
+            ],
           },
         ]}
       />
