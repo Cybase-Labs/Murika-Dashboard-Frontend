@@ -15,7 +15,7 @@ export interface ResourceCategoryDTO {
     children: ResourceCategoryDTO[];
 }
 
-export type ResourceAttachmentDTO = {
+export interface ResourceAttachmentDTO {
     id: string;
     fileId: string;
     fileName: string;
@@ -24,12 +24,20 @@ export type ResourceAttachmentDTO = {
     resourceId: string;
 }
 
-export type ResourceDTO = {
+
+export interface ResourceTagDTO {
+    id: string;
+    name: string;
+    description: string | null;
+    status: EStatus;
+}
+
+export interface ResourceDTO {
     id: string;
     title: string;
     subtitle: string | null;
     content: string | null;
-    tags: string[];
+    tags: ResourceTagDTO[];
     downloads: number;
     coverImageId: string | null;
     coverImageUrl: string | null;

@@ -158,7 +158,7 @@ export const SkillsTable = ({ search, navigate }: SkillsTableProps) => {
     } = useTableUrlState({
         search,
         navigate,
-        pagination: { defaultPage: 1, defaultPageSize: 10 },
+        pagination: { defaultPage: 1, defaultPageSize: 20 },
         globalFilter: { enabled: false },
         columnFilters: [
             { columnId: 'skill_status', searchKey: 'status', type: 'string' },

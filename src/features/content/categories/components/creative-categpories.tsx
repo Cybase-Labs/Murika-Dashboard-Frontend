@@ -161,7 +161,7 @@ export const CreativeCategoriesTable: FC<Props> = ({ search, navigate }) => {
     } = useTableUrlState({
         search,
         navigate,
-        pagination: { defaultPage: 1, defaultPageSize: 10 },
+        pagination: { defaultPage: 1, defaultPageSize: 20 },
         globalFilter: { enabled: false },
         columnFilters: [
             { columnId: 'category_status', searchKey: 'status', type: 'array' },

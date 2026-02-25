@@ -22,7 +22,7 @@ import { EStatus } from "@/api/types/common"
 import { DataTableToolbar, DataTablePagination } from "@/components/data-table"
 import { filesBaseURL } from "@/api/client"
 import { Button } from "@/components/ui/button"
-import { EditIcon, Trash2Icon } from "lucide-react"
+import { EditIcon, ImageIcon, Trash2Icon } from "lucide-react"
 
 type CategoriesProps = {
     search: Record<string, unknown>
@@ -118,23 +118,22 @@ export function ResourceCategoryTable({ search, navigate }: CategoriesProps) {
                 ]}
             />
             <div className='overflow-hidden'>
-                {/* 1 col in sm, 2 in md, 3 in lg+ */}
-                <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
+                <div className='grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-4'>
                     {table.getRowModel().rows.map(row => (
                         <div
                             key={row.original.id}
-                            className='flex flex-col h-full border rounded-md cursor-pointer bg-white shadow-sm dark:bg-gray-900'
+                            className='flex flex-col md:flex-row h-full border rounded-md cursor-pointer bg-white dark:bg-gray-900'
                         >
                             {row.original.iconFileId ? (
-                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.iconFileId} alt={row.original.name} className='w-full h-56 object-cover rounded-t-md bg-muted' />
+                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.iconFileId} alt={row.original.name} className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 object-cover rounded-t-md md:rounded-t-none md:rounded-l-md bg-muted' />
                             ) : (
-                                <div className='w-full h-56 bg-muted rounded-t-md flex items-center justify-center text-sm text-muted-foreground'>
-                                    No Icon
+                                <div className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 bg-muted rounded-t-md md:rounded-t-none md:rounded-l-md flex items-center justify-center text-sm text-muted-foreground'>
+                                    <ImageIcon className="h-12 w-12 text-gray-300" />
                                 </div>
                             )}
                             <div className="h-full p-4 flex flex-col gap-2">
                                 <div className='text-lg font-semibold'>{row.original.name}</div>
-                                <div className='text-sm text-gray-800' dangerouslySetInnerHTML={{ __html: clipTextEllipsis(row.original.description ?? '', 200)}}></div>
+                                <div className='text-sm text-gray-800' dangerouslySetInnerHTML={{ __html: clipTextEllipsis(row.original.description ?? '', 300)}}></div>
                                 <div className="h-full"/>
                                 <div className="w-full flex gap-x-2 justify-end items-center">
                                     <Button variant="outline" size="sm">
