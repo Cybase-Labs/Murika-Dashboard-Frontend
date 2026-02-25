@@ -143,8 +143,9 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                                 </div>
                             )}
                             <div className="w-full h-full p-4 flex flex-col gap-2">
-                                <div className='text-lg font-semibold'>{row.original.title}</div>
-                                <div className='text-sm text-gray-800 dark:text-gray-300' dangerouslySetInnerHTML={{ __html: clipTextEllipsis(row.original.content ?? '', 300)}}></div>
+                                <div className='text-md font-semibold'>{row.original.title}</div>
+                                {row.original.subtitle && <div className='text-sm'>{clipTextEllipsis(row.original.subtitle, 500)}</div>}
+                                {/* <div className='text-sm text-gray-800 dark:text-gray-300 max-h-24 overflow- text-ellipsis' dangerouslySetInnerHTML={{ __html: row.original.content ?? ''}}></div> */}
                                 {row.original.isPublished? (
                                     <Badge variant="default" className="w-max">
                                         Published

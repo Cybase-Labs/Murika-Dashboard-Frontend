@@ -44,7 +44,7 @@ export function UsersPage() {
           <TabsContent value='profiles' className='space-y-4'>
             <div className='flex flex-wrap items-end justify-between gap-2'>
               <div>
-                <p className='text-foreground'>
+                <p className='text-foreground text-sm'>
                   User profiles management.
                 </p>
               </div>
@@ -54,7 +54,7 @@ export function UsersPage() {
           <TabsContent value='auth' className='space-y-4'>
             <div className='flex flex-wrap items-end justify-between gap-2'>
               <div>
-                <p className='text-foreground'>
+                <p className='text-foreground text-sm'>
                   Management of users their roles.
                 </p>
               </div>
