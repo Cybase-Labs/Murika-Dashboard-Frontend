@@ -10,13 +10,11 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_OWNER: cybase-labs
+  APP_NAME: murika-dashboard-frontend
 
 jobs:
   build-and-push:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        app: [ murika-dashboard-frontend ]
+    runs-on: [self-hosted, linux, x64]
     permissions:
       contents: read
       packages: write
@@ -37,7 +35,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/${{ matrix.app }}:staging
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/${{ env.APP_NAME }}:staging
           build-args: |
             NODE_ENV=production
             VITE_PUBLIC_API_BASE_URL=${{ secrets.VITE_PUBLIC_API_BASE_URL_STAGING }}
@@ -46,7 +44,7 @@ jobs:
 
   deploy:
     needs: build-and-push
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       # 1. Checkout the repo so the runner has access to project files
       - name: Checkout code
