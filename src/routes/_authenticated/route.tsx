@@ -5,9 +5,9 @@ import { useAuthStore } from '@/stores/auth-store'
 export const Route = createFileRoute('/_authenticated')({
   beforeLoad: async ({ }) => {
     if(window) {
-      const { auth } = useAuthStore.getState()
+      const { auth } = useAuthStore();
       if (!auth || !auth.accessToken || auth.accessToken === '') {
-        window.location.href = '/sign-in'
+        window.location.href = '/sign-in';
       }
     }
   },
