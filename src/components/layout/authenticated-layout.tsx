@@ -7,6 +7,8 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { SkipToMain } from '@/components/skip-to-main'
 import { useAuthStore } from '@/stores/auth-store'
+import { useEffect } from 'react'
+import { CreativeCategoriesProvider } from '@/context/creative-categories-provider'
 
 type AuthenticatedLayoutProps = {
   children?: React.ReactNode
@@ -17,30 +19,36 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const navigate = useNavigate();
   const defaultOpen = getCookie('sidebar_state') !== 'false'
 
-  if (window && (!auth || !auth.accessToken || auth.accessToken === '')) {
-    return navigate({ to: '/sign-in', replace: true });
-  } else return (
+  useEffect(() => {
+    if (window && (!auth || !auth.accessToken || auth.accessToken === '')) {
+      navigate({ to: '/sign-in', replace: true });
+    }
+  }, [auth, navigate]);
+
+  return (
     <SearchProvider>
       <LayoutProvider>
         <SidebarProvider defaultOpen={defaultOpen}>
-          <SkipToMain />
-          <AppSidebar />
-          <SidebarInset
-            className={cn(
-              // Set content container, so we can use container queries
-              '@container/content',
+          <CreativeCategoriesProvider>
+            <SkipToMain />
+            <AppSidebar />
+            <SidebarInset
+              className={cn(
+                // Set content container, so we can use container queries
+                '@container/content',
 
-              // If layout is fixed, set the height
-              // to 100svh to prevent overflow
-              'has-data-[layout=fixed]:h-svh',
+                // If layout is fixed, set the height
+                // to 100svh to prevent overflow
+                'has-data-[layout=fixed]:h-svh',
 
-              // If layout is fixed and sidebar is inset,
-              // set the height to 100svh - spacing (total margins) to prevent overflow
-              'peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]'
-            )}
-          >
-            {children ?? <Outlet />}
-          </SidebarInset>
+                // If layout is fixed and sidebar is inset,
+                // set the height to 100svh - spacing (total margins) to prevent overflow
+                'peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]'
+              )}
+            >
+              {children ?? <Outlet />}
+            </SidebarInset>
+          </CreativeCategoriesProvider>
         </SidebarProvider>
       </LayoutProvider>
     </SearchProvider>

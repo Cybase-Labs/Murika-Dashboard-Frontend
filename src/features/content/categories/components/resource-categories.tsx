@@ -4,9 +4,11 @@ import { PaginatedResBodyDTO } from "@/api/types/response"
 import { type NavigateFn, useTableUrlState } from '@/hooks/use-table-url-state'
 import { useQuery } from "@tanstack/react-query"
 import {
+    ColumnDef,
     PaginationState,
     type SortingState,
     type VisibilityState,
+    flexRender,
     getCoreRowModel,
     getFacetedRowModel,
     getFacetedUniqueValues,
@@ -16,13 +18,140 @@ import {
     useReactTable,
 } from '@tanstack/react-table'
 import { useEffect, useState } from "react"
-import { resourceCategoriesColumns as columns } from "./resource-categories-columns"
 import { clipTextEllipsis, cn } from "@/lib/utils"
-import { EStatus } from "@/api/types/common"
-import { DataTableToolbar, DataTablePagination } from "@/components/data-table"
-import { filesBaseURL } from "@/api/client"
-import { Button } from "@/components/ui/button"
-import { EditIcon, ImageIcon, Trash2Icon } from "lucide-react"
+import { DataTableToolbar, DataTableColumnHeader } from "@/components/data-table"
+import { CategoryDataTableRowActions } from './category-data-table-row-actions'
+import { filesBaseURL } from '@/api/client'
+import { Checkbox } from "@radix-ui/react-checkbox"
+import { callTypes } from "@/lib/data"
+import { Badge } from "@/components/ui/badge"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { ImageIcon } from "lucide-react"
+
+export const columns: ColumnDef<ResourceCategoryDTO>[] = [
+    {
+        id: 'select',
+        header: ({ table }) => (
+            <Checkbox
+                checked={
+                    table.getIsAllPageRowsSelected() ||
+                    (table.getIsSomePageRowsSelected() && 'indeterminate')
+                }
+                onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+                aria-label='Select all'
+                className='translate-y-0.5'
+            />
+        ),
+        meta: {
+            className: cn('max-md:sticky start-0 z-10 rounded-tl-[inherit]'),
+        },
+        cell: ({ row }) => (
+            <Checkbox
+                checked={row.getIsSelected()}
+                onCheckedChange={(value) => row.toggleSelected(!!value)}
+                aria-label='Select row'
+                className='translate-y-0.5'
+            />
+        ),
+        enableSorting: false,
+        enableHiding: false,
+    },
+    {
+        accessorKey: 'iconFileId',
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title='Icon' />
+        ),
+        cell: ({ row }) => {
+            const iconFileId = row.getValue('iconFileId') as string | null
+            return (
+                <Avatar
+                    className='flex h-20 w-20 rounded-md bg-gray-200 dark:bg-gray-900 justify-center items-center'
+                >
+                    {iconFileId ? (
+                        <AvatarImage
+                            src={`${filesBaseURL}/v1/files/stream/id/${iconFileId}`}
+                            alt='Resource Category Icon'
+                            className='inline-block h-20 w-32! rounded-md object-cover'
+                        />
+                    ) : null}
+                    <AvatarFallback className="flex justify-center items-center h-20 w-32! rounded-md object-cover">
+                        <ImageIcon className='h-10 w-10 text-gray-300 dark:text-gray-600' />
+                    </AvatarFallback>
+                </Avatar>
+            )
+        },
+        enableSorting: false,
+        enableHiding: false,
+    },
+    {
+        id: 'name',
+        accessorKey: 'name',
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title='Name' />
+        ),
+        cell: ({ row }) => (
+            <div className='w-fit ps-2 text-nowrap'>{row.getValue('name')}</div>
+        ),
+    },
+    {
+        accessorKey: 'description',
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title='Description' />
+        ),
+        cell: ({ row }) => <div>{clipTextEllipsis(row.getValue('description') as string, 50)}</div>,
+        enableSorting: false,
+    },
+    {
+        accessorKey: 'status',
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title='Status' />
+        ),
+        cell: ({ row }) => {
+            const { status } = row.original
+            const badgeColor = callTypes.get(status)
+            return (
+                <div className='flex space-x-2'>
+                    <Badge variant='outline' className={cn('capitalize', badgeColor)}>
+                        {(row.getValue('status') as string).split('_').join(' ').toLowerCase()}
+                    </Badge>
+                </div>
+            )
+        },
+        filterFn: (row, id, value) => {
+            return value.includes(row.getValue(id))
+        },
+        enableHiding: false,
+        enableSorting: false,
+    },
+    {
+        accessorKey: 'createdAt',
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title='Created At' />
+        ),
+        cell: ({ row }) => <div>{
+            Intl.DateTimeFormat('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+            }).format(new Date(row.getValue('createdAt') as string))
+        }</div>,
+        enableSorting: false,
+    },
+    {
+        id: 'actions',
+        cell: CategoryDataTableRowActions,
+    },
+]
 
 type CategoriesProps = {
     search: Record<string, unknown>
@@ -104,51 +233,84 @@ export function ResourceCategoryTable({ search, navigate }: CategoriesProps) {
                 table={table}
                 searchPlaceholder='Filter categories...'
                 searchKey='name'
-                viewOptions={false}
-                filters={[
-                    {
-                        columnId: 'status',
-                        title: 'Status',
-                        options: [
-                            { label: 'Active', value: EStatus.ACTIVE },
-                            { label: 'Inactive', value: EStatus.INACTIVE },
-                            { label: 'Deleted', value: EStatus.DELETED },
-                        ],
-                    },
-                ]}
+                filters={[]}
             />
-            <div className='overflow-hidden'>
-                <div className='grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-4'>
-                    {table.getRowModel().rows.map(row => (
-                        <div
-                            key={row.original.id}
-                            className='flex flex-col md:flex-row h-full border rounded-md cursor-pointer bg-white dark:bg-gray-900'
-                        >
-                            {row.original.iconFileId ? (
-                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.iconFileId} alt={row.original.name} className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 object-cover rounded-t-md md:rounded-t-none md:rounded-l-md bg-muted' />
+            <div className='overflow-hidden rounded-md border'>
+                <Table className='bg-card'>
+                    <TableHeader>
+                        {table.getHeaderGroups().map((headerGroup) => (
+                            <TableRow key={headerGroup.id} className='group/row'>
+                                {headerGroup.headers.map((header) => {
+                                    return (
+                                        <TableHead
+                                            key={header.id}
+                                            colSpan={header.colSpan}
+                                            className={cn(
+                                                'bg-background group-hover/row:bg-muted group-data-[state=selected]/row:bg-muted',
+                                                header.column.columnDef.meta?.className,
+                                                header.column.columnDef.meta?.thClassName
+                                            )}
+                                        >
+                                            {header.isPlaceholder
+                                                ? null
+                                                : flexRender(
+                                                    header.column.columnDef.header,
+                                                    header.getContext()
+                                                )}
+                                        </TableHead>
+                                    )
+                                })}
+                            </TableRow>
+                        ))}
+                    </TableHeader>
+                    <TableBody>
+                        {dataQuery.isLoading ? (
+                            <TableRow>
+                                <TableCell
+                                    colSpan={columns.length}
+                                    className='h-24 text-center'
+                                >
+                                    Loading...
+                                </TableCell>
+                            </TableRow>
+                        ) :
+                            table.getRowModel().rows?.length ? (
+                                table.getRowModel().rows.map((row) => (
+                                    <TableRow
+                                        key={row.id}
+                                        data-state={row.getIsSelected() && 'selected'}
+                                        className='group/row'
+                                    >
+                                        {row.getVisibleCells().map((cell) => (
+                                            <TableCell
+                                                key={cell.id}
+                                                className={cn(
+                                                    'bg-background group-hover/row:bg-muted group-data-[state=selected]/row:bg-muted',
+                                                    cell.column.columnDef.meta?.className,
+                                                    cell.column.columnDef.meta?.tdClassName
+                                                )}
+                                            >
+                                                {flexRender(
+                                                    cell.column.columnDef.cell,
+                                                    cell.getContext()
+                                                )}
+                                            </TableCell>
+                                        ))}
+                                    </TableRow>
+                                ))
                             ) : (
-                                <div className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 bg-muted rounded-t-md md:rounded-t-none md:rounded-l-md flex items-center justify-center text-sm text-muted-foreground'>
-                                    <ImageIcon className="h-12 w-12 text-gray-300" />
-                                </div>
+                                <TableRow>
+                                    <TableCell
+                                        colSpan={columns.length}
+                                        className='h-24 text-center'
+                                    >
+                                        No results.
+                                    </TableCell>
+                                </TableRow>
                             )}
-                            <div className="h-full p-4 flex flex-col gap-2">
-                                <div className='text-lg font-semibold'>{row.original.name}</div>
-                                <div className='text-sm text-gray-800' dangerouslySetInnerHTML={{ __html: clipTextEllipsis(row.original.description ?? '', 300)}}></div>
-                                <div className="h-full"/>
-                                <div className="w-full flex gap-x-2 justify-end items-center">
-                                    <Button variant="outline" size="sm">
-                                        <EditIcon className="h-4 w-4" /> Edit
-                                    </Button>
-                                    <Button variant="destructive" size="sm" className="ml-2">
-                                        <Trash2Icon className="h-4 w-4" /> Remove
-                                    </Button>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                    </TableBody>
+                </Table>
             </div>
-            <DataTablePagination table={table} className='mt-auto' />
         </div>
-    )
+    );
 }
