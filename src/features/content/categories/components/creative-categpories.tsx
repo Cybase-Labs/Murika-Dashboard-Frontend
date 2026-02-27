@@ -222,7 +222,7 @@ export const CreativeCategoriesTable: FC<Props> = ({ search, navigate }) => {
                 searchKey='category_name'
                 filters={[
                     {
-                        columnId: 'status',
+                        columnId: 'category_status',
                         title: 'Status',
                         options: [
                             { label: 'Active', value: EStatus.ACTIVE },
