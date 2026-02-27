@@ -34,6 +34,7 @@ export const ManageCategoriesPage = () => {
                     className='space-y-4'
                 >
                     <div className='w-full overflow-x-auto pb-2'>
+                        <h1 className='text-lg font-semibold tracking-tight mb-4'>Categories</h1>
                         <TabsList>
                             <TabsTrigger value='creative-categories'>Creative</TabsTrigger>
                             <TabsTrigger value='support-categories'>Creative Support</TabsTrigger>
