@@ -204,7 +204,7 @@ export const SupporterCategoriesTable: FC<Props> = ({ search, navigate }) => {
             <DataTableToolbar
                 table={table}
                 searchPlaceholder='Filter categories...'
-                searchKey='name'
+                searchKey='category_name'
                 filters={[]}
             />
             <div className='overflow-hidden rounded-md border'>
