@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { useTableUrlState, type NavigateFn } from '@/hooks/use-table-url-state'
-import { flexRender, getCoreRowModel, getFacetedRowModel, getFacetedUniqueValues, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, SortingState, useReactTable, VisibilityState } from "@tanstack/react-table";
+import {
+    flexRender, getCoreRowModel, getFacetedRowModel,
+    getFacetedUniqueValues, getFilteredRowModel, getPaginationRowModel,
+    getSortedRowModel, Row, SortingState, useReactTable, VisibilityState
+} from "@tanstack/react-table";
 import { getPaginatedSkills } from "@/api/portfolio";
 import { PaginatedResBodyDTO } from "@/api/types/response";
 import { SkillDTO } from "@/api/types/portfolio";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { EditIcon, Trash2Icon } from "lucide-react";
+import { PenBoxIcon, Trash2 } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/column-header";
 import { callTypes } from '@/lib/data'
 import { type ColumnDef } from '@tanstack/react-table'
@@ -23,6 +27,60 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
+import { useSkills } from "../data/skills-provider";
+import {
+    DropdownMenu, DropdownMenuContent,
+    DropdownMenuItem, DropdownMenuSeparator,
+    DropdownMenuShortcut, DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
+import { DotsHorizontalIcon } from "@radix-ui/react-icons";
+import { useCreativeCategories } from "@/context/creative-categories-provider";
+
+const DataRowActions = ({ row }: { row: Row<SkillDTO> }) => {
+    const { setOpen, setCurrentRow } = useSkills()
+
+    return (
+        <>
+            <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                    <Button
+                        variant='ghost'
+                        className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'
+                    >
+                        <DotsHorizontalIcon className='h-4 w-4' />
+                        <span className='sr-only'>Open menu</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end' className='w-40'>
+                    <DropdownMenuItem
+                        onClick={() => {
+                            setCurrentRow(row.original)
+                            setOpen('edit')
+                        }}
+                    >
+                        Edit
+                        <DropdownMenuShortcut>
+                            <PenBoxIcon size={16} />
+                        </DropdownMenuShortcut>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        onClick={() => {
+                            setCurrentRow(row.original)
+                            setOpen('delete')
+                        }}
+                        className='text-red-500!'
+                    >
+                        Delete
+                        <DropdownMenuShortcut>
+                            <Trash2 size={16} />
+                        </DropdownMenuShortcut>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </>
+    );
+}
 
 export const columns: ColumnDef<SkillDTO>[] = [
     {
@@ -70,7 +128,8 @@ export const columns: ColumnDef<SkillDTO>[] = [
         enableSorting: false,
     },
     {
-        accessorKey: 'category',
+        id: 'category',
+        accessorKey: 'category.category_name',
         header: ({ column }) => (
             <DataTableColumnHeader column={column} title='Category' />
         ),
@@ -122,16 +181,7 @@ export const columns: ColumnDef<SkillDTO>[] = [
     },
     {
         id: 'actions',
-        cell: ({ }) => (
-            <div className="w-full flex gap-x-2 justify-end items-center">
-                <Button variant="outline" size="sm">
-                    <EditIcon className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" size="sm" className="ml-2">
-                    <Trash2Icon color="red" className="h-4 w-4" />
-                </Button>
-            </div>
-        ),
+        cell: ({ row }) => <DataRowActions row={row} />,
         enableSorting: false,
         enableHiding: false,
     },
@@ -147,6 +197,7 @@ export const SkillsTable = ({ search, navigate }: SkillsTableProps) => {
     const [rowSelection, setRowSelection] = useState({})
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
     const [sorting, setSorting] = useState<SortingState>([])
+    const { creativeCategories } = useCreativeCategories()
 
     // Synced with URL states (keys/defaults mirror users route search schema)
     const {
@@ -155,20 +206,25 @@ export const SkillsTable = ({ search, navigate }: SkillsTableProps) => {
         pagination,
         onPaginationChange,
         ensurePageInRange,
+        onGlobalFilterChange,
     } = useTableUrlState({
         search,
         navigate,
         pagination: { defaultPage: 1, defaultPageSize: 20 },
-        globalFilter: { enabled: false },
+        globalFilter: { enabled: false, key: 'filter', trim: true },
         columnFilters: [
             { columnId: 'skill_status', searchKey: 'status', type: 'string' },
+            { columnId: 'category', searchKey: 'category', type: 'string' },
         ],
     })
 
     const [prevData, setPrevData] = useState<PaginatedResBodyDTO<SkillDTO> | undefined>(undefined)
     const dataQuery = useQuery<PaginatedResBodyDTO<SkillDTO>>({
-        queryKey: ['data', 'skills', pagination],
-        queryFn: () => getPaginatedSkills(pagination.pageIndex + 1, pagination.pageSize).then(resBody => { // API is 1-indexed, table is 0-indexed
+        queryKey: ['data', 'skills', pagination, search],
+        queryFn: () => getPaginatedSkills(
+            pagination.pageIndex + 1, pagination.pageSize,
+            search.filter as string | undefined
+        ).then(resBody => { // API is 1-indexed, table is 0-indexed
             setPrevData(resBody);
             return resBody;
         }),
@@ -189,8 +245,10 @@ export const SkillsTable = ({ search, navigate }: SkillsTableProps) => {
         rowCount: dataQuery.data?.total ?? 0,
         manualPagination: true,
         enableRowSelection: true,
+        enableGlobalFilter: false,
         onPaginationChange,
         onColumnFiltersChange,
+        onGlobalFilterChange: onGlobalFilterChange,
         onRowSelectionChange: setRowSelection,
         onSortingChange: setSorting,
         onColumnVisibilityChange: setColumnVisibility,
@@ -215,17 +273,26 @@ export const SkillsTable = ({ search, navigate }: SkillsTableProps) => {
         >
             <DataTableToolbar
                 table={table}
-                searchPlaceholder='Filter skills...'
-                searchKey='skill_name'
+                searchPlaceholder='Search skills...'
+                searchKey="skill_name"
                 filters={[
                     {
-                        columnId: 'skill_status', 
+                        columnId: 'skill_status',
                         title: 'Status',
                         options: [
                             { label: 'Active', value: EStatus.ACTIVE },
                             { label: 'Inactive', value: EStatus.INACTIVE },
+                            { label: 'Deleted', value: EStatus.DELETED },
                         ],
                     },
+                    {
+                        columnId: 'category',
+                        title: 'Category',
+                        options: creativeCategories.map(category => ({
+                            label: category.category_name || category.category_slug,
+                            value: category.category_name
+                        })),
+                    }
                 ]}
             />
             <div className='overflow-hidden rounded-md border'>

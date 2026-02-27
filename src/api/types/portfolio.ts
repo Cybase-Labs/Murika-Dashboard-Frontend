@@ -90,7 +90,19 @@ export interface SkillDTO {
     category_id: string;
     description: string | null;
     is_active: boolean;
-    skill_status: EAIStatus;
+    skill_status: EStatus;
     created_at: string;
     category: CreativeCategoryDTO;
 }
+
+export interface AddSkillDTO {
+    skill_name: string;
+    category_id: string;
+    description?: string | null;
+    skill_status: EStatus;
+}
+
+export interface UpdateSkillDTO extends Partial<AddSkillDTO> {
+    is_active?: boolean;
+}
+
