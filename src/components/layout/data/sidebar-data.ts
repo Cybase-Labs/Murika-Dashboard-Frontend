@@ -3,14 +3,12 @@ import {
   UsersIcon,
   ListIcon,
   UserCheck2,
-  BookAIcon,
   ExternalLinkIcon,
   Calendar1Icon,
   Bell,
   HelpCircle,
   Palette,
   Settings,
-  UserCog,
   Wrench,
   WifiSyncIcon,
   FilesIcon,
@@ -24,6 +22,7 @@ import {
   NewspaperIcon,
   NotebookPenIcon,
   TagIcon,
+  CogIcon,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -39,27 +38,27 @@ export const sidebarData: SidebarData = {
       title: 'General',
       items: [
         {
-          title: 'Dashboard',
+          title: 'Home',
           url: '/',
           icon: LayoutDashboard,
         },
         {
-          title: 'User & Profile',
+          title: 'Users',
           icon: UsersIcon,
           url: '/users',
         },
         {
-          title: 'Verification center',
+          title: 'Verification',
           icon: UserCheck2,
           url: '/verification-center',
         },
         {
-          title: 'Moderation & Reports',
+          title: 'Moderation',
           icon: ListIcon,
           url: '/moderation',
         },
         {
-          title: 'Content Management',
+          title: 'Content',
           icon: FilesIcon,
           items: [
             {
@@ -90,12 +89,12 @@ export const sidebarData: SidebarData = {
           ],
         },
         {
-          title: 'Jobs & Marketplace',
+          title: 'Marketplace',
           icon: ExternalLinkIcon,
           url: '/jobs-marketplace',
         },
         {
-          title: 'Events Management',
+          title: 'Events',
           icon: Calendar1Icon,
           items: [
             {
@@ -116,8 +115,8 @@ export const sidebarData: SidebarData = {
           ]
         },
         {
-          title: 'Support & Operations',
-          icon: BookAIcon,
+          title: 'Support',
+          icon: AppWindowMacIcon,
           items: [
             {
               title: 'Helpdesk',
@@ -152,13 +151,13 @@ export const sidebarData: SidebarData = {
       title: 'Other',
       items: [
         {
-          title: 'Settings & Security',
+          title: 'Settings',
           icon: Settings,
           items: [
             {
               title: 'App settings',
               url: '/settings',
-              icon: UserCog,
+              icon: CogIcon,
             },
             {
               title: 'Access Control',
