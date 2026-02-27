@@ -6,15 +6,34 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ResourceTagsTable } from './components/resource-tags-table'
+import { ResourceTagProvider, useResourceTags } from './data/tags-provider'
+import { Button } from '@/components/ui/button'
+import { Plus } from 'lucide-react'
+import { TagsDialogs } from './components/tags-dialogs'
 
 const route = getRouteApi('/_authenticated/content/tags/')
+
+const ResourceTagButtons = () => {
+  const { setOpen } = useResourceTags()
+
+  return (
+    <div className='flex gap-2'>
+      <Button
+        className='space-x-1'
+        onClick={() => setOpen('add')}
+      >
+        <Plus size={18} /> <span>Add Tag</span>
+      </Button>
+    </div>
+  )
+}
 
 export function TagsHome() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
 
   return (
-    <>
+    <ResourceTagProvider>
       <Header fixed>
         <Search />
         <div className='ms-auto flex items-center space-x-4'>
@@ -38,14 +57,16 @@ export function TagsHome() {
             <div className='flex flex-wrap items-end justify-between gap-2'>
               <div>
                 <p className='text-foreground'>
-                    Manage and organize knowledge hub resource tags to enhance content.
+                  Manage and organize knowledge hub resource tags to enhance content.
                 </p>
               </div>
+              <ResourceTagButtons />
             </div>
             <ResourceTagsTable search={search} navigate={navigate} />
           </TabsContent>
         </Tabs>
       </Main>
-    </>
+      <TagsDialogs />
+    </ResourceTagProvider>
   )
 }
