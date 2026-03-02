@@ -5,7 +5,6 @@ import { type NavigateFn, useTableUrlState } from '@/hooks/use-table-url-state'
 import { useQuery } from "@tanstack/react-query"
 import {
     ColumnDef,
-    PaginationState,
     type SortingState,
     type VisibilityState,
     getCoreRowModel,
@@ -22,7 +21,7 @@ import { EStatus } from "@/api/types/common"
 import { DataTablePagination, DataTableToolbar } from "@/components/data-table"
 import { filesBaseURL } from "@/api/client";
 import { Button } from "@/components/ui/button";
-import { EditIcon, EyeIcon, ImageIcon, Trash2Icon } from "lucide-react";
+import { BookOpenIcon, EditIcon, ImageIcon, Trash2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 type ResourcesProps = {
@@ -31,14 +30,7 @@ type ResourcesProps = {
 }
 
 const columns: ColumnDef<ResourceDTO>[] = [
-    {
-        accessorKey: 'title',
-        header: 'Title',
-    },
-    {
-        accessorKey: 'status',
-        header: 'Status',
-    }
+    { accessorKey: 'status', header: 'Status' },
 ]
 
 export function ResourcesTable({ search, navigate }: ResourcesProps) {
@@ -46,17 +38,20 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
     const [rowSelection, setRowSelection] = useState({})
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
     const [sorting, setSorting] = useState<SortingState>([])
-    const [pagination, onPaginationChange] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 })
-
-    // Synced with URL states (keys/defaults mirror users route search schema)
+    
     const {
+        pagination,
+        onPaginationChange,
         columnFilters,
         onColumnFiltersChange,
         ensurePageInRange,
+        globalFilter,
+        onGlobalFilterChange,
     } = useTableUrlState({
         search,
         navigate,
-        globalFilter: { enabled: false },
+        pagination: { defaultPage: 1, defaultPageSize: 10 },
+        globalFilter: { enabled: true, key: 'search' },
         columnFilters: [
             // username per-column text filter
             { columnId: 'status', searchKey: 'status', type: 'array' },
@@ -65,8 +60,8 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
 
     const [prevData, setPrevData] = useState<PaginatedResBodyDTO<ResourceDTO> | undefined>(undefined)
     const dataQuery = useQuery<PaginatedResBodyDTO<ResourceDTO>>({
-        queryKey: ['data', pagination, 'resources'],
-        queryFn: () => getPaginatedResources(pagination.pageIndex + 1, pagination.pageSize).then(resBody => { // API is 1-indexed, table is 0-indexed
+        queryKey: ['data', pagination, globalFilter, 'resources'],
+        queryFn: () => getPaginatedResources(pagination.pageIndex + 1, pagination.pageSize, globalFilter).then(resBody => { // API is 1-indexed, table is 0-indexed
             setPrevData(resBody);
             return resBody;
         }),
@@ -83,6 +78,7 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
             rowSelection,
             columnFilters,
             columnVisibility,
+            globalFilter,
         },
         rowCount: dataQuery.data?.total ?? 0,
         manualPagination: true,
@@ -92,6 +88,7 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
         onRowSelectionChange: setRowSelection,
         onSortingChange: setSorting,
         onColumnVisibilityChange: setColumnVisibility,
+        onGlobalFilterChange,
         getPaginationRowModel: getPaginationRowModel(),
         getCoreRowModel: getCoreRowModel(),
         getFilteredRowModel: getFilteredRowModel(),
@@ -114,7 +111,6 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
             <DataTableToolbar
                 table={table}
                 searchPlaceholder='Filter resources...'
-                searchKey='title'
                 viewOptions={false}
                 filters={[
                     {
@@ -143,8 +139,8 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                                 </div>
                             )}
                             <div className="w-full h-full p-4 flex flex-col gap-2">
-                                <div className='text-md font-semibold'>{row.original.title}</div>
-                                {row.original.subtitle && <div className='text-sm'>{clipTextEllipsis(row.original.subtitle, 500)}</div>}
+                                <div className='text-lg font-semibold'>{row.original.title}</div>
+                                {row.original.subtitle && <div className='text-sm text-gray-800 dark:text-gray-300'>{clipTextEllipsis(row.original.subtitle, 500)}</div>}
                                 {/* <div className='text-sm text-gray-800 dark:text-gray-300 max-h-24 overflow- text-ellipsis' dangerouslySetInnerHTML={{ __html: row.original.content ?? ''}}></div> */}
                                 {row.original.isPublished? (
                                     <Badge variant="default" className="w-max">
@@ -168,7 +164,7 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                                 <div className="w-full flex gap-x-2 justify-end items-center">
                                     <div className="bg-muted p-1 rounded-md">
                                         <Button variant="ghost" size="sm">
-                                            <EyeIcon className="h-4 w-4" />
+                                            <BookOpenIcon className="h-4 w-4" />
                                         </Button>
                                         <Button variant="ghost" size="sm">
                                             <EditIcon className="h-4 w-4" />
