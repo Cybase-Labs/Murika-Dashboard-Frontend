@@ -1,12 +1,12 @@
 import { FC, useEffect, useState } from "react";
 import { useTableUrlState, type NavigateFn } from '@/hooks/use-table-url-state'
-import { flexRender, getCoreRowModel, getFacetedRowModel, getFacetedUniqueValues, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, SortingState, useReactTable, VisibilityState } from "@tanstack/react-table";
+import { flexRender, getCoreRowModel, getFacetedRowModel, getFacetedUniqueValues, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, Row, SortingState, useReactTable, VisibilityState } from "@tanstack/react-table";
 import { getPaginatedCreativeCategories } from "@/api/portfolio";
 import { PaginatedResBodyDTO } from "@/api/types/response";
 import { CreativeCategoryDTO } from "@/api/types/portfolio";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { EditIcon, Trash2Icon } from "lucide-react";
+import { PenBoxIcon, Trash2 } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/column-header";
 import { callTypes } from '@/lib/data'
 import { type ColumnDef } from '@tanstack/react-table'
@@ -23,6 +23,59 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { 
+    DropdownMenu, DropdownMenuContent, 
+    DropdownMenuItem, DropdownMenuSeparator, 
+    DropdownMenuShortcut, DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { useCreativeCategories } from "../data/creative-categories-provider";
+import { DotsHorizontalIcon } from "@radix-ui/react-icons";
+
+const DataRowActions = ({ row }: { row: Row<CreativeCategoryDTO> }) => {
+    const { setOpen, setCurrentRow } = useCreativeCategories()
+
+    return (
+        <>
+            <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                    <Button
+                        variant='ghost'
+                        className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'
+                    >
+                        <DotsHorizontalIcon className='h-4 w-4' />
+                        <span className='sr-only'>Open menu</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end' className='w-40'>
+                    <DropdownMenuItem
+                        onClick={() => {
+                            setCurrentRow(row.original)
+                            setOpen('edit')
+                        }}
+                    >
+                        Edit
+                        <DropdownMenuShortcut>
+                            <PenBoxIcon size={16} />
+                        </DropdownMenuShortcut>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        onClick={() => {
+                            setCurrentRow(row.original)
+                            setOpen('delete')
+                        }}
+                        className='text-red-500!'
+                    >
+                        Delete
+                        <DropdownMenuShortcut>
+                            <Trash2 size={16} />
+                        </DropdownMenuShortcut>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </>
+    );
+}
 
 type Props = {
     search: Record<string, unknown>
@@ -130,16 +183,7 @@ export const columns: ColumnDef<CreativeCategoryDTO>[] = [
     },
     {
         id: 'actions',
-        cell: ({ }) => (
-            <div className="w-full flex gap-x-2 justify-end items-center">
-                <Button variant="outline" size="sm">
-                    <EditIcon className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" size="sm" className="ml-2">
-                    <Trash2Icon color="red" className="h-4 w-4" />
-                </Button>
-            </div>
-        ),
+        cell: ({ row }) => <DataRowActions row={row} />,
         enableSorting: false,
         enableHiding: false,
     },
