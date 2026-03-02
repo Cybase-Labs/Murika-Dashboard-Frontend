@@ -38,6 +38,7 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
     const [rowSelection, setRowSelection] = useState({})
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
     const [sorting, setSorting] = useState<SortingState>([])
+    // const { setOpen } = useResources()
     
     const {
         pagination,

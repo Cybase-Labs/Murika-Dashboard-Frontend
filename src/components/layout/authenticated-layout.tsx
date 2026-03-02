@@ -9,6 +9,8 @@ import { SkipToMain } from '@/components/skip-to-main'
 import { useAuthStore } from '@/stores/auth-store'
 import { useEffect } from 'react'
 import { CreativeCategoriesProvider } from '@/context/creative-categories-provider'
+import { ResourceTagsProvider } from '@/context/resource-tags-provider'
+import { ResourceCategoriesProvider } from '@/context/resource-categories-provider'
 
 type AuthenticatedLayoutProps = {
   children?: React.ReactNode
@@ -30,24 +32,28 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
       <LayoutProvider>
         <SidebarProvider defaultOpen={defaultOpen}>
           <CreativeCategoriesProvider>
-            <SkipToMain />
-            <AppSidebar />
-            <SidebarInset
-              className={cn(
-                // Set content container, so we can use container queries
-                '@container/content',
+            <ResourceTagsProvider>
+              <ResourceCategoriesProvider>
+                <SkipToMain />
+                <AppSidebar />
+                <SidebarInset
+                  className={cn(
+                    // Set content container, so we can use container queries
+                    '@container/content',
 
-                // If layout is fixed, set the height
-                // to 100svh to prevent overflow
-                'has-data-[layout=fixed]:h-svh',
+                    // If layout is fixed, set the height
+                    // to 100svh to prevent overflow
+                    'has-data-[layout=fixed]:h-svh',
 
-                // If layout is fixed and sidebar is inset,
-                // set the height to 100svh - spacing (total margins) to prevent overflow
-                'peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]'
-              )}
-            >
-              {children ?? <Outlet />}
-            </SidebarInset>
+                    // If layout is fixed and sidebar is inset,
+                    // set the height to 100svh - spacing (total margins) to prevent overflow
+                    'peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]'
+                  )}
+                >
+                  {children ?? <Outlet />}
+                </SidebarInset>
+              </ResourceCategoriesProvider>
+            </ResourceTagsProvider>
           </CreativeCategoriesProvider>
         </SidebarProvider>
       </LayoutProvider>

@@ -1,6 +1,6 @@
 import { apiClient } from "./client";
 import { EStatus } from "./types/common";
-import { CreateResourcecategoryDTO, ResourceCategoryDTO, ResourceDTO, ResourceTagDTO, UpdateResourcecategoryDTO } from "./types/resources";
+import { CreateResourcecategoryDTO, CreateResourceDTO, ResourceCategoryDTO, ResourceDTO, ResourceTagDTO, UpdateResourcecategoryDTO } from "./types/resources";
 import { PaginatedResBodyDTO, ResBodyDTO } from "./types/response";
 
 export async function getPaginatedResourceCategories(page: number, limit: number, topLevel?: boolean, search?: string) {
@@ -73,6 +73,16 @@ export async function createResourceTag(name: string, description?: string) {
     });
 }
 
+export async function getResourceTagsList(status?: EStatus, search?: string) {
+    return apiClient.get<ResBodyDTO<ResourceTagDTO[]>>('/v1/resource-tags/all', { params: { status, search } })
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
 export async function createResourceCategory(dto: CreateResourcecategoryDTO) {
     return apiClient.post<ResBodyDTO<ResourceCategoryDTO>>('/v1/resource-categories', dto)
     .then(response => {
@@ -105,6 +115,27 @@ export async function deleteResourceCategory(id: string) {
 
 export async function restoreResourceCategory(id: string) {
     return apiClient.put<ResBodyDTO<ResourceCategoryDTO>>(`/v1/resource-categories/restore/${id}`)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function getResourceCategoriesList(parentId?: string, search?: string) {
+    return apiClient.get<ResBodyDTO<ResourceCategoryDTO[]>>('/v1/resource-categories/all', { params: { parentId, search } })
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+
+export async function createResource(dto: CreateResourceDTO) {
+    return apiClient.post<ResBodyDTO<ResourceDTO>>('/v1/resources', dto)
     .then(response => {
         return response.data;
     })
