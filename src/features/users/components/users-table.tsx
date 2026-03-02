@@ -48,11 +48,13 @@ export function UsersTable({ search, navigate }: DataTableProps) {
     pagination,
     onPaginationChange,
     ensurePageInRange,
+    globalFilter,
+    onGlobalFilterChange,
   } = useTableUrlState({
     search,
     navigate,
     pagination: { defaultPage: 1, defaultPageSize: 20 },
-    globalFilter: { enabled: false },
+    globalFilter: { enabled: true, key: 'search' },
     columnFilters: [
       // username per-column text filter
       { columnId: 'email', searchKey: 'email', type: 'string' },
@@ -63,8 +65,11 @@ export function UsersTable({ search, navigate }: DataTableProps) {
 
   const [prevData, setPrevData] = useState<PaginatedResBodyDTO<UserDTO> | undefined>(undefined)
   const dataQuery = useQuery<PaginatedResBodyDTO<UserDTO>>({
-    queryKey: ['data', 'users', pagination],
-    queryFn: () => getAllPaginatedUsers(pagination.pageIndex + 1, pagination.pageSize).then(resBody => { // API is 1-indexed, table is 0-indexed
+    queryKey: ['data', 'users', pagination, globalFilter],
+    queryFn: () => getAllPaginatedUsers(
+      pagination.pageIndex + 1, pagination.pageSize, 
+      globalFilter
+    ).then(resBody => { // API is 1-indexed, table is 0-indexed
       setPrevData(resBody);
       return resBody;
     }),
@@ -81,6 +86,7 @@ export function UsersTable({ search, navigate }: DataTableProps) {
       rowSelection,
       columnFilters,
       columnVisibility,
+      globalFilter,
     },
     rowCount: dataQuery.data?.total ?? 0,
     manualPagination: true,
@@ -90,6 +96,7 @@ export function UsersTable({ search, navigate }: DataTableProps) {
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
+    onGlobalFilterChange,
     getPaginationRowModel: getPaginationRowModel(),
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
@@ -112,7 +119,6 @@ export function UsersTable({ search, navigate }: DataTableProps) {
       <DataTableToolbar
         table={table}
         searchPlaceholder='Filter users...'
-        searchKey='email'
         filters={[
           {
             columnId: 'status',
