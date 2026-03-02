@@ -41,6 +41,7 @@ import { Route as AuthenticatedContentSkillsIndexRouteImport } from './routes/_a
 import { Route as AuthenticatedContentKnowledgeHubIndexRouteImport } from './routes/_authenticated/content/knowledge-hub/index'
 import { Route as AuthenticatedContentFeaturedIndexRouteImport } from './routes/_authenticated/content/featured/index'
 import { Route as AuthenticatedContentCategoriesIndexRouteImport } from './routes/_authenticated/content/categories/index'
+import { Route as AuthenticatedContentKnowledgeHubNewResourceRouteImport } from './routes/_authenticated/content/knowledge-hub/new-resource'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -219,6 +220,12 @@ const AuthenticatedContentCategoriesIndexRoute =
     path: '/content/categories/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedContentKnowledgeHubNewResourceRoute =
+  AuthenticatedContentKnowledgeHubNewResourceRouteImport.update({
+    id: '/content/knowledge-hub/new-resource',
+    path: '/content/knowledge-hub/new-resource',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
@@ -247,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/support': typeof AuthenticatedSupportIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/verification-center': typeof AuthenticatedVerificationCenterIndexRoute
+  '/content/knowledge-hub/new-resource': typeof AuthenticatedContentKnowledgeHubNewResourceRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
   '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
   '/content/knowledge-hub': typeof AuthenticatedContentKnowledgeHubIndexRoute
@@ -279,6 +287,7 @@ export interface FileRoutesByTo {
   '/support': typeof AuthenticatedSupportIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/verification-center': typeof AuthenticatedVerificationCenterIndexRoute
+  '/content/knowledge-hub/new-resource': typeof AuthenticatedContentKnowledgeHubNewResourceRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
   '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
   '/content/knowledge-hub': typeof AuthenticatedContentKnowledgeHubIndexRoute
@@ -314,6 +323,7 @@ export interface FileRoutesById {
   '/_authenticated/support/': typeof AuthenticatedSupportIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/verification-center/': typeof AuthenticatedVerificationCenterIndexRoute
+  '/_authenticated/content/knowledge-hub/new-resource': typeof AuthenticatedContentKnowledgeHubNewResourceRoute
   '/_authenticated/content/categories/': typeof AuthenticatedContentCategoriesIndexRoute
   '/_authenticated/content/featured/': typeof AuthenticatedContentFeaturedIndexRoute
   '/_authenticated/content/knowledge-hub/': typeof AuthenticatedContentKnowledgeHubIndexRoute
@@ -349,6 +359,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/users'
     | '/verification-center'
+    | '/content/knowledge-hub/new-resource'
     | '/content/categories'
     | '/content/featured'
     | '/content/knowledge-hub'
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/users'
     | '/verification-center'
+    | '/content/knowledge-hub/new-resource'
     | '/content/categories'
     | '/content/featured'
     | '/content/knowledge-hub'
@@ -415,6 +427,7 @@ export interface FileRouteTypes {
     | '/_authenticated/support/'
     | '/_authenticated/users/'
     | '/_authenticated/verification-center/'
+    | '/_authenticated/content/knowledge-hub/new-resource'
     | '/_authenticated/content/categories/'
     | '/_authenticated/content/featured/'
     | '/_authenticated/content/knowledge-hub/'
@@ -663,6 +676,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedContentCategoriesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/content/knowledge-hub/new-resource': {
+      id: '/_authenticated/content/knowledge-hub/new-resource'
+      path: '/content/knowledge-hub/new-resource'
+      fullPath: '/content/knowledge-hub/new-resource'
+      preLoaderRoute: typeof AuthenticatedContentKnowledgeHubNewResourceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -700,6 +720,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSupportIndexRoute: typeof AuthenticatedSupportIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedVerificationCenterIndexRoute: typeof AuthenticatedVerificationCenterIndexRoute
+  AuthenticatedContentKnowledgeHubNewResourceRoute: typeof AuthenticatedContentKnowledgeHubNewResourceRoute
   AuthenticatedContentCategoriesIndexRoute: typeof AuthenticatedContentCategoriesIndexRoute
   AuthenticatedContentFeaturedIndexRoute: typeof AuthenticatedContentFeaturedIndexRoute
   AuthenticatedContentKnowledgeHubIndexRoute: typeof AuthenticatedContentKnowledgeHubIndexRoute
@@ -720,6 +741,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedVerificationCenterIndexRoute:
     AuthenticatedVerificationCenterIndexRoute,
+  AuthenticatedContentKnowledgeHubNewResourceRoute:
+    AuthenticatedContentKnowledgeHubNewResourceRoute,
   AuthenticatedContentCategoriesIndexRoute:
     AuthenticatedContentCategoriesIndexRoute,
   AuthenticatedContentFeaturedIndexRoute:

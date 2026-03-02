@@ -1,0 +1,11 @@
+.main-editor-container {
+    all: unset !important;
+}
+
+.tox-promotion {
+  display: none !important;
+}
+
+.tox-statusbar__branding {
+  display: none !important;
+}
