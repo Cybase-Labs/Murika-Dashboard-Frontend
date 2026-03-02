@@ -22,7 +22,7 @@ import { EStatus } from "@/api/types/common"
 import { DataTablePagination, DataTableToolbar } from "@/components/data-table"
 import { filesBaseURL } from "@/api/client";
 import { Button } from "@/components/ui/button";
-import { EditIcon, ImageIcon, Trash2Icon } from "lucide-react";
+import { EditIcon, EyeIcon, ImageIcon, Trash2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 type ResourcesProps = {
@@ -129,16 +129,16 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                 ]}
             />
             <div className="h-auto">
-                <div className='grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-4'>
+                <div className='grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-4 gap-y-6'>
                     {table.getRowModel().rows.map(row => (
                         <div
                             key={row.original.id}
-                            className='flex flex-col md:flex-row h-full border rounded-md cursor-pointer bg-white dark:bg-gray-900'
+                            className='flex flex-col md:flex-row h-full md:pr-4 cursor-pointer bg-white dark:bg-gray-900 hover:bg-muted/50'
                         >
                             {row.original.coverImageId ? (
-                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.coverImageId} alt={row.original.title} className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 object-cover rounded-t-md md:rounded-t-none md:rounded-l-md bg-muted' />
+                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.coverImageId} alt={row.original.title} className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 object-cover bg-muted' />
                             ) : (
-                                <div className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 bg-muted rounded-t-md md:rounded-t-none md:rounded-l-md flex items-center justify-center text-sm text-muted-foreground'>
+                                <div className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 bg-muted flex items-center justify-center text-sm text-muted-foreground'>
                                     <ImageIcon className="h-12 w-12 text-gray-300" />
                                 </div>
                             )}
@@ -166,12 +166,17 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                                 )}
                                 <div className="h-full"/>
                                 <div className="w-full flex gap-x-2 justify-end items-center">
-                                    <Button variant="outline" size="sm">
-                                        <EditIcon className="h-4 w-4" /> Edit
-                                    </Button>
-                                    <Button variant="destructive" size="sm" className="ml-2">
-                                        <Trash2Icon className="h-4 w-4" /> Remove
-                                    </Button>
+                                    <div className="bg-muted p-1 rounded-md">
+                                        <Button variant="ghost" size="sm">
+                                            <EyeIcon className="h-4 w-4" />
+                                        </Button>
+                                        <Button variant="ghost" size="sm">
+                                            <EditIcon className="h-4 w-4" />
+                                        </Button>
+                                        <Button variant="ghost" size="sm" className="ml-2">
+                                            <Trash2Icon className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </div>
                                 </div>
                             </div>
                         </div>

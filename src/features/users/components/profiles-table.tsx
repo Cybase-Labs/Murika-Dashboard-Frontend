@@ -47,11 +47,13 @@ export function ProfilesTable({ search, navigate }: DataTableProps) {
         pagination,
         onPaginationChange,
         ensurePageInRange,
+        globalFilter,
+        onGlobalFilterChange,
     } = useTableUrlState({
         search,
         navigate,
         pagination: { defaultPage: 1, defaultPageSize: 20 },
-        globalFilter: { enabled: false },
+        globalFilter: { enabled: true, key: 'search' },
         columnFilters: [
             // username per-column text filter
             { columnId: 'email', searchKey: 'email', type: 'string' },
@@ -62,8 +64,10 @@ export function ProfilesTable({ search, navigate }: DataTableProps) {
 
     const [prevData, setPrevData] = useState<PaginatedResBodyDTO<ProfileDTO> | undefined>(undefined)
     const dataQuery = useQuery<PaginatedResBodyDTO<ProfileDTO>>({
-        queryKey: ['data', 'profiles', pagination],
-        queryFn: () => getPaginatedProfiles(pagination.pageIndex + 1, pagination.pageSize).then(resBody => { // API is 1-indexed, table is 0-indexed
+        queryKey: ['data', 'profiles', pagination, globalFilter],
+        queryFn: () => getPaginatedProfiles(
+            pagination.pageIndex + 1, pagination.pageSize, globalFilter
+        ).then(resBody => { // API is 1-indexed, table is 0-indexed
             setPrevData(resBody);
             return resBody;
         }),
@@ -80,6 +84,7 @@ export function ProfilesTable({ search, navigate }: DataTableProps) {
             rowSelection,
             columnFilters,
             columnVisibility,
+            globalFilter,
         },
         rowCount: dataQuery.data?.total ?? 0,
         manualPagination: true,
@@ -89,6 +94,7 @@ export function ProfilesTable({ search, navigate }: DataTableProps) {
         onRowSelectionChange: setRowSelection,
         onSortingChange: setSorting,
         onColumnVisibilityChange: setColumnVisibility,
+        onGlobalFilterChange,
         getPaginationRowModel: getPaginationRowModel(),
         getCoreRowModel: getCoreRowModel(),
         getFilteredRowModel: getFilteredRowModel(),
@@ -111,7 +117,6 @@ export function ProfilesTable({ search, navigate }: DataTableProps) {
             <DataTableToolbar
                 table={table}
                 searchPlaceholder='Filter profiles...'
-                searchKey='official_name'
                 viewOptions={true}
                 filters={[
                     {
