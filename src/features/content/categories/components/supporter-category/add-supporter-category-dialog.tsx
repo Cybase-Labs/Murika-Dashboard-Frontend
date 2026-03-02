@@ -23,7 +23,6 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useState } from 'react'
 import { useQueryClient } from "@tanstack/react-query"
-import { CreativeSupporterCategoryDTO } from "@/api/types/portfolio"
 import { addCreativeSupporterCategory } from '@/api/portfolio'
 
 const formSchema = z.object({
@@ -37,7 +36,6 @@ type FormType = z.infer<typeof formSchema>
 type DialogProps = {
     open: boolean
     onOpenChange: (open: boolean) => void
-    currentRow: CreativeSupporterCategoryDTO
 }
 
 export const AddSupporterCategoryDialog = ({ open, onOpenChange }: DialogProps) => {
