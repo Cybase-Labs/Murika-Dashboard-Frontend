@@ -1,6 +1,6 @@
 import { apiClient } from "./client";
-import { EAIStatus } from "./types/common";
-import { AddSkillDTO, CreativeCategoryDTO, CreativeSupporterCategoryDTO, ProfileDTO, SkillDTO, UpdateSkillDTO } from "./types/portfolio";
+import { EAIStatus, EStatus } from "./types/common";
+import { AddCreativeCategoryDTO, AddCreativeSupporterCategoryDTO, AddSkillDTO, CreativeCategoryDTO, CreativeSupporterCategoryDTO, ProfileDTO, SkillDTO, UpdateCreativeCategoryDTO, UpdateCreativeSupporterCategoryDTO, UpdateSkillDTO } from "./types/portfolio";
 import { PaginatedResBodyDTO, ResBodyDTO } from "./types/response";
 
 export async function getPaginatedProfiles(page: number, limit: number, search?: string): Promise<PaginatedResBodyDTO<ProfileDTO>> {
@@ -75,6 +75,66 @@ export async function updateSkill(skillId: string, dto: UpdateSkillDTO): Promise
 
 export async function deleteSkill(skillId: string): Promise<ResBodyDTO<SkillDTO>> {
     return apiClient.delete(`/v1/skills/system/${skillId}`)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function addCreativeCategory(dto: AddCreativeCategoryDTO) {
+    return apiClient.post<ResBodyDTO<CreativeCategoryDTO>>('/v1/categories', dto)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function updateCreativeCategory(categoryId: string, dto: Partial<UpdateCreativeCategoryDTO>) {
+    return apiClient.put<ResBodyDTO<CreativeCategoryDTO>>(`/v1/categories/${categoryId}`, dto)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function deleteCreativeCategory(categoryId: string) {
+    return apiClient.put(`/v1/categories/${categoryId}`, { is_active: false, category_status: EStatus.DELETED })
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function addCreativeSupporterCategory(dto: AddCreativeSupporterCategoryDTO) {
+    return apiClient.post<ResBodyDTO<CreativeSupporterCategoryDTO>>('/v1/creative-supporter-categories', dto)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function updateCreativeSupporterCategory(categoryId: string, dto: UpdateCreativeSupporterCategoryDTO) {
+    return apiClient.put<ResBodyDTO<CreativeSupporterCategoryDTO>>(`/v1/creative-supporter-categories/${categoryId}`, dto)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function deleteCreativeSupporterCategory(categoryId: string) {
+    return apiClient.put(`/v1/creative-supporter-categories/${categoryId}`, { is_active: false })
     .then(response => {
         return response.data;
     })

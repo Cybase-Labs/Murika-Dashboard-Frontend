@@ -1,4 +1,4 @@
-import { EAIStatus, EStatus } from './common'
+import { EStatus } from './common'
 
 export enum EProfileUserType {
     CREATIVE_ARTIST = 'CREATIVE_ARTIST', 
@@ -67,7 +67,7 @@ export interface CreativeCategoryDTO {
     category_attachment_id: string | null;
     category_color: string | null;
     display_order: number;
-    category_status: EAIStatus;
+    category_status: EStatus;
     is_active: boolean;
     created_at: string;
 }
@@ -106,3 +106,26 @@ export interface UpdateSkillDTO extends Partial<AddSkillDTO> {
     is_active?: boolean;
 }
 
+export interface AddCreativeCategoryDTO {
+    category_name: string;
+    description?: string;
+    category_color?: string;
+    category_attachment_id?: string;
+    category_status?: EStatus;
+}
+
+export interface UpdateCreativeCategoryDTO extends Partial<AddCreativeCategoryDTO> {
+    category_name?: string;
+    is_active?: boolean;
+}
+
+export interface AddCreativeSupporterCategoryDTO {
+    category_name: string;
+    description?: string;
+    category_color?: string;
+}
+
+export interface UpdateCreativeSupporterCategoryDTO extends Partial<AddCreativeSupporterCategoryDTO> {
+    category_name?: string;
+    is_active?: boolean;
+}

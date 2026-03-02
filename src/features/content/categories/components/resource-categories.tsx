@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query"
 import {
     ColumnDef,
     PaginationState,
+    Row,
     type SortingState,
     type VisibilityState,
     flexRender,
@@ -20,7 +21,6 @@ import {
 import { useEffect, useState } from "react"
 import { clipTextEllipsis, cn } from "@/lib/utils"
 import { DataTableToolbar, DataTableColumnHeader } from "@/components/data-table"
-import { CategoryDataTableRowActions } from './category-data-table-row-actions'
 import { filesBaseURL } from '@/api/client'
 import { Checkbox } from "@radix-ui/react-checkbox"
 import { callTypes } from "@/lib/data"
@@ -34,7 +34,61 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { ImageIcon } from "lucide-react"
+import { ImageIcon, PenBoxIcon, Trash2 } from "lucide-react"
+import { 
+    DropdownMenu, DropdownMenuContent, 
+    DropdownMenuItem, DropdownMenuSeparator, 
+    DropdownMenuShortcut, DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { useResourceCategories } from "../data/resource-categories-provider"
+import { Button } from "@/components/ui/button"
+import { DotsHorizontalIcon } from "@radix-ui/react-icons"
+
+const DataRowActions = ({ row }: { row: Row<ResourceCategoryDTO> }) => {
+    const { setOpen, setCurrentRow } = useResourceCategories()
+
+    return (
+        <>
+            <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                    <Button
+                        variant='ghost'
+                        className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'
+                    >
+                        <DotsHorizontalIcon className='h-4 w-4' />
+                        <span className='sr-only'>Open menu</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end' className='w-40'>
+                    <DropdownMenuItem
+                        onClick={() => {
+                            setCurrentRow(row.original)
+                            setOpen('edit')
+                        }}
+                    >
+                        Edit
+                        <DropdownMenuShortcut>
+                            <PenBoxIcon size={16} />
+                        </DropdownMenuShortcut>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        onClick={() => {
+                            setCurrentRow(row.original)
+                            setOpen('delete')
+                        }}
+                        className='text-red-500!'
+                    >
+                        Delete
+                        <DropdownMenuShortcut>
+                            <Trash2 size={16} />
+                        </DropdownMenuShortcut>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </>
+    );
+}
 
 export const columns: ColumnDef<ResourceCategoryDTO>[] = [
     {
@@ -149,7 +203,7 @@ export const columns: ColumnDef<ResourceCategoryDTO>[] = [
     },
     {
         id: 'actions',
-        cell: CategoryDataTableRowActions,
+        cell: ({ row }) => <DataRowActions row={row} />,
     },
 ]
 
