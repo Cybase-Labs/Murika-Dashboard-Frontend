@@ -52,3 +52,18 @@ export interface ResourceDTO {
     categories: ResourceCategoryDTO[];
     attachments: ResourceAttachmentDTO[];
 }
+
+
+export interface CreateResourcecategoryDTO {
+    name: string;
+    description?: string;
+    iconFileId?: string;
+    parentId?: string;
+}
+
+export interface UpdateResourcecategoryDTO {
+    name?: string;
+    description?: string;
+    iconFileId?: string;
+    parentId?: string;
+}
