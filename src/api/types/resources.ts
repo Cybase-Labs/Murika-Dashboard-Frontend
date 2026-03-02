@@ -53,6 +53,16 @@ export interface ResourceDTO {
     attachments: ResourceAttachmentDTO[];
 }
 
+export interface CreateResourceDTO {
+    title: string;
+    subtitle?: string;
+    content: string;
+    tags: string[];
+    coverImageId?: string;
+    categoryIds: string[];
+    fileAttachmentIds: string[];
+}
+
 
 export interface CreateResourcecategoryDTO {
     name: string;
