@@ -3,7 +3,6 @@ import {
   UsersIcon,
   ListIcon,
   UserCheck2,
-  ExternalLinkIcon,
   Calendar1Icon,
   Bell,
   HelpCircle,
@@ -23,6 +22,7 @@ import {
   NotebookPenIcon,
   TagIcon,
   CogIcon,
+  HammerIcon,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -58,7 +58,7 @@ export const sidebarData: SidebarData = {
           url: '/moderation',
         },
         {
-          title: 'Content',
+          title: 'Manage content',
           icon: FilesIcon,
           items: [
             {
@@ -90,7 +90,7 @@ export const sidebarData: SidebarData = {
         },
         {
           title: 'Marketplace',
-          icon: ExternalLinkIcon,
+          icon: HammerIcon,
           url: '/jobs-marketplace',
         },
         {
