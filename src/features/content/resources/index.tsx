@@ -10,7 +10,7 @@ import { ResourcesProvider } from './data/resources-provider'
 import { Button } from '@/components/ui/button'
 import { ResourceDialogs } from './components/resources/resource-dialogs'
 
-const route = getRouteApi('/_authenticated/content/knowledge-hub/')
+const route = getRouteApi('/_authenticated/content/resources/')
 
 const AddResourceButton = () => {
   const navigate = route.useNavigate()
@@ -44,8 +44,8 @@ export function KnowledgeHubHome() {
       <Main>
         <div className='mb-4 flex items-center justify-between space-y-2'>
           <div>
-            <h1 className='text-lg font-bold tracking-tight'>Knowledge Hub</h1>
-            <p className='text-foreground mt-1 text-sm'>
+            <h1 className='text-lg font-semibold tracking-tight'>Knowledge Hub</h1>
+            <p className='text-foreground mt-1 text-12'>
               Resources management for the knowledge hub section.
             </p>
           </div>

@@ -38,10 +38,12 @@ import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_auth
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
 import { Route as AuthenticatedContentTagsIndexRouteImport } from './routes/_authenticated/content/tags/index'
 import { Route as AuthenticatedContentSkillsIndexRouteImport } from './routes/_authenticated/content/skills/index'
-import { Route as AuthenticatedContentKnowledgeHubIndexRouteImport } from './routes/_authenticated/content/knowledge-hub/index'
+import { Route as AuthenticatedContentResourcesIndexRouteImport } from './routes/_authenticated/content/resources/index'
 import { Route as AuthenticatedContentFeaturedIndexRouteImport } from './routes/_authenticated/content/featured/index'
 import { Route as AuthenticatedContentCategoriesIndexRouteImport } from './routes/_authenticated/content/categories/index'
-import { Route as AuthenticatedContentKnowledgeHubNewResourceRouteImport } from './routes/_authenticated/content/knowledge-hub/new-resource'
+import { Route as AuthenticatedContentResourcesNewResourceRouteImport } from './routes/_authenticated/content/resources/new-resource'
+import { Route as AuthenticatedContentResourcesResourceIdIndexRouteImport } from './routes/_authenticated/content/resources/$resourceId/index'
+import { Route as AuthenticatedContentResourcesResourceIdEditRouteImport } from './routes/_authenticated/content/resources/$resourceId/edit'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -202,10 +204,10 @@ const AuthenticatedContentSkillsIndexRoute =
     path: '/content/skills/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedContentKnowledgeHubIndexRoute =
-  AuthenticatedContentKnowledgeHubIndexRouteImport.update({
-    id: '/content/knowledge-hub/',
-    path: '/content/knowledge-hub/',
+const AuthenticatedContentResourcesIndexRoute =
+  AuthenticatedContentResourcesIndexRouteImport.update({
+    id: '/content/resources/',
+    path: '/content/resources/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedContentFeaturedIndexRoute =
@@ -220,10 +222,22 @@ const AuthenticatedContentCategoriesIndexRoute =
     path: '/content/categories/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedContentKnowledgeHubNewResourceRoute =
-  AuthenticatedContentKnowledgeHubNewResourceRouteImport.update({
-    id: '/content/knowledge-hub/new-resource',
-    path: '/content/knowledge-hub/new-resource',
+const AuthenticatedContentResourcesNewResourceRoute =
+  AuthenticatedContentResourcesNewResourceRouteImport.update({
+    id: '/content/resources/new-resource',
+    path: '/content/resources/new-resource',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedContentResourcesResourceIdIndexRoute =
+  AuthenticatedContentResourcesResourceIdIndexRouteImport.update({
+    id: '/content/resources/$resourceId/',
+    path: '/content/resources/$resourceId/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedContentResourcesResourceIdEditRoute =
+  AuthenticatedContentResourcesResourceIdEditRouteImport.update({
+    id: '/content/resources/$resourceId/edit',
+    path: '/content/resources/$resourceId/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
@@ -254,12 +268,14 @@ export interface FileRoutesByFullPath {
   '/support': typeof AuthenticatedSupportIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/verification-center': typeof AuthenticatedVerificationCenterIndexRoute
-  '/content/knowledge-hub/new-resource': typeof AuthenticatedContentKnowledgeHubNewResourceRoute
+  '/content/resources/new-resource': typeof AuthenticatedContentResourcesNewResourceRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
   '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
-  '/content/knowledge-hub': typeof AuthenticatedContentKnowledgeHubIndexRoute
+  '/content/resources': typeof AuthenticatedContentResourcesIndexRoute
   '/content/skills': typeof AuthenticatedContentSkillsIndexRoute
   '/content/tags': typeof AuthenticatedContentTagsIndexRoute
+  '/content/resources/$resourceId/edit': typeof AuthenticatedContentResourcesResourceIdEditRoute
+  '/content/resources/$resourceId': typeof AuthenticatedContentResourcesResourceIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/email-sign-in': typeof authEmailSignInRoute
@@ -287,12 +303,14 @@ export interface FileRoutesByTo {
   '/support': typeof AuthenticatedSupportIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/verification-center': typeof AuthenticatedVerificationCenterIndexRoute
-  '/content/knowledge-hub/new-resource': typeof AuthenticatedContentKnowledgeHubNewResourceRoute
+  '/content/resources/new-resource': typeof AuthenticatedContentResourcesNewResourceRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
   '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
-  '/content/knowledge-hub': typeof AuthenticatedContentKnowledgeHubIndexRoute
+  '/content/resources': typeof AuthenticatedContentResourcesIndexRoute
   '/content/skills': typeof AuthenticatedContentSkillsIndexRoute
   '/content/tags': typeof AuthenticatedContentTagsIndexRoute
+  '/content/resources/$resourceId/edit': typeof AuthenticatedContentResourcesResourceIdEditRoute
+  '/content/resources/$resourceId': typeof AuthenticatedContentResourcesResourceIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -323,12 +341,14 @@ export interface FileRoutesById {
   '/_authenticated/support/': typeof AuthenticatedSupportIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/verification-center/': typeof AuthenticatedVerificationCenterIndexRoute
-  '/_authenticated/content/knowledge-hub/new-resource': typeof AuthenticatedContentKnowledgeHubNewResourceRoute
+  '/_authenticated/content/resources/new-resource': typeof AuthenticatedContentResourcesNewResourceRoute
   '/_authenticated/content/categories/': typeof AuthenticatedContentCategoriesIndexRoute
   '/_authenticated/content/featured/': typeof AuthenticatedContentFeaturedIndexRoute
-  '/_authenticated/content/knowledge-hub/': typeof AuthenticatedContentKnowledgeHubIndexRoute
+  '/_authenticated/content/resources/': typeof AuthenticatedContentResourcesIndexRoute
   '/_authenticated/content/skills/': typeof AuthenticatedContentSkillsIndexRoute
   '/_authenticated/content/tags/': typeof AuthenticatedContentTagsIndexRoute
+  '/_authenticated/content/resources/$resourceId/edit': typeof AuthenticatedContentResourcesResourceIdEditRoute
+  '/_authenticated/content/resources/$resourceId/': typeof AuthenticatedContentResourcesResourceIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -359,12 +379,14 @@ export interface FileRouteTypes {
     | '/support'
     | '/users'
     | '/verification-center'
-    | '/content/knowledge-hub/new-resource'
+    | '/content/resources/new-resource'
     | '/content/categories'
     | '/content/featured'
-    | '/content/knowledge-hub'
+    | '/content/resources'
     | '/content/skills'
     | '/content/tags'
+    | '/content/resources/$resourceId/edit'
+    | '/content/resources/$resourceId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/email-sign-in'
@@ -392,12 +414,14 @@ export interface FileRouteTypes {
     | '/support'
     | '/users'
     | '/verification-center'
-    | '/content/knowledge-hub/new-resource'
+    | '/content/resources/new-resource'
     | '/content/categories'
     | '/content/featured'
-    | '/content/knowledge-hub'
+    | '/content/resources'
     | '/content/skills'
     | '/content/tags'
+    | '/content/resources/$resourceId/edit'
+    | '/content/resources/$resourceId'
   id:
     | '__root__'
     | '/_authenticated'
@@ -427,12 +451,14 @@ export interface FileRouteTypes {
     | '/_authenticated/support/'
     | '/_authenticated/users/'
     | '/_authenticated/verification-center/'
-    | '/_authenticated/content/knowledge-hub/new-resource'
+    | '/_authenticated/content/resources/new-resource'
     | '/_authenticated/content/categories/'
     | '/_authenticated/content/featured/'
-    | '/_authenticated/content/knowledge-hub/'
+    | '/_authenticated/content/resources/'
     | '/_authenticated/content/skills/'
     | '/_authenticated/content/tags/'
+    | '/_authenticated/content/resources/$resourceId/edit'
+    | '/_authenticated/content/resources/$resourceId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -655,11 +681,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedContentSkillsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/content/knowledge-hub/': {
-      id: '/_authenticated/content/knowledge-hub/'
-      path: '/content/knowledge-hub'
-      fullPath: '/content/knowledge-hub'
-      preLoaderRoute: typeof AuthenticatedContentKnowledgeHubIndexRouteImport
+    '/_authenticated/content/resources/': {
+      id: '/_authenticated/content/resources/'
+      path: '/content/resources'
+      fullPath: '/content/resources'
+      preLoaderRoute: typeof AuthenticatedContentResourcesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/content/featured/': {
@@ -676,11 +702,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedContentCategoriesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/content/knowledge-hub/new-resource': {
-      id: '/_authenticated/content/knowledge-hub/new-resource'
-      path: '/content/knowledge-hub/new-resource'
-      fullPath: '/content/knowledge-hub/new-resource'
-      preLoaderRoute: typeof AuthenticatedContentKnowledgeHubNewResourceRouteImport
+    '/_authenticated/content/resources/new-resource': {
+      id: '/_authenticated/content/resources/new-resource'
+      path: '/content/resources/new-resource'
+      fullPath: '/content/resources/new-resource'
+      preLoaderRoute: typeof AuthenticatedContentResourcesNewResourceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/content/resources/$resourceId/': {
+      id: '/_authenticated/content/resources/$resourceId/'
+      path: '/content/resources/$resourceId'
+      fullPath: '/content/resources/$resourceId'
+      preLoaderRoute: typeof AuthenticatedContentResourcesResourceIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/content/resources/$resourceId/edit': {
+      id: '/_authenticated/content/resources/$resourceId/edit'
+      path: '/content/resources/$resourceId/edit'
+      fullPath: '/content/resources/$resourceId/edit'
+      preLoaderRoute: typeof AuthenticatedContentResourcesResourceIdEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
   }
@@ -720,12 +760,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSupportIndexRoute: typeof AuthenticatedSupportIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedVerificationCenterIndexRoute: typeof AuthenticatedVerificationCenterIndexRoute
-  AuthenticatedContentKnowledgeHubNewResourceRoute: typeof AuthenticatedContentKnowledgeHubNewResourceRoute
+  AuthenticatedContentResourcesNewResourceRoute: typeof AuthenticatedContentResourcesNewResourceRoute
   AuthenticatedContentCategoriesIndexRoute: typeof AuthenticatedContentCategoriesIndexRoute
   AuthenticatedContentFeaturedIndexRoute: typeof AuthenticatedContentFeaturedIndexRoute
-  AuthenticatedContentKnowledgeHubIndexRoute: typeof AuthenticatedContentKnowledgeHubIndexRoute
+  AuthenticatedContentResourcesIndexRoute: typeof AuthenticatedContentResourcesIndexRoute
   AuthenticatedContentSkillsIndexRoute: typeof AuthenticatedContentSkillsIndexRoute
   AuthenticatedContentTagsIndexRoute: typeof AuthenticatedContentTagsIndexRoute
+  AuthenticatedContentResourcesResourceIdEditRoute: typeof AuthenticatedContentResourcesResourceIdEditRoute
+  AuthenticatedContentResourcesResourceIdIndexRoute: typeof AuthenticatedContentResourcesResourceIdIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -741,16 +783,20 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedVerificationCenterIndexRoute:
     AuthenticatedVerificationCenterIndexRoute,
-  AuthenticatedContentKnowledgeHubNewResourceRoute:
-    AuthenticatedContentKnowledgeHubNewResourceRoute,
+  AuthenticatedContentResourcesNewResourceRoute:
+    AuthenticatedContentResourcesNewResourceRoute,
   AuthenticatedContentCategoriesIndexRoute:
     AuthenticatedContentCategoriesIndexRoute,
   AuthenticatedContentFeaturedIndexRoute:
     AuthenticatedContentFeaturedIndexRoute,
-  AuthenticatedContentKnowledgeHubIndexRoute:
-    AuthenticatedContentKnowledgeHubIndexRoute,
+  AuthenticatedContentResourcesIndexRoute:
+    AuthenticatedContentResourcesIndexRoute,
   AuthenticatedContentSkillsIndexRoute: AuthenticatedContentSkillsIndexRoute,
   AuthenticatedContentTagsIndexRoute: AuthenticatedContentTagsIndexRoute,
+  AuthenticatedContentResourcesResourceIdEditRoute:
+    AuthenticatedContentResourcesResourceIdEditRoute,
+  AuthenticatedContentResourcesResourceIdIndexRoute:
+    AuthenticatedContentResourcesResourceIdIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

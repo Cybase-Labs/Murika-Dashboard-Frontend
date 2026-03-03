@@ -1,7 +1,7 @@
 import { getPaginatedResources } from "@/api/resources";
 import { ResourceDTO } from "@/api/types/resources";
 import { PaginatedResBodyDTO } from "@/api/types/response";
-import { type NavigateFn, useTableUrlState } from '@/hooks/use-table-url-state'
+import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { useQuery } from "@tanstack/react-query"
 import {
     ColumnDef,
@@ -21,12 +21,14 @@ import { EStatus } from "@/api/types/common"
 import { DataTablePagination, DataTableToolbar } from "@/components/data-table"
 import { filesBaseURL } from "@/api/client";
 import { Button } from "@/components/ui/button";
-import { BookOpenIcon, EditIcon, ImageIcon, Trash2Icon } from "lucide-react";
+import { EditIcon, ImageIcon, TextInitialIcon, Trash2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { UseNavigateResult } from "@tanstack/react-router";
+import { useResources } from "../data/resources-provider";
 
 type ResourcesProps = {
     search: Record<string, unknown>
-    navigate: NavigateFn
+    navigate: UseNavigateResult<"/content/resources">
 }
 
 const columns: ColumnDef<ResourceDTO>[] = [
@@ -38,7 +40,7 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
     const [rowSelection, setRowSelection] = useState({})
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
     const [sorting, setSorting] = useState<SortingState>([])
-    // const { setOpen } = useResources()
+    const { setOpen, setCurrentRow } = useResources()
     
     const {
         pagination,
@@ -102,6 +104,13 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
         ensurePageInRange(dataQuery.data?.totalPages ?? 1)
     }, [dataQuery.data?.totalPages, ensurePageInRange])
 
+
+    const navigateTo = (page: "edit" | "view", resource: ResourceDTO) => {
+        setCurrentRow(resource);
+        setOpen(page);
+        navigate({ href: `${resource.id}${page === "edit" ? "/edit" : ""}` });
+    }
+
     return (
         <div
             className={cn(
@@ -125,12 +134,12 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                     },
                 ]}
             />
-            <div className="h-auto">
+            <div className="h-auto mt-6">
                 <div className='grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-4 gap-y-6'>
                     {table.getRowModel().rows.map(row => (
                         <div
                             key={row.original.id}
-                            className='flex flex-col md:flex-row h-full md:pr-4 cursor-pointer bg-white dark:bg-gray-900 hover:bg-muted/50'
+                            className='flex flex-col md:flex-row h-full md:pr-4 cursor-pointer bg-white dark:bg-gray-900 hover:bg-accent/50'
                         >
                             {row.original.coverImageId ? (
                                 <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.coverImageId} alt={row.original.title} className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 object-cover bg-muted' />
@@ -140,22 +149,22 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                                 </div>
                             )}
                             <div className="w-full h-full p-4 flex flex-col gap-2">
-                                <div className='text-lg font-semibold'>{row.original.title}</div>
-                                {row.original.subtitle && <div className='text-sm text-gray-800 dark:text-gray-300'>{clipTextEllipsis(row.original.subtitle, 500)}</div>}
+                                <h1 className='text-xl font-semibold leading-tight uppercase'>{row.original.title}</h1>
+                                {row.original.subtitle && <h2 className='text-12 text-gray-900 dark:text-gray-300'>{clipTextEllipsis(row.original.subtitle, 500)}</h2>}
                                 {/* <div className='text-sm text-gray-800 dark:text-gray-300 max-h-24 overflow- text-ellipsis' dangerouslySetInnerHTML={{ __html: row.original.content ?? ''}}></div> */}
                                 {row.original.isPublished? (
-                                    <Badge variant="default" className="w-max">
+                                    <Badge variant='secondary' className="w-max text-sm mb-2">
                                         Published
                                     </Badge>
                                 ) : (
-                                    <Badge variant="outline" className="w-max">
+                                    <Badge variant="secondary" className="w-max text-sm mb-2">
                                         Draft
                                     </Badge>
                                 )}
                                 {row.original.tags.length > 0 && (
                                     <div className="flex flex-wrap gap-1">
                                         {row.original.tags.map(tag => (
-                                            <Badge key={tag.id} variant="outline" className="w-max">
+                                            <Badge key={tag.id} variant="outline" className="w-max text-sm even:ml-2">
                                                 {tag.name}
                                             </Badge>
                                         ))}
@@ -163,15 +172,15 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                                 )}
                                 <div className="h-full"/>
                                 <div className="w-full flex gap-x-2 justify-end items-center">
-                                    <div className="bg-muted p-1 rounded-md">
-                                        <Button variant="ghost" size="sm">
-                                            <BookOpenIcon className="h-4 w-4" />
+                                    <div className="p-1 rounded-md">
+                                        <Button variant="outline" size="sm" onClick={()=> navigateTo("view", row.original)}>
+                                            <TextInitialIcon className="h-4 w-4" /> View
                                         </Button>
-                                        <Button variant="ghost" size="sm">
-                                            <EditIcon className="h-4 w-4" />
+                                        <Button variant="outline" className="ml-3" size="sm" onClick={()=> navigateTo("edit", row.original)}>
+                                            <EditIcon className="h-4 w-4" /> Edit
                                         </Button>
-                                        <Button variant="ghost" size="sm" className="ml-2">
-                                            <Trash2Icon className="h-4 w-4 text-destructive" />
+                                        <Button variant="outline" size="sm" className="ml-3">
+                                            <Trash2Icon className="h-4 w-4 text-destructive" /> Remove
                                         </Button>
                                     </div>
                                 </div>
