@@ -236,7 +236,7 @@ export function ResourceCategoryTable({ search, navigate }: CategoriesProps) {
 
     const [prevData, setPrevData] = useState<PaginatedResBodyDTO<ResourceCategoryDTO> | undefined>(undefined)
     const dataQuery = useQuery<PaginatedResBodyDTO<ResourceCategoryDTO>>({
-        queryKey: ['data', pagination, 'resource-categories'],
+        queryKey: ['data', 'resource-categories', pagination],
         queryFn: () => getPaginatedResourceCategories(pagination.pageIndex + 1, pagination.pageSize, true).then(resBody => { // API is 1-indexed, table is 0-indexed
             setPrevData(resBody);
             return resBody;
