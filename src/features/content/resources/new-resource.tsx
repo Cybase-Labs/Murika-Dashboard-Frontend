@@ -41,6 +41,7 @@ import {
     FileUploadItemProgress,
     FileUploadItemDelete,
     FileUploadProps,
+    UploadedFileDTO,
 } from "@/components/ui/file-upload";
 import { Textarea } from '@/components/ui/textarea'
 import React, { useState, Fragment } from 'react'
@@ -50,24 +51,41 @@ import { useResourceTags } from '@/context/resource-tags-provider'
 import { RichTextEditor } from '@/components/editor'
 import { getRouteApi } from '@tanstack/react-router'
 import { useResourceCategories } from '@/context/resource-categories-provider'
-import { deleteFile, uploadFile } from '@/api/files'
+import { uploadFile } from '@/api/files'
 import { EFileType } from '@/api/types/files'
+import { filesBaseURL } from '@/api/client'
 
 const formSchema = z.object({
     title: z.string().min(10, 'Title must be at least 10 characters long.'),
     subtitle: z.string().min(3, 'Subtitle must be at least 3 characters long.').optional(),
     content: z.string().min(20, 'Content must be at least 20 characters long.'),
     tags: z.array(z.string()),
-    coverImageId: z.uuid({ error: 'Invalid cover image.' }),
-    coverImageFile: z.array(z.instanceof(File)).min(1, 'Cover image is required.'),
+    coverImage: z.array(
+        z.object({
+            id: z.uuid({ error: 'Invalid cover image.' }),
+            originalName: z.string().min(1, 'Cover image original name is required.'),
+            fileName: z.string().min(1, 'Cover image file name is required.'),
+            fileSize: z.number().min(0, 'Cover image file size must be a positive number.'),
+            mimeType: z.string().min(1, 'Cover image MIME type is required.'),
+            url: z.string().min(1, 'Cover image URL is required.'),
+        }, { error: 'Cover image is required.' }),
+        { error: 'Cover image must be an array of files.' }).min(1, 'Cover image is required.'),
     categoryIds: z.array(z.uuid({ error: 'Invalid category' })).min(1, 'At least one category must be selected.'),
-    fileAttachmentIds: z.array(z.uuid({ error: 'Invalid file attachment' })),
-    attachmentFiles: z.array(z.instanceof(File)).optional(),
+    attachedFiles: z.array(
+        z.object({
+            id: z.uuid({ error: 'Invalid attached file.' }),
+            originalName: z.string().min(1, 'Attached file original name is required.'),
+            fileName: z.string().min(1, 'Attached file file name is required.'),
+            fileSize: z.number().min(0, 'Attached file file size must be a positive number.'),
+            mimeType: z.string().min(1, 'Attached file MIME type is required.'),
+            url: z.string().min(1, 'Attached file URL is required.'),
+        }, { error: 'File attachment is required.' })
+        , { error: 'Attachments must be an array of files.' }),
 });
 
 type FormType = z.infer<typeof formSchema>;
 
-const route = getRouteApi("/_authenticated/content/knowledge-hub/new-resource")
+const route = getRouteApi("/_authenticated/content/resources/new-resource")
 
 export function NewResourcePage() {
     const navigate = route.useNavigate()
@@ -82,9 +100,9 @@ export function NewResourcePage() {
             subtitle: undefined,
             content: '',
             tags: [],
-            coverImageId: undefined,
             categoryIds: [],
-            fileAttachmentIds: [],
+            coverImage: [],
+            attachedFiles: [],
         },
     })
     const { resourceTags } = useResourceTags()
@@ -97,9 +115,9 @@ export function NewResourcePage() {
             subtitle: values.subtitle && values.subtitle.trim() !== '' ? values.subtitle : undefined,
             content: values.content,
             tags: values.tags,
-            coverImageId: values.coverImageId ?? undefined,
+            coverImageId: values.coverImage.length > 0 ? values.coverImage[0].id : undefined,
             categoryIds: values.categoryIds,
-            fileAttachmentIds: values.fileAttachmentIds,
+            fileAttachmentIds: values.attachedFiles.map(file => file.id),
         })
             .then(async () => {
                 form.reset()
@@ -107,7 +125,7 @@ export function NewResourcePage() {
                     queryKey: ['data', 'resources'],
                     refetchType: 'all',
                 })
-                navigate({ href: '/content/knowledge-hub', replace: true })
+                navigate({ href: '/content/resources', replace: true })
             })
             .catch((error) => {
                 console.error('Error creating resource:', error)
@@ -118,45 +136,31 @@ export function NewResourcePage() {
     }
 
     const getCategoryName = (id: string) => {
-        //find through categories and subcategories to find the category with the given id and return its name, otherwise return the id
         const category = resourceCategories.flatMap(category => [category, ...(category.children || [])]).find(category => category.id === id);
         return category ? category.name : id;
     }
 
     const onUploadCoverImage: NonNullable<FileUploadProps["onUpload"]> = React.useCallback(
         async (files, { onProgress, onSuccess, onError }) => {
-            const acceptedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
             try {
-                if (files.length > 1) {
-                    onError(files[0], new Error('Only one cover image is allowed.'));
-                    return;
-                }
-                // Validate file types
-                for (const file of files) {
-                    if (!acceptedTypes.includes(file.type)) {
-                        onError(file, new Error('Invalid file type. Only JPEG, PNG, GIF, and WEBP are allowed.'));
-                        return;
-                    }
-                }
                 // Process each file individually
-                const uploadPromises = files.map(async (file) => {
+                const uploadPromises = files.map(async (rawFile) => {
                     try {
-                        onProgress(file, 10);
-                        const uploadedFile = await uploadFile(file, EFileType.OTHER);
-                        onProgress(file, 100);
-                        try {
-                            const previousCoverImageId = form.getValues('coverImageId');
-                            if (previousCoverImageId && previousCoverImageId !== uploadedFile.id) {
-                                await deleteFile(previousCoverImageId);
-                            }
-                        } catch (error) {
-                            console.error("Error deleting previous cover image:", error);
-                        }
-                        form.setValue('coverImageId', uploadedFile.id);
-                        onSuccess(file);
+                        onProgress(rawFile, 10);
+                        const uploadedFile = await uploadFile(rawFile.file!, EFileType.OTHER);
+                        onProgress(rawFile, 100);
+                        form.setValue('coverImage', [{
+                            id: uploadedFile.id,
+                            originalName: uploadedFile.originalName,
+                            fileName: uploadedFile.filename,
+                            fileSize: uploadedFile.fileSize,
+                            mimeType: uploadedFile.mimeType,
+                            url: `${filesBaseURL}/v1/files/stream/id/${uploadedFile.id}`,
+                        }]);
+                        onSuccess(rawFile);
                     } catch (error) {
                         onError(
-                            file,
+                            rawFile,
                             error instanceof Error ? error : new Error("Upload failed"),
                         );
                     }
@@ -174,30 +178,35 @@ export function NewResourcePage() {
 
     const onUploadAttachments: NonNullable<FileUploadProps["onUpload"]> = React.useCallback(
         async (files, { onProgress, onSuccess, onError }) => {
-            const acceptedTypes = [
-                'application/pdf', 'application/msword', 
-                'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 
-                'text/plain', 'image/jpeg', 'image/png', 'image/gif', 'image/webp'
-            ];
             try {
-                // Validate file types
-                for (const file of files) {
-                    if (!acceptedTypes.includes(file.type)) {
-                        onError(file, new Error('Invalid file type. Only PDF, DOC, DOCX, TXT, JPEG, PNG, GIF, and WEBP are allowed.'));
-                        return;
-                    }
-                }
                 // Process each file individually
-                const uploadPromises = files.map(async (file) => {
+                const uploadPromises = files.map(async (rawFile) => {
                     try {
-                        onProgress(file, 10);
-                        const uploadedFile = await uploadFile(file, EFileType.OTHER);
-                        onProgress(file, 100);
-                        form.setValue('fileAttachmentIds', [...form.getValues('fileAttachmentIds'), uploadedFile.id]);
-                        onSuccess(file);
+                        onProgress(rawFile, 30);
+                        const uploadedFile = await uploadFile(rawFile.file!, EFileType.OTHER);
+                        onProgress(rawFile, 100);
+
+                        const currentFiles = form.getValues('attachedFiles');
+                        const updatedFiles = currentFiles.map(existingFile => {
+                            if (existingFile.id === rawFile.id) {
+                                return {
+                                    id: uploadedFile.id,
+                                    originalName: uploadedFile.originalName,
+                                    fileName: uploadedFile.filename,
+                                    fileSize: uploadedFile.fileSize,
+                                    mimeType: uploadedFile.mimeType,
+                                    url: `${filesBaseURL}/v1/files/stream/id/${uploadedFile.id}`,
+                                    file: rawFile.file,
+                                };
+                            }
+                            return existingFile;
+                        });
+                        form.setValue('attachedFiles', updatedFiles, { shouldValidate: true });
+
+                        onSuccess(rawFile);
                     } catch (error) {
                         onError(
-                            file,
+                            rawFile,
                             error instanceof Error ? error : new Error("Upload failed"),
                         );
                     }
@@ -213,9 +222,9 @@ export function NewResourcePage() {
         [],
     );
 
-    const onFileReject = React.useCallback((file: File, message: string) => {
+    const onFileReject = React.useCallback((file: UploadedFileDTO, message: string) => {
         toast(message, {
-            description: `"${file.name.length > 20 ? `${file.name.slice(0, 20)}...` : file.name}" has been rejected`,
+            description: `"File ${file.originalName}" has been rejected`,
         });
     }, []);
 
@@ -378,20 +387,20 @@ export function NewResourcePage() {
                                     />
                                     <FormField
                                         control={form.control}
-                                        name='coverImageFile'
+                                        name='coverImage'
                                         render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Cover Image</FormLabel>
                                                 <FormControl>
                                                     <FileUpload
                                                         value={field.value}
-                                                        onValueChange={field.onChange}
+                                                        onValueChange={(value) => form.setValue('coverImage', value)}
                                                         onUpload={onUploadCoverImage}
                                                         onFileReject={onFileReject}
                                                         maxFiles={1}
-                                                        className="w-full"
-                                                        multiple
-                                                    >
+                                                        className="w-full **:max-w-full overflow-hidden"
+                                                        accept="image/jpeg, image/png, image/jpg, image/webp"
+                                                        multiple>
                                                         <FileUploadDropzone>
                                                             <div className="flex flex-col items-center gap-1 text-center">
                                                                 <div className="flex items-center justify-center rounded-full border p-2.5">
@@ -411,7 +420,7 @@ export function NewResourcePage() {
                                                         <FileUploadList>
                                                             {field.value?.map((file, index) => (
                                                                 <FileUploadItem key={index} value={file} className="flex-col">
-                                                                    <div className="flex w-full items-center gap-2">
+                                                                    <div className="flex items-center gap-2">
                                                                         <FileUploadItemPreview />
                                                                         <FileUploadItemMetadata />
                                                                         <FileUploadItemDelete asChild>
@@ -434,20 +443,23 @@ export function NewResourcePage() {
                                 <div className='col-span-1 md:col-span-2 lg:col-span-2 mt-4'>
                                     <FormField
                                         control={form.control}
-                                        name='attachmentFiles'
+                                        name='attachedFiles'
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Attachment Files</FormLabel>
+                                                <FormLabel>Attachments</FormLabel>
                                                 <FormControl>
                                                     <FileUpload
                                                         value={field.value}
-                                                        onValueChange={field.onChange}
+                                                        onValueChange={(value) => {
+                                                            console.log("Attachments changed:", value);
+                                                            form.setValue('attachedFiles', value)
+                                                        }}
                                                         onUpload={onUploadAttachments}
                                                         onFileReject={onFileReject}
                                                         maxFiles={10}
                                                         className="w-full"
-                                                        multiple
-                                                    >
+                                                        accept="application/pdf, application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document, text/plain, image/jpeg, image/png, image/webp"
+                                                        multiple>
                                                         <FileUploadDropzone>
                                                             <div className="flex flex-col items-center gap-1 text-center">
                                                                 <div className="flex items-center justify-center rounded-full border p-2.5">

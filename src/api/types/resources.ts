@@ -63,6 +63,8 @@ export interface CreateResourceDTO {
     fileAttachmentIds: string[];
 }
 
+export type UpdateResourceDTO = Partial<CreateResourceDTO>;
+
 
 export interface CreateResourcecategoryDTO {
     name: string;

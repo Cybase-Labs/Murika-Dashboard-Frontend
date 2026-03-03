@@ -1,6 +1,6 @@
 import { apiClient } from "./client";
 import { EStatus } from "./types/common";
-import { CreateResourcecategoryDTO, CreateResourceDTO, ResourceCategoryDTO, ResourceDTO, ResourceTagDTO, UpdateResourcecategoryDTO } from "./types/resources";
+import { CreateResourcecategoryDTO, CreateResourceDTO, ResourceCategoryDTO, ResourceDTO, ResourceTagDTO, UpdateResourcecategoryDTO, UpdateResourceDTO } from "./types/resources";
 import { PaginatedResBodyDTO, ResBodyDTO } from "./types/response";
 
 export async function getPaginatedResourceCategories(page: number, limit: number, topLevel?: boolean, search?: string) {
@@ -15,6 +15,16 @@ export async function getPaginatedResourceCategories(page: number, limit: number
 
 export async function getPaginatedResources(page: number, limit: number, search?: string) {
     return apiClient.get<PaginatedResBodyDTO<ResourceDTO>>('/v1/resources', { params: { page, limit, search } })
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function getResourceById(id: string) {
+    return apiClient.get<ResBodyDTO<ResourceDTO>>(`/v1/resources/${id}`)
     .then(response => {
         return response.data;
     })
@@ -136,6 +146,17 @@ export async function getResourceCategoriesList(parentId?: string, search?: stri
 
 export async function createResource(dto: CreateResourceDTO) {
     return apiClient.post<ResBodyDTO<ResourceDTO>>('/v1/resources', dto)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+
+export async function updateResource(id: string, dto: UpdateResourceDTO) {
+    return apiClient.put<ResBodyDTO<ResourceDTO>>(`/v1/resources/${id}`, dto)
     .then(response => {
         return response.data;
     })

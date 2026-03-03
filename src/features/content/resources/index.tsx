@@ -10,7 +10,7 @@ import { ResourcesProvider } from './data/resources-provider'
 import { Button } from '@/components/ui/button'
 import { ResourceDialogs } from './components/resources/resource-dialogs'
 
-const route = getRouteApi('/_authenticated/content/knowledge-hub/')
+const route = getRouteApi('/_authenticated/content/resources/')
 
 const AddResourceButton = () => {
   const navigate = route.useNavigate()
