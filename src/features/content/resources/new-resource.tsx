@@ -507,7 +507,7 @@ export function NewResourcePage() {
                                     <FormItem>
                                         <FormLabel>Content</FormLabel>
                                         <FormControl>
-                                            <div className='min-h-125 z-50'>
+                                            <div className='min-h-170 z-50'>
                                                 <RichTextEditor
                                                     value={field.value}
                                                     onEditorChange={(content) => field.onChange(content)}
