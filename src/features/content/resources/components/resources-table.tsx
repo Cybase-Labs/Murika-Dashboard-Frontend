@@ -134,7 +134,7 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                     },
                 ]}
             />
-            <div className="h-auto">
+            <div className="h-auto mt-6">
                 <div className='grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-4 gap-y-6'>
                     {table.getRowModel().rows.map(row => (
                         <div
@@ -149,22 +149,22 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                                 </div>
                             )}
                             <div className="w-full h-full p-4 flex flex-col gap-2">
-                                <div className='text-xl font-semibold leading-tight'>{row.original.title}</div>
-                                {row.original.subtitle && <div className='text-sm text-gray-900 dark:text-gray-300'>{clipTextEllipsis(row.original.subtitle, 500)}</div>}
+                                <h1 className='text-xl font-semibold leading-tight uppercase'>{row.original.title}</h1>
+                                {row.original.subtitle && <h2 className='text-12 text-gray-900 dark:text-gray-300'>{clipTextEllipsis(row.original.subtitle, 500)}</h2>}
                                 {/* <div className='text-sm text-gray-800 dark:text-gray-300 max-h-24 overflow- text-ellipsis' dangerouslySetInnerHTML={{ __html: row.original.content ?? ''}}></div> */}
                                 {row.original.isPublished? (
-                                    <Badge variant="default" className="w-max">
+                                    <Badge variant='secondary' className="w-max text-sm mb-2">
                                         Published
                                     </Badge>
                                 ) : (
-                                    <Badge variant="outline" className="w-max">
+                                    <Badge variant="secondary" className="w-max text-sm mb-2">
                                         Draft
                                     </Badge>
                                 )}
                                 {row.original.tags.length > 0 && (
                                     <div className="flex flex-wrap gap-1">
                                         {row.original.tags.map(tag => (
-                                            <Badge key={tag.id} variant="outline" className="w-max">
+                                            <Badge key={tag.id} variant="outline" className="w-max text-sm even:ml-2">
                                                 {tag.name}
                                             </Badge>
                                         ))}
