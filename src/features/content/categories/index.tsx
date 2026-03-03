@@ -44,11 +44,11 @@ const ManageCategories = () => {
                     className='space-y-4'
                 >
                     <div className='w-full overflow-x-auto pb-2'>
-                        <h1 className='text-lg font-semibold tracking-tight mb-4'>Categories</h1>
+                        <h1 className='text-lg font-semibold tracking-tight mb-4'>Content Categories</h1>
                         <TabsList>
                             <TabsTrigger value='creative-categories'>Creative</TabsTrigger>
-                            <TabsTrigger value='support-categories'>Creative Support</TabsTrigger>
-                            <TabsTrigger value='resource-categories'>Resources</TabsTrigger>
+                            <TabsTrigger value='support-categories'>Creative Supporter</TabsTrigger>
+                            <TabsTrigger value='resource-categories'>Resource</TabsTrigger>
                         </TabsList>
                     </div>
                     <TabsContent value='creative-categories' className='space-y-4'>

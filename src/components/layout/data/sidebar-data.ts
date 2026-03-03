@@ -67,8 +67,8 @@ export const sidebarData: SidebarData = {
               icon: StarIcon,
             },
             {
-              title: 'Knowledge Hub',
-              url: '/content/knowledge-hub',
+              title: 'Resources',
+              url: '/content/resources',
               icon: NewspaperIcon,
             },
             {
