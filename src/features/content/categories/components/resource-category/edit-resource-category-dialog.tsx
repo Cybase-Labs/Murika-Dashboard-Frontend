@@ -25,11 +25,29 @@ import { useState } from 'react'
 import { useQueryClient } from "@tanstack/react-query"
 import { ResourceCategoryDTO } from "@/api/types/resources"
 import { updateResourceCategory } from '@/api/resources'
+import { Upload, X } from "lucide-react"
+import { toast } from "sonner"
+import {
+    FileUpload,
+    FileUploadDropzone,
+    FileUploadTrigger,
+    FileUploadList,
+    FileUploadItem,
+    FileUploadItemPreview,
+    FileUploadItemMetadata,
+    FileUploadItemProgress,
+    FileUploadItemDelete,
+    FileUploadProps,
+} from "@/components/ui/file-upload";
+import React from 'react'
+import { deleteFile, uploadFile } from '@/api/files'
+import { EFileType } from '@/api/types/files'
 
 const formSchema = z.object({
     name: z.string().min(2, 'Category name must be at least 2 characters long.').optional(),
-    description: z.string().optional(),
-    iconFileId: z.string().optional(),
+    description: z.string().min(3, 'Category description must be at least 3 characters long.').optional(),
+    iconFileId: z.uuid({ error: 'Invalid Icon image.' }).optional(),
+    iconFile: z.array(z.instanceof(File)).min(1, 'Icon file is required.').optional(),
     parentId: z.string().optional()
 })
 
@@ -50,6 +68,7 @@ export const EditResourceCategoryDialog = ({ open, currentRow, onOpenChange }: D
             name: currentRow.name || undefined,
             description: currentRow.description || undefined,
             iconFileId: currentRow.iconFileId || undefined,
+            iconFile: undefined,
             parentId: currentRow.parentId || undefined,
         },
     })
@@ -78,6 +97,61 @@ export const EditResourceCategoryDialog = ({ open, currentRow, onOpenChange }: D
                 setSubmitting(false)
             })
     }
+
+    const onUploadIcon: NonNullable<FileUploadProps["onUpload"]> = React.useCallback(
+        async (files, { onProgress, onSuccess, onError }) => {
+            const acceptedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+            try {
+                if (files.length > 1) {
+                    onError(files[0], new Error('Only one icon is allowed.'));
+                    return;
+                }
+                // Validate file types
+                for (const file of files) {
+                    if (!acceptedTypes.includes(file.type)) {
+                        onError(file, new Error('Invalid file type. Only JPEG, PNG, GIF, and WEBP are allowed.'));
+                        return;
+                    }
+                }
+                // Process each file individually
+                const uploadPromises = files.map(async (file) => {
+                    try {
+                        onProgress(file, 10);
+                        const uploadedFile = await uploadFile(file, EFileType.OTHER);
+                        onProgress(file, 100);
+                        try {
+                            const previousIconFileId = form.getValues('iconFileId');
+                            if (previousIconFileId && previousIconFileId !== uploadedFile.id) {
+                                await deleteFile(previousIconFileId);
+                            }
+                        } catch (error) {
+                            console.error("Error deleting previous icon file:", error);
+                        }
+                        form.setValue('iconFileId', uploadedFile.id);
+                        onSuccess(file);
+                    } catch (error) {
+                        onError(
+                            file,
+                            error instanceof Error ? error : new Error("Upload failed"),
+                        );
+                    }
+                });
+
+                // Wait for all uploads to complete
+                await Promise.all(uploadPromises);
+            } catch (error) {
+                // This handles any error that might occur outside the individual upload processes
+                console.error("Unexpected error during upload:", error);
+            }
+        },
+        [],
+    );
+
+    const onFileReject = React.useCallback((file: File, message: string) => {
+        toast(message, {
+            description: `"${file.name.length > 20 ? `${file.name.slice(0, 20)}...` : file.name}" has been rejected`,
+        });
+    }, []);
 
     return (
         <Dialog
@@ -130,6 +204,60 @@ export const EditResourceCategoryDialog = ({ open, currentRow, onOpenChange }: D
                                             placeholder='Add a description'
                                             {...field}
                                         />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name='iconFile'
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Icon Image</FormLabel>
+                                    <FormControl>
+                                        <FileUpload
+                                            value={field.value}
+                                            onValueChange={field.onChange}
+                                            onUpload={onUploadIcon}
+                                            onFileReject={onFileReject}
+                                            maxFiles={1}
+                                            className="w-full"
+                                            multiple
+                                        >
+                                            <FileUploadDropzone>
+                                                <div className="flex flex-col items-center gap-1 text-center">
+                                                    <div className="flex items-center justify-center rounded-full border p-2.5">
+                                                        <Upload className="size-6 text-muted-foreground" />
+                                                    </div>
+                                                    <p className="font-medium text-sm">Drag & drop files here</p>
+                                                    <p className="text-muted-foreground text-xs">
+                                                        Or click to browse (max 1 file, 5MB)
+                                                    </p>
+                                                </div>
+                                                <FileUploadTrigger asChild>
+                                                    <Button variant="outline" size="sm" className="mt-2 w-fit">
+                                                        Browse files
+                                                    </Button>
+                                                </FileUploadTrigger>
+                                            </FileUploadDropzone>
+                                            <FileUploadList>
+                                                {field.value?.map((file, index) => (
+                                                    <FileUploadItem key={index} value={file} className="flex-col">
+                                                        <div className="flex w-full items-center gap-2">
+                                                            <FileUploadItemPreview />
+                                                            <FileUploadItemMetadata />
+                                                            <FileUploadItemDelete asChild>
+                                                                <Button variant="ghost" size="icon" className="size-7">
+                                                                    <X />
+                                                                </Button>
+                                                            </FileUploadItemDelete>
+                                                        </div>
+                                                        <FileUploadItemProgress />
+                                                    </FileUploadItem>
+                                                ))}
+                                            </FileUploadList>
+                                        </FileUpload>
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
