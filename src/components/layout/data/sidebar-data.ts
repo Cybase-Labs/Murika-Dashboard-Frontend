@@ -38,27 +38,27 @@ export const sidebarData: SidebarData = {
       title: 'General',
       items: [
         {
-          title: 'Home',
+          title: 'Dashboard',
           url: '/',
           icon: LayoutDashboard,
         },
         {
-          title: 'Users',
+          title: 'Users & Profiles',
           icon: UsersIcon,
           url: '/users',
         },
         {
-          title: 'Verification',
+          title: 'Verification center',
           icon: UserCheck2,
           url: '/verification-center',
         },
         {
-          title: 'Moderation',
+          title: 'Moderation & Reports',
           icon: ListIcon,
           url: '/moderation',
         },
         {
-          title: 'Manage content',
+          title: 'Manage Conntent',
           icon: FilesIcon,
           items: [
             {
@@ -89,12 +89,12 @@ export const sidebarData: SidebarData = {
           ],
         },
         {
-          title: 'Marketplace',
+          title: 'Jobs & Marketplace',
           icon: HammerIcon,
           url: '/jobs-marketplace',
         },
         {
-          title: 'Events',
+          title: 'Events Management',
           icon: Calendar1Icon,
           items: [
             {
@@ -115,7 +115,7 @@ export const sidebarData: SidebarData = {
           ]
         },
         {
-          title: 'Support',
+          title: 'Support & Operations',
           icon: AppWindowMacIcon,
           items: [
             {
@@ -151,7 +151,7 @@ export const sidebarData: SidebarData = {
       title: 'Other',
       items: [
         {
-          title: 'Settings',
+          title: 'Settings & Security',
           icon: Settings,
           items: [
             {
