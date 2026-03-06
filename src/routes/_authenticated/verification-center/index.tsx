@@ -1,6 +1,6 @@
-import { ComingSoon } from '@/components/coming-soon'
+import { VerificationCenterPage } from '@/features/verification-center'
 import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authenticated/verification-center/')({
-  component: ComingSoon,
+  component: VerificationCenterPage,
 })
