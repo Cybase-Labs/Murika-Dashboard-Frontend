@@ -1,4 +1,11 @@
-export type LegalDocumentCategory = string;
+export enum ELegalDocumentCategory {
+  IDENTITY = 'IDENTITY',
+  BUSINESS = 'BUSINESS',
+  TAX = 'TAX',
+  OTHER = 'OTHER',
+}
+
+export type LegalDocumentCategory = `${ELegalDocumentCategory}`;
 
 export interface LegalDocumentTypeDTO {
   id: string;
@@ -34,4 +41,12 @@ export interface LegalDocumentDTO {
   created_at?: string;
   updated_at?: string;
   [key: string]: unknown;
+}
+
+export interface LegalDocumentTypesFiltersDTO {
+  page?: number;
+  limit?: number;
+  search?: string;
+  categories?: LegalDocumentCategory[];
+  isActive?: boolean;
 }

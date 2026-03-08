@@ -1,6 +1,6 @@
 import { apiClient } from "./client";
-import { CreateLegalDocumentTypeDTO, LegalDocumentDTO, LegalDocumentTypeDTO, UpdateLegalDocumentTypeDTO } from "./types/legal-documents";
-import { ResBodyDTO } from "./types/response";
+import { CreateLegalDocumentTypeDTO, LegalDocumentDTO, LegalDocumentTypeDTO, LegalDocumentTypesFiltersDTO, UpdateLegalDocumentTypeDTO } from "./types/legal-documents";
+import { PaginatedResBodyDTO, ResBodyDTO } from "./types/response";
 
 export async function createLegalDocumentType(dto: CreateLegalDocumentTypeDTO): Promise<ResBodyDTO<LegalDocumentTypeDTO>> {
     return apiClient.post('/v1/legal-documents/types', dto)
@@ -24,6 +24,18 @@ export async function updateLegalDocumentType(typeId: string, dto: UpdateLegalDo
 
 export async function deleteLegalDocumentType(typeId: string): Promise<ResBodyDTO<unknown>> {
     return apiClient.delete(`/v1/legal-documents/types/${typeId}`)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function getPaginatedLegalDocumentTypes(filters: LegalDocumentTypesFiltersDTO = {}): Promise<PaginatedResBodyDTO<LegalDocumentTypeDTO>> {
+    const { page, limit, search, categories, isActive } = filters;
+
+    return apiClient.get('/v1/legal-documents/types/all', { params: { page, limit, search, categories, isActive } })
     .then(response => {
         return response.data;
     })
