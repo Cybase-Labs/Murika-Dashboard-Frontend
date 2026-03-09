@@ -3,6 +3,7 @@ import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { getPaginatedOpportunities, hardDeleteOpportunity } from '@/api/opportunities'
+import { getPaginatedSkills } from '@/api/portfolio'
 import {
   EOpportunityEmploymentType,
   EOpportunitySortBy,
@@ -13,6 +14,7 @@ import {
   OpportunitiesFiltersDTO,
   OpportunityDTO,
 } from '@/api/types/opportunities'
+import { SkillDTO } from '@/api/types/portfolio'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -26,15 +28,17 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { PenBoxIcon, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, PenBoxIcon, Trash2 } from 'lucide-react'
 
 const formatEnumLabel = (value?: string) =>
   value ? value.split('_').join(' ').toLowerCase().replace(/\b\w/g, (char: string) => char.toUpperCase()) : 'N/A'
@@ -48,6 +52,7 @@ export function JobsMarketplacePage() {
   })
   const [selectedOpportunity, setSelectedOpportunity] = useState<OpportunityDTO | null>(null)
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const hardDeleteMutation = useMutation({
     mutationFn: hardDeleteOpportunity,
@@ -63,8 +68,38 @@ export function JobsMarketplacePage() {
     queryKey: ['opportunities', filters],
     queryFn: () => getPaginatedOpportunities(filters),
   })
+  const skillsQuery = useQuery({
+    queryKey: ['skills', 'filter-options'],
+    queryFn: async () => {
+      // Mirror skills source data and aggregate across pages for filter options.
+      const firstPage = await getPaginatedSkills(1, 50)
+      const totalPages = Math.max(firstPage.totalPages ?? 1, 1)
+
+      if (totalPages === 1) return firstPage.data ?? []
+
+      const remainingPages = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, index) => getPaginatedSkills(index + 2, 50))
+      )
+
+      return [
+        ...(firstPage.data ?? []),
+        ...remainingPages.flatMap((page) => page.data ?? []),
+      ]
+    },
+  })
 
   const opportunities = opportunitiesQuery.data?.data ?? []
+  const availableSkills = useMemo(
+    () => (skillsQuery.data ?? [])
+      .map((skill: SkillDTO) => skill.skill_name)
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b)),
+    [skillsQuery.data]
+  )
+  const selectedSkillNames = useMemo(
+    () => (filters.skills ?? '').split(',').map((skill) => skill.trim()).filter(Boolean),
+    [filters.skills]
+  )
   const activeFilterCount = useMemo(
     () => Object.entries(filters).filter(([key, value]) => key !== 'page' && key !== 'limit' && value !== undefined && value !== '').length,
     [filters]
@@ -89,6 +124,14 @@ export function JobsMarketplacePage() {
   const openDelete = (opportunity: OpportunityDTO) => {
     setSelectedOpportunity(opportunity)
     setOpenDeleteDialog(true)
+  }
+
+  const toggleSkillFilter = (skillName: string) => {
+    const nextSkills = selectedSkillNames.includes(skillName)
+      ? selectedSkillNames.filter((skill) => skill !== skillName)
+      : [...selectedSkillNames, skillName]
+
+    updateFilter('skills', nextSkills.length ? nextSkills.join(',') : undefined)
   }
 
   const formatDate = (value: unknown) => {
@@ -124,7 +167,17 @@ export function JobsMarketplacePage() {
 
         <Card className='overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20'>
           <CardHeader>
-            <CardTitle>Opportunity Filters</CardTitle>
+            <div className='flex items-center justify-between gap-2'>
+              <CardTitle>Opportunity Filters</CardTitle>
+              <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
+                <CollapsibleTrigger asChild>
+                  <Button variant='outline' size='sm'>
+                    {filtersOpen ? 'Hide Filters' : 'Show Filters'}
+                    {filtersOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  </Button>
+                </CollapsibleTrigger>
+              </Collapsible>
+            </div>
             <CardDescription>
               Enhanced search experience for <code>/api/v1/opportunities</code> with cleaner grouped controls.
             </CardDescription>
@@ -133,7 +186,9 @@ export function JobsMarketplacePage() {
               <span className='rounded-full border bg-background px-2 py-1'>Total opportunities: {opportunities.length}</span>
             </div>
           </CardHeader>
-          <CardContent className='grid gap-3 md:grid-cols-2 xl:grid-cols-4'>
+          <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
+            <CollapsibleContent>
+              <CardContent className='grid gap-3 md:grid-cols-2 xl:grid-cols-4'>
             <div className='rounded-lg border bg-muted/25 p-3'>
               <Label>Keyword</Label>
               <Input
@@ -267,12 +322,44 @@ export function JobsMarketplacePage() {
             </div>
             <div className='rounded-lg border bg-muted/25 p-3'>
               <Label>Skills</Label>
-              <Input
-                className='mt-2'
-                placeholder='react,node'
-                value={filters.skills ?? ''}
-                onChange={(e) => updateFilter('skills', e.target.value || undefined)}
-              />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant='outline' className='mt-2 w-full justify-between font-normal'>
+                    {selectedSkillNames.length > 0
+                      ? `${selectedSkillNames.length} selected`
+                      : 'Select skills'}
+                    <ChevronDown size={16} className='text-muted-foreground' />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='start' className='w-[280px]'>
+                  {skillsQuery.isLoading ? (
+                    <DropdownMenuItem disabled>Loading skills...</DropdownMenuItem>
+                  ) : skillsQuery.isError ? (
+                    <DropdownMenuItem disabled>Could not load skills</DropdownMenuItem>
+                  ) : availableSkills.length === 0 ? (
+                    <DropdownMenuItem disabled>No skills available</DropdownMenuItem>
+                  ) : (
+                    availableSkills.map((skillName) => (
+                      <DropdownMenuCheckboxItem
+                        key={skillName}
+                        checked={selectedSkillNames.includes(skillName)}
+                        onCheckedChange={() => toggleSkillFilter(skillName)}
+                        onSelect={(event) => event.preventDefault()}
+                      >
+                        {skillName}
+                      </DropdownMenuCheckboxItem>
+                    ))
+                  )}
+                  {selectedSkillNames.length > 0 && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => updateFilter('skills', undefined)}>
+                        Clear selected skills
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
             <div className='rounded-lg border bg-muted/25 p-3'>
               <Label>Country</Label>
@@ -310,21 +397,12 @@ export function JobsMarketplacePage() {
                 onChange={(e) => updateFilter('date_to', e.target.value || undefined)}
               />
             </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Page Size</Label>
-              <Select value={String(filters.limit ?? 20)} onValueChange={(value) => updateFilter('limit', Number(value))}>
-                <SelectTrigger className='mt-2'><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {[10, 20, 30, 50].map((size) => (
-                    <SelectItem key={size} value={String(size)}>{size}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
             <div className='flex items-end gap-2 rounded-lg border bg-muted/25 p-3'>
               <Button variant='outline' className='w-full' onClick={resetFilters}>Reset Filters</Button>
             </div>
-          </CardContent>
+              </CardContent>
+            </CollapsibleContent>
+          </Collapsible>
         </Card>
 
         <Card>
@@ -396,11 +474,25 @@ export function JobsMarketplacePage() {
               </Table>
             </div>
 
-            <div className='flex items-center justify-between'>
-              <p className='text-sm text-muted-foreground'>
-                Page {opportunitiesQuery.data?.page ?? (filters.page ?? 1)} of {opportunitiesQuery.data?.totalPages ?? 1}
-              </p>
-              <div className='flex gap-2'>
+            <div className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
+              <div className='flex flex-col gap-1 text-sm text-muted-foreground'>
+                <p>
+                  Page {opportunitiesQuery.data?.page ?? (filters.page ?? 1)} of {opportunitiesQuery.data?.totalPages ?? 1}
+                </p>
+                <p>
+                  Showing {opportunities.length} of {opportunitiesQuery.data?.total ?? opportunities.length} items
+                </p>
+              </div>
+              <div className='flex flex-wrap items-center gap-2'>
+                <Label className='text-muted-foreground text-xs'>Items to show</Label>
+                <Select value={String(filters.limit ?? 20)} onValueChange={(value) => updateFilter('limit', Number(value))}>
+                  <SelectTrigger className='w-[96px]'><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {[10, 20, 30, 50].map((size) => (
+                      <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Button
                   variant='outline'
                   disabled={!opportunitiesQuery.data?.hasPrevPage || opportunitiesQuery.isFetching}
