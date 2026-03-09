@@ -904,7 +904,7 @@ function FileUploadItem(props: FileUploadItemProps) {
         data-slot="file-upload-item"
         dir={context.dir}
         {...itemProps}
-        className={cn("relative flex items-center gap-2.5 rounded-md border p-3", className)}
+        className={cn("relative flex items-start gap-2.5 rounded-md border p-3", className)}
       >
         {props.children}
         <span id={statusId} className="sr-only">
@@ -949,7 +949,7 @@ function FileUploadItemPreview(props: FileUploadItemPreviewProps) {
       data-slot="file-upload-preview"
       {...previewProps}
       className={cn(
-        "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded border bg-accent/50 [&>svg]:size-10",
+        "relative flex size-10 shrink-0 items-center overflow-hidden rounded border bg-accent/50 [&>svg]:size-10",
         className
       )}
     >
