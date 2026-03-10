@@ -6,8 +6,72 @@ import { ProfileDTO } from '@/api/types/portfolio'
 import { callTypes } from '@/lib/data'
 import { Badge } from '@/components/ui/badge'
 import { filesBaseURL } from '@/api/client'
-import { UserIcon } from 'lucide-react'
+import { DotsHorizontalIcon } from '@radix-ui/react-icons'
+import { CheckCircle2, UserIcon, UserX2 } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { activateProfile, deactivateProfile } from '@/api/portfolio'
+import { toast } from 'sonner'
+import { EStatus } from '@/api/types/common'
+
+function ProfileRowActions({ profile }: { profile: ProfileDTO }) {
+    const queryClient = useQueryClient()
+    const activateMutation = useMutation({
+        mutationFn: activateProfile,
+        onSuccess: () => {
+            toast.success('Profile activated successfully')
+            queryClient.invalidateQueries({ queryKey: ['data', 'profiles'] })
+        },
+    })
+    const deactivateMutation = useMutation({
+        mutationFn: deactivateProfile,
+        onSuccess: () => {
+            toast.success('Profile deactivated successfully')
+            queryClient.invalidateQueries({ queryKey: ['data', 'profiles'] })
+        },
+    })
+
+    const isActive = profile.profile_status === EStatus.ACTIVE
+
+    return (
+        <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+                <Button variant='ghost' className='h-8 w-8 p-0 data-[state=open]:bg-muted'>
+                    <DotsHorizontalIcon className='h-4 w-4' />
+                    <span className='sr-only'>Open actions</span>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='end' className='w-48'>
+                {isActive ? (
+                    <DropdownMenuItem
+                        className='text-amber-600 focus:text-amber-700'
+                        onClick={() => deactivateMutation.mutate(profile.id)}
+                        disabled={deactivateMutation.isPending || activateMutation.isPending}
+                    >
+                        <UserX2 className='h-4 w-4' />
+                        Deactivate Profile
+                    </DropdownMenuItem>
+                ) : (
+                    <DropdownMenuItem
+                        className='text-emerald-600 focus:text-emerald-700'
+                        onClick={() => activateMutation.mutate(profile.id)}
+                        disabled={activateMutation.isPending || deactivateMutation.isPending}
+                    >
+                        <CheckCircle2 className='h-4 w-4' />
+                        Activate Profile
+                    </DropdownMenuItem>
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    )
+}
 
 export const profilesColumns: ColumnDef<ProfileDTO>[] = [
     {
@@ -133,7 +197,7 @@ export const profilesColumns: ColumnDef<ProfileDTO>[] = [
         header: ({ column }) => (
             <DataTableColumnHeader column={column} title='Actions' />
         ),
-        cell: ({ }) => <div>...</div>,
+        cell: ({ row }) => <ProfileRowActions profile={row.original} />,
         enableSorting: false,
         enableHiding: false,
     }
