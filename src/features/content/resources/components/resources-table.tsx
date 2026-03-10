@@ -142,7 +142,7 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
                             className='flex flex-col md:flex-row h-full md:pr-4 cursor-pointer bg-white dark:bg-gray-900 hover:bg-accent/50'
                         >
                             {row.original.coverImageId ? (
-                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.coverImageId} alt={row.original.title} className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 object-cover bg-muted' />
+                                <img src={filesBaseURL + "/v1/files/stream/id/" + row.original.coverImageId} alt={row.original.title} className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full min-h-56 max-h-68 object-cover bg-muted' />
                             ) : (
                                 <div className='w-full md:w-56 md:min-w-56 md:max-w-56 h-full md:min-h-56 bg-muted flex items-center justify-center text-sm text-muted-foreground'>
                                     <ImageIcon className="h-12 w-12 text-gray-300" />
