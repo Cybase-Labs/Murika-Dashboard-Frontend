@@ -51,9 +51,13 @@ export interface OpportunityDTO {
   status?: `${EOpportunityStatus}`;
   budget_min?: number;
   budget_max?: number;
+  budget_currency?: string;
   is_volunteer?: boolean;
   country?: string;
   city?: string;
+  hiring_company_name?: string;
+  hiring_company_website?: string;
+  skill_ids?: string[];
   created_at?: string;
   deadline?: string;
   [key: string]: unknown;
@@ -79,4 +83,82 @@ export interface OpportunitiesFiltersDTO {
   is_volunteer?: boolean;
   country?: string;
   city?: string;
+}
+
+export interface CreateOpportunityDTO {
+  title: string;
+  jobSubtitle?: string;
+  description?: string;
+  job_description?: string;
+  responsibilities?: string;
+  qualifications?: string;
+  opportunity_type?: `${EOpportunityType}`;
+  target_audience?: `${EOpportunityTargetAudience}`;
+  work_location?: `${EOpportunityWorkLocation}`;
+  employment_type?: `${EOpportunityEmploymentType}`;
+  category_ids?: string[];
+  has_budget?: boolean;
+  budget_min?: number;
+  budget_max?: number;
+  budget_currency?: string;
+  is_budget_negotiable?: boolean;
+  is_budget_tax_inclusive?: boolean;
+  budget_frequency?: string;
+  custom_budget_frequency?: string;
+  application_external_link?: string;
+  is_volunteer?: boolean;
+  city?: string;
+  country?: string;
+  skill_ids?: string[];
+  application_deadline?: string;
+  years_of_experience?: number;
+  minimum_education_level?: string;
+  bonus_skills?: string;
+  company_name?: string;
+  hiring_company_name?: string;
+  hiring_company_website?: string;
+  [key: string]: unknown;
+}
+
+export interface UpdateOpportunityDTO {
+  title?: string;
+  jobSubtitle?: string;
+  description?: string;
+  job_description?: string;
+  responsibilities?: string;
+  qualifications?: string;
+  opportunity_type?: `${EOpportunityType}`;
+  target_audience?: `${EOpportunityTargetAudience}`;
+  work_location?: `${EOpportunityWorkLocation}`;
+  employment_type?: `${EOpportunityEmploymentType}`;
+  status?: `${EOpportunityStatus}`;
+  category_ids?: string[];
+  has_budget?: boolean;
+  budget_min?: number;
+  budget_max?: number;
+  budget_currency?: string;
+  is_budget_negotiable?: boolean;
+  is_budget_tax_inclusive?: boolean;
+  budget_frequency?: string;
+  custom_budget_frequency?: string;
+  application_external_link?: string;
+  is_volunteer?: boolean;
+  city?: string;
+  country?: string;
+  duration_weeks?: number;
+  start_date?: string;
+  skill_ids?: string[];
+  application_deadline?: string;
+  visibility?: string;
+  years_of_experience?: number;
+  minimum_education_level?: string;
+  bonus_skills?: string;
+  average_salary?: number;
+  company_name?: string;
+  company_website?: string;
+  hiring_company_name?: string;
+  hiring_company_website?: string;
+  profile_image_file_id?: string;
+  banner_image_file_id?: string;
+  [key: string]: unknown;
 }
