@@ -419,10 +419,10 @@ export function NewResourcePage() {
                                                         </FileUploadDropzone>
                                                         <FileUploadList>
                                                             {field.value?.map((file, index) => (
-                                                                <FileUploadItem key={index} value={file} className="flex-col">
-                                                                    <div className="flex items-center gap-2">
+                                                                <FileUploadItem key={index} value={file}>
+                                                                    <div className="w-full flex items-center justify-between gap-2">
                                                                         <FileUploadItemPreview />
-                                                                        <FileUploadItemMetadata />
+                                                                        <FileUploadItemMetadata className='min-w-8/12 max-w-8/12' />
                                                                         <FileUploadItemDelete asChild>
                                                                             <Button variant="ghost" size="icon" className="size-7">
                                                                                 <X />
@@ -478,10 +478,10 @@ export function NewResourcePage() {
                                                         </FileUploadDropzone>
                                                         <FileUploadList>
                                                             {field.value?.map((file, index) => (
-                                                                <FileUploadItem key={index} value={file} className="flex-col">
-                                                                    <div className="flex w-full items-center gap-2">
+                                                                <FileUploadItem key={index} value={file}>
+                                                                    <div className="w-full flex items-center justify-between gap-2">
                                                                         <FileUploadItemPreview />
-                                                                        <FileUploadItemMetadata />
+                                                                        <FileUploadItemMetadata className='min-w-8/12 max-w-8/12' />
                                                                         <FileUploadItemDelete asChild>
                                                                             <Button variant="ghost" size="icon" className="size-7">
                                                                                 <X />
