@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileCheck2, Files, PenBoxIcon, ShieldCheck, Tag, Trash2 } from 'lucide-react'
+import { Eye, FileCheck2, Files, PenBoxIcon, ShieldCheck, Tag, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   createLegalDocumentType,
@@ -13,7 +13,8 @@ import {
   verifyLegalDocument,
 } from '@/api/legal-documents'
 import { ELegalDocumentCategory, LegalDocumentTypeDTO } from '@/api/types/legal-documents'
-import { getPendingVerificationRequests, reviewVerificationRequest } from '@/api/verification'
+import { getPaginatedProfiles } from '@/api/portfolio'
+import { deleteVerificationRequest, deleteVerificationRequestsByProfile, getPaginatedVerificationRequests, getPendingVerificationRequests, getVerificationRequestById, getVerificationRequestsByProfile, reviewVerificationRequest } from '@/api/verification'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -72,6 +73,18 @@ export function VerificationCenterPage() {
   const [reviewOpen, setReviewOpen] = useState(false)
   const [reviewTarget, setReviewTarget] = useState<{ id: string; status: ReviewStatus } | null>(null)
   const [reviewNotes, setReviewNotes] = useState('')
+  const [requestsView, setRequestsView] = useState<'pending' | 'all'>('pending')
+  const [reqPage, setReqPage] = useState(1)
+  const [reqLimit, setReqLimit] = useState(10)
+  const [reqSearch, setReqSearch] = useState('')
+  const [reqStatus, setReqStatus] = useState('')
+  const [reqProfileId, setReqProfileId] = useState('')
+  const [selectedRequestId, setSelectedRequestId] = useState('')
+  const [viewRequestOpen, setViewRequestOpen] = useState(false)
+  const [deleteRequestOpen, setDeleteRequestOpen] = useState(false)
+  const [deleteRequestId, setDeleteRequestId] = useState('')
+  const [deleteRequestByProfileOpen, setDeleteRequestByProfileOpen] = useState(false)
+  const [deleteRequestByProfileId, setDeleteRequestByProfileId] = useState('')
 
   const [typeDialogOpen, setTypeDialogOpen] = useState(false)
   const [typeDialogMode, setTypeDialogMode] = useState<'create' | 'edit'>('create')
@@ -84,6 +97,30 @@ export function VerificationCenterPage() {
   const [deleteDocId, setDeleteDocId] = useState('')
 
   const pendingQuery = useQuery({ queryKey: ['verification', 'pending'], queryFn: getPendingVerificationRequests })
+  const requestsQuery = useQuery({
+    queryKey: ['verification', 'all', reqPage, reqLimit, reqSearch, reqStatus, reqProfileId],
+    queryFn: () => getPaginatedVerificationRequests({
+      page: reqPage,
+      limit: reqLimit,
+      search: reqSearch || undefined,
+      status: reqStatus || undefined,
+      profileId: reqProfileId || undefined,
+    }),
+  })
+  const profilesQuery = useQuery({
+    queryKey: ['profiles', 'verification-filter'],
+    queryFn: () => getPaginatedProfiles(1, 100),
+  })
+  const requestDetailsQuery = useQuery({
+    queryKey: ['verification', 'request', selectedRequestId],
+    queryFn: () => getVerificationRequestById(selectedRequestId),
+    enabled: viewRequestOpen && !!selectedRequestId,
+  })
+  const profileRequestHistoryQuery = useQuery({
+    queryKey: ['verification', 'profile-history', requestDetailsQuery.data?.data?.creative_profile_id],
+    queryFn: () => getVerificationRequestsByProfile(String(requestDetailsQuery.data?.data?.creative_profile_id)),
+    enabled: viewRequestOpen && !!requestDetailsQuery.data?.data?.creative_profile_id,
+  })
   const docsQuery = useQuery({ queryKey: ['legal-docs', 'unverified'], queryFn: getUnverifiedLegalDocuments })
   const typesQuery = useQuery({
     queryKey: ['legal-doc-types', typePage, typeLimit, typeSearch, typeCategory, typeIsActive],
@@ -110,6 +147,24 @@ export function VerificationCenterPage() {
     onSuccess: () => {
       toast.success('Document verified')
       queryClient.invalidateQueries({ queryKey: ['legal-docs'] })
+    },
+  })
+  const deleteRequestMutation = useMutation({
+    mutationFn: deleteVerificationRequest,
+    onSuccess: () => {
+      toast.success('Verification request deleted')
+      setDeleteRequestOpen(false)
+      setDeleteRequestId('')
+      queryClient.invalidateQueries({ queryKey: ['verification'] })
+    },
+  })
+  const deleteRequestsByProfileMutation = useMutation({
+    mutationFn: deleteVerificationRequestsByProfile,
+    onSuccess: () => {
+      toast.success('Verification requests deleted for profile')
+      setDeleteRequestByProfileOpen(false)
+      setDeleteRequestByProfileId('')
+      queryClient.invalidateQueries({ queryKey: ['verification'] })
     },
   })
   const deleteDocMutation = useMutation({
@@ -163,6 +218,7 @@ export function VerificationCenterPage() {
   }
 
   const pendingRequests = pendingQuery.data?.data ?? []
+  const allRequests = requestsQuery.data?.data ?? []
   const unverifiedDocs = docsQuery.data?.data ?? []
   const documentTypes = typesQuery.data?.data ?? []
 
@@ -223,87 +279,192 @@ export function VerificationCenterPage() {
           </TabsList>
 
           <TabsContent value='requests' className='space-y-4'>
-            <Card className='overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/25'>
-              <CardHeader className='border-b bg-muted/20'>
-                <CardTitle>Pending Requests</CardTitle>
-                <CardDescription>Only pending verification reviews are shown here, with no raw UUID display.</CardDescription>
-              </CardHeader>
-              <CardContent className='rounded-md p-0'>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Request</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Notes</TableHead>
-                      <TableHead>Submitted</TableHead>
-                      <TableHead className='w-[70px]'>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {pendingQuery.isLoading ? (
-                      <TableRow>
-                        <TableCell colSpan={5} className='text-center text-muted-foreground'>
-                          Loading pending requests...
-                        </TableCell>
-                      </TableRow>
-                    ) : pendingRequests.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={5} className='text-center text-muted-foreground'>
-                          No pending verification requests.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      pendingRequests.map((row, index) => (
-                        <TableRow key={row.id}>
-                          <TableCell>
-                            <div className='font-medium'>Verification request {index + 1}</div>
-                            <p className='text-muted-foreground text-xs'>Submitted for profile verification</p>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant='outline' className='border-amber-300 bg-amber-100/60 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200'>
-                              {row.status ?? 'PENDING'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className='max-w-[280px] truncate'>{row.request_notes ?? 'No request notes added.'}</TableCell>
-                          <TableCell>{fmt(row.created_at)}</TableCell>
-                          <TableCell>
-                            <DropdownMenu modal={false}>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant='ghost' className='h-8 w-8 p-0'>
-                                  <DotsHorizontalIcon className='h-4 w-4' />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align='end'>
-                                <DropdownMenuItem
-                                  onClick={() => {
-                                    setReviewTarget({ id: row.id, status: 'APPROVED' })
-                                    setReviewNotes(row.admin_notes ?? '')
-                                    setReviewOpen(true)
-                                  }}
-                                >
-                                  Approve
-                                  <DropdownMenuShortcut><ShieldCheck size={16} /></DropdownMenuShortcut>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => {
-                                    setReviewTarget({ id: row.id, status: 'REJECTED' })
-                                    setReviewNotes(row.admin_notes ?? '')
-                                    setReviewOpen(true)
-                                  }}
-                                >
-                                  Reject
-                                  <DropdownMenuShortcut><Trash2 size={16} /></DropdownMenuShortcut>
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
+            <Tabs value={requestsView} onValueChange={(value) => setRequestsView(value as 'pending' | 'all')} className='space-y-4'>
+              <TabsList className='bg-muted/60'>
+                <TabsTrigger value='pending'>Pending Requests</TabsTrigger>
+                <TabsTrigger value='all'>All Requests</TabsTrigger>
+              </TabsList>
+              <TabsContent value='pending'>
+                <Card className='overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/25'>
+                  <CardHeader className='border-b bg-muted/20'>
+                    <CardTitle>Pending Requests</CardTitle>
+                    <CardDescription>Pending requests that require an approval decision.</CardDescription>
+                  </CardHeader>
+                  <CardContent className='rounded-md p-0'>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Request</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Notes</TableHead>
+                          <TableHead>Submitted</TableHead>
+                          <TableHead className='w-[70px]'>Actions</TableHead>
                         </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+                      </TableHeader>
+                      <TableBody>
+                        {pendingQuery.isLoading ? (
+                          <TableRow>
+                            <TableCell colSpan={5} className='text-center text-muted-foreground'>
+                              Loading pending requests...
+                            </TableCell>
+                          </TableRow>
+                        ) : pendingRequests.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={5} className='text-center text-muted-foreground'>
+                              No pending verification requests.
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          pendingRequests.map((row, index) => (
+                            <TableRow key={row.id}>
+                              <TableCell>
+                                <div className='font-medium'>Verification request {index + 1}</div>
+                                <p className='text-muted-foreground text-xs'>{row.creative_profile?.official_name ?? row.creative_profile?.username ?? 'Profile verification'}</p>
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant='outline' className='border-amber-300 bg-amber-100/60 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200'>
+                                  {row.status ?? 'PENDING'}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className='max-w-[280px] truncate'>{row.request_notes ?? 'No request notes added.'}</TableCell>
+                              <TableCell>{fmt(row.requested_at || row.created_at)}</TableCell>
+                              <TableCell>
+                                <DropdownMenu modal={false}>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button variant='ghost' className='h-8 w-8 p-0'>
+                                      <DotsHorizontalIcon className='h-4 w-4' />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align='end'>
+                                    <DropdownMenuItem
+                                      onClick={() => {
+                                        setReviewTarget({ id: row.id, status: 'APPROVED' })
+                                        setReviewNotes(row.admin_notes ?? '')
+                                        setReviewOpen(true)
+                                      }}
+                                    >
+                                      Approve
+                                      <DropdownMenuShortcut><ShieldCheck size={16} /></DropdownMenuShortcut>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onClick={() => {
+                                        setReviewTarget({ id: row.id, status: 'REJECTED' })
+                                        setReviewNotes(row.admin_notes ?? '')
+                                        setReviewOpen(true)
+                                      }}
+                                    >
+                                      Reject
+                                      <DropdownMenuShortcut><Trash2 size={16} /></DropdownMenuShortcut>
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value='all' className='space-y-4'>
+                <Card className='overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/25'>
+                  <CardHeader className='border-b bg-muted/20'>
+                    <CardTitle>All Verification Requests</CardTitle>
+                    <CardDescription>Browse, filter, inspect, and delete verification requests.</CardDescription>
+                  </CardHeader>
+                  <CardContent className='space-y-4'>
+                    <div className='grid gap-3 md:grid-cols-2 lg:grid-cols-5'>
+                      <Input value={reqSearch} placeholder='Search by name, username, email' onChange={(e) => { setReqSearch(e.target.value); setReqPage(1) }} />
+                      <Select value={reqStatus || 'all'} onValueChange={(value) => { setReqStatus(value === 'all' ? '' : value); setReqPage(1) }}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value='all'>All statuses</SelectItem>
+                          <SelectItem value='PENDING'>PENDING</SelectItem>
+                          <SelectItem value='APPROVED'>APPROVED</SelectItem>
+                          <SelectItem value='REJECTED'>REJECTED</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Select value={reqProfileId || 'all'} onValueChange={(value) => { setReqProfileId(value === 'all' ? '' : value); setReqPage(1) }}>
+                        <SelectTrigger><SelectValue placeholder='Filter by profile' /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value='all'>All profiles</SelectItem>
+                          {(profilesQuery.data?.data ?? []).map((profile) => (
+                            <SelectItem key={profile.id} value={profile.id}>
+                              {profile.official_name || profile.username || profile.email}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Select value={String(reqLimit)} onValueChange={(value) => { setReqLimit(Number(value)); setReqPage(1) }}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{[10, 20, 30, 50].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <Button variant='outline' onClick={() => { setReqSearch(''); setReqStatus(''); setReqProfileId(''); setReqPage(1); setReqLimit(10) }}>Reset</Button>
+                    </div>
+                    <div className='rounded-md border'>
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Requester</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>Request Notes</TableHead>
+                            <TableHead>Requested</TableHead>
+                            <TableHead className='w-[70px]'>Actions</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {requestsQuery.isLoading ? (
+                            <TableRow><TableCell colSpan={5} className='text-center text-muted-foreground'>Loading verification requests...</TableCell></TableRow>
+                          ) : allRequests.length === 0 ? (
+                            <TableRow><TableCell colSpan={5} className='text-center text-muted-foreground'>No verification requests found.</TableCell></TableRow>
+                          ) : (
+                            allRequests.map((row) => (
+                              <TableRow key={row.id}>
+                                <TableCell>
+                                  <div className='font-medium'>{row.creative_profile?.official_name || row.creative_profile?.username || 'Unknown profile'}</div>
+                                  <p className='text-muted-foreground text-xs'>{row.creative_profile?.email || 'No email available'}</p>
+                                </TableCell>
+                                <TableCell><Badge variant='outline'>{row.status ?? 'N/A'}</Badge></TableCell>
+                                <TableCell className='max-w-[280px] truncate'>{row.request_notes ?? 'No notes'}</TableCell>
+                                <TableCell>{fmt(row.requested_at || row.created_at)}</TableCell>
+                                <TableCell>
+                                  <DropdownMenu modal={false}>
+                                    <DropdownMenuTrigger asChild><Button variant='ghost' className='h-8 w-8 p-0'><DotsHorizontalIcon className='h-4 w-4' /></Button></DropdownMenuTrigger>
+                                    <DropdownMenuContent align='end'>
+                                      <DropdownMenuItem onClick={() => { setSelectedRequestId(row.id); setViewRequestOpen(true) }}>
+                                        View Details
+                                        <DropdownMenuShortcut><Eye size={16} /></DropdownMenuShortcut>
+                                      </DropdownMenuItem>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem className='text-red-500!' onClick={() => { setDeleteRequestId(row.id); setDeleteRequestOpen(true) }}>
+                                        Delete Request
+                                        <DropdownMenuShortcut><Trash2 size={16} /></DropdownMenuShortcut>
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem className='text-red-500!' onClick={() => { setDeleteRequestByProfileId(String(row.creative_profile_id ?? '')); setDeleteRequestByProfileOpen(true) }}>
+                                        Delete Profile Requests
+                                        <DropdownMenuShortcut><Trash2 size={16} /></DropdownMenuShortcut>
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                </TableCell>
+                              </TableRow>
+                            ))
+                          )}
+                        </TableBody>
+                      </Table>
+                    </div>
+                    <div className='flex items-center justify-between'>
+                      <p className='text-sm text-muted-foreground'>Page {requestsQuery.data?.page ?? reqPage} of {requestsQuery.data?.totalPages ?? 1}</p>
+                      <div className='flex gap-2'>
+                        <Button variant='outline' disabled={!requestsQuery.data?.hasPrevPage} onClick={() => setReqPage((prev) => Math.max(prev - 1, 1))}>Previous</Button>
+                        <Button variant='outline' disabled={!requestsQuery.data?.hasNextPage} onClick={() => setReqPage((prev) => prev + 1)}>Next</Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
 
           <TabsContent value='documents'>
@@ -459,9 +620,48 @@ export function VerificationCenterPage() {
           <DialogFooter><Button variant='outline' onClick={()=>setReviewOpen(false)}>Cancel</Button><Button onClick={()=>{ if (!reviewTarget) return; reviewMutation.mutate({ id: reviewTarget.id, status: reviewTarget.status, admin_notes: reviewNotes.trim() || undefined }) }}>Submit Decision</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+      <Dialog open={viewRequestOpen} onOpenChange={setViewRequestOpen}>
+        <DialogContent className='sm:max-w-[620px]'>
+          <DialogHeader>
+            <DialogTitle>Verification Request Details</DialogTitle>
+            <DialogDescription>Detailed request record and profile verification history.</DialogDescription>
+          </DialogHeader>
+          {requestDetailsQuery.isLoading ? (
+            <p className='text-sm text-muted-foreground'>Loading request details...</p>
+          ) : (
+            <div className='space-y-3'>
+              <div className='rounded-lg border bg-muted/20 p-3'>
+                <p className='font-medium'>{requestDetailsQuery.data?.data?.creative_profile?.official_name || requestDetailsQuery.data?.data?.creative_profile?.username || 'Unknown profile'}</p>
+                <p className='text-muted-foreground text-sm'>{requestDetailsQuery.data?.data?.creative_profile?.email || 'No email available'}</p>
+                <p className='mt-2 text-sm'>Status: <span className='font-medium'>{requestDetailsQuery.data?.data?.status ?? 'N/A'}</span></p>
+                <p className='text-sm'>Requested: <span className='font-medium'>{fmt(requestDetailsQuery.data?.data?.requested_at || requestDetailsQuery.data?.data?.created_at)}</span></p>
+              </div>
+              <div className='rounded-lg border bg-muted/20 p-3'>
+                <p className='text-sm font-medium'>Request Notes</p>
+                <p className='text-sm text-muted-foreground'>{requestDetailsQuery.data?.data?.request_notes || 'No request notes'}</p>
+              </div>
+              <div className='rounded-lg border bg-muted/20 p-3'>
+                <p className='text-sm font-medium'>Admin Notes</p>
+                <p className='text-sm text-muted-foreground'>{requestDetailsQuery.data?.data?.admin_notes || 'No admin notes'}</p>
+              </div>
+              <div className='rounded-lg border bg-muted/20 p-3'>
+                <p className='text-sm font-medium'>Profile request history</p>
+                <p className='text-sm text-muted-foreground'>
+                  {profileRequestHistoryQuery.isLoading
+                    ? 'Loading profile history...'
+                    : `${profileRequestHistoryQuery.data?.data?.length ?? 0} request(s) found for this profile.`}
+                </p>
+              </div>
+            </div>
+          )}
+          <DialogFooter><Button variant='outline' onClick={() => setViewRequestOpen(false)}>Close</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog open={deleteTypeOpen} onOpenChange={setDeleteTypeOpen} title='Delete type' desc={`Delete \"${deleteTypeName}\"?`} confirmText='Delete' destructive handleConfirm={()=>deleteTypeMutation.mutate(deleteTypeId)} />
       <ConfirmDialog open={deleteDocOpen} onOpenChange={setDeleteDocOpen} title='Delete document' desc={`Delete document \"${deleteDocId}\"?`} confirmText='Delete' destructive handleConfirm={()=>deleteDocMutation.mutate(deleteDocId)} />
+      <ConfirmDialog open={deleteRequestOpen} onOpenChange={setDeleteRequestOpen} title='Delete verification request' desc='Delete this verification request?' confirmText='Delete request' destructive handleConfirm={() => deleteRequestMutation.mutate(deleteRequestId)} />
+      <ConfirmDialog open={deleteRequestByProfileOpen} onOpenChange={setDeleteRequestByProfileOpen} title='Delete profile verification requests' desc='Delete all verification requests for this profile?' confirmText='Delete all' destructive handleConfirm={() => deleteRequestsByProfileMutation.mutate(deleteRequestByProfileId)} />
     </>
   )
 }

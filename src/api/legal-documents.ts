@@ -44,6 +44,26 @@ export async function getPaginatedLegalDocumentTypes(filters: LegalDocumentTypes
     });
 }
 
+export async function getAllLegalDocumentTypes(includeInactive?: boolean, categories?: string[]): Promise<ResBodyDTO<LegalDocumentTypeDTO[]>> {
+    return apiClient.get('/v1/legal-documents/types', { params: { includeInactive, categories } })
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function getLegalDocumentTypeById(typeId: string): Promise<ResBodyDTO<LegalDocumentTypeDTO>> {
+    return apiClient.get(`/v1/legal-documents/types/${typeId}`)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
 export async function getUnverifiedLegalDocuments(): Promise<ResBodyDTO<LegalDocumentDTO[]>> {
     return apiClient.get('/v1/legal-documents/admin/unverified')
     .then(response => {

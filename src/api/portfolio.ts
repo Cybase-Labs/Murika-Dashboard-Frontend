@@ -13,6 +13,26 @@ export async function getPaginatedProfiles(page: number, limit: number, search?:
     });
 }
 
+export async function activateProfile(profileId: string): Promise<ResBodyDTO<ProfileDTO>> {
+    return apiClient.put(`/v1/profiles/${profileId}/activate`)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function deactivateProfile(profileId: string): Promise<ResBodyDTO<ProfileDTO>> {
+    return apiClient.delete(`/v1/profiles/${profileId}/deactivate`)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
 export async function getPaginatedCreativeCategories(page: number, limit: number, search?: string, status?: EAIStatus): Promise<PaginatedResBodyDTO<CreativeCategoryDTO>> {
     return apiClient.get('/v1/categories/paginated', { params: { page, limit, search, status } })
     .then(response => {
