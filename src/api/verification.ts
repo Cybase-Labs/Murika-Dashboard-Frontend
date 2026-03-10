@@ -34,6 +34,36 @@ export async function getPaginatedVerificationRequests(filters: VerificationRequ
     });
 }
 
+export async function getVerificationRequestById(requestId: string): Promise<ResBodyDTO<VerificationRequestDTO>> {
+    return apiClient.get(`/v1/verification/requests/${requestId}`)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function getVerificationRequestsByProfile(profileId: string): Promise<ResBodyDTO<VerificationRequestDTO[]>> {
+    return apiClient.get(`/v1/verification/profile/${profileId}/requests`)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
+export async function deleteVerificationRequest(requestId: string): Promise<ResBodyDTO<unknown>> {
+    return apiClient.delete(`/v1/verification/admin/requests/${requestId}`)
+    .then(response => {
+        return response.data;
+    })
+    .catch(error => {
+        throw error;
+    });
+}
+
 export async function deleteVerificationRequestsByProfile(profileId: string): Promise<ResBodyDTO<unknown>> {
     return apiClient.delete(`/v1/verification/admin/requests/profile/${profileId}`)
     .then(response => {

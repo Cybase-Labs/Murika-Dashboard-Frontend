@@ -2,7 +2,13 @@ import { useMemo, useState } from 'react'
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { getPaginatedOpportunities, hardDeleteOpportunity } from '@/api/opportunities'
+import {
+  closeOpportunity,
+  getOpportunityById,
+  getPaginatedOpportunities,
+  publishOpportunity,
+  softDeleteOpportunity,
+} from '@/api/opportunities'
 import { getPaginatedSkills } from '@/api/portfolio'
 import {
   EOpportunityEmploymentType,
@@ -15,6 +21,7 @@ import {
   OpportunityDTO,
 } from '@/api/types/opportunities'
 import { SkillDTO } from '@/api/types/portfolio'
+import { OpportunityWizard } from '@/features/jobs-marketplace/components/opportunity-wizard'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -22,10 +29,15 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -35,31 +47,128 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { ChevronDown, ChevronUp, PenBoxIcon, Trash2 } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { OpportunityStatusBadge } from '@/features/jobs-marketplace/components/opportunity-status-badge'
+import { sanitizeHtml } from '@/lib/sanitize-html'
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  PenBoxIcon,
+  Plus,
+  Trash2,
+  XCircle,
+} from 'lucide-react'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 
 const formatEnumLabel = (value?: string) =>
-  value ? value.split('_').join(' ').toLowerCase().replace(/\b\w/g, (char: string) => char.toUpperCase()) : 'N/A'
+  value
+    ? value
+        .split('_')
+        .join(' ')
+        .toLowerCase()
+        .replace(/\b\w/g, (char: string) => char.toUpperCase())
+    : 'N/A'
+
+const asString = (value: unknown, fallback = '') =>
+  typeof value === 'string' ? value : fallback
+
+const asNumber = (value: unknown) => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim().length > 0) {
+    const parsed = Number(value)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return undefined
+}
+
+const SafeHtmlPreview = ({ html, fallback = 'N/A' }: { html?: string; fallback?: string }) => {
+  const safeHtml = sanitizeHtml(asString(html))
+
+  if (!safeHtml.trim()) {
+    return <p className='text-sm'>{fallback}</p>
+  }
+
+  return (
+    <div
+      className='text-sm [&_a]:text-primary [&_a]:underline [&_li]:list-disc [&_li]:ms-5 [&_p]:mb-2'
+      dangerouslySetInnerHTML={{ __html: safeHtml }}
+    />
+  )
+}
 
 export function JobsMarketplacePage() {
   const queryClient = useQueryClient()
+
   const [filters, setFilters] = useState<OpportunitiesFiltersDTO>({
     page: 1,
     limit: 20,
     sort_by: EOpportunitySortBy.NEWEST,
   })
-  const [selectedOpportunity, setSelectedOpportunity] = useState<OpportunityDTO | null>(null)
+  const [selectedOpportunity, setSelectedOpportunity] =
+    useState<OpportunityDTO | null>(null)
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  const hardDeleteMutation = useMutation({
-    mutationFn: hardDeleteOpportunity,
+  const [viewOpen, setViewOpen] = useState(false)
+  const [viewOpportunityId, setViewOpportunityId] = useState('')
+
+  const [editOpen, setEditOpen] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
+
+  const softDeleteMutation = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      softDeleteOpportunity(id, reason),
     onSuccess: () => {
-      toast.success('Opportunity permanently deleted.')
+      toast.success('Opportunity removed successfully.')
       setOpenDeleteDialog(false)
       setSelectedOpportunity(null)
+      queryClient.invalidateQueries({ queryKey: ['opportunities'] })
+    },
+  })
+
+  const publishMutation = useMutation({
+    mutationFn: publishOpportunity,
+    onSuccess: () => {
+      toast.success('Opportunity published successfully.')
+      queryClient.invalidateQueries({ queryKey: ['opportunities'] })
+    },
+  })
+
+  const closeMutation = useMutation({
+    mutationFn: closeOpportunity,
+    onSuccess: () => {
+      toast.success('Opportunity closed successfully.')
       queryClient.invalidateQueries({ queryKey: ['opportunities'] })
     },
   })
@@ -68,17 +177,19 @@ export function JobsMarketplacePage() {
     queryKey: ['opportunities', filters],
     queryFn: () => getPaginatedOpportunities(filters),
   })
+
   const skillsQuery = useQuery({
     queryKey: ['skills', 'filter-options'],
     queryFn: async () => {
-      // Mirror skills source data and aggregate across pages for filter options.
       const firstPage = await getPaginatedSkills(1, 50)
       const totalPages = Math.max(firstPage.totalPages ?? 1, 1)
 
       if (totalPages === 1) return firstPage.data ?? []
 
       const remainingPages = await Promise.all(
-        Array.from({ length: totalPages - 1 }, (_, index) => getPaginatedSkills(index + 2, 50))
+        Array.from({ length: totalPages - 1 }, (_, index) =>
+          getPaginatedSkills(index + 2, 50)
+        )
       )
 
       return [
@@ -88,28 +199,58 @@ export function JobsMarketplacePage() {
     },
   })
 
+  const viewOpportunityQuery = useQuery({
+    queryKey: ['opportunity', 'view', viewOpportunityId],
+    queryFn: () => getOpportunityById(viewOpportunityId),
+    enabled: viewOpen && !!viewOpportunityId,
+  })
+
+  const editOpportunityQuery = useQuery({
+    queryKey: ['opportunity', 'edit', selectedOpportunity?.id],
+    queryFn: () => getOpportunityById(String(selectedOpportunity?.id)),
+    enabled: editOpen && !!selectedOpportunity?.id,
+  })
+
   const opportunities = opportunitiesQuery.data?.data ?? []
+
   const availableSkills = useMemo(
-    () => (skillsQuery.data ?? [])
-      .map((skill: SkillDTO) => skill.skill_name)
-      .filter(Boolean)
-      .sort((a, b) => a.localeCompare(b)),
+    () =>
+      (skillsQuery.data ?? [])
+        .map((skill: SkillDTO) => skill.skill_name)
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b)),
     [skillsQuery.data]
   )
+
   const selectedSkillNames = useMemo(
-    () => (filters.skills ?? '').split(',').map((skill) => skill.trim()).filter(Boolean),
+    () =>
+      (filters.skills ?? '')
+        .split(',')
+        .map((skill) => skill.trim())
+        .filter(Boolean),
     [filters.skills]
   )
+
   const activeFilterCount = useMemo(
-    () => Object.entries(filters).filter(([key, value]) => key !== 'page' && key !== 'limit' && value !== undefined && value !== '').length,
+    () =>
+      Object.entries(filters).filter(
+        ([key, value]) =>
+          key !== 'page' &&
+          key !== 'limit' &&
+          value !== undefined &&
+          value !== ''
+      ).length,
     [filters]
   )
 
-  const updateFilter = <K extends keyof OpportunitiesFiltersDTO>(key: K, value: OpportunitiesFiltersDTO[K]) => {
+  const updateFilter = <K extends keyof OpportunitiesFiltersDTO>(
+    key: K,
+    value: OpportunitiesFiltersDTO[K]
+  ) => {
     setFilters((prev) => ({
       ...prev,
       [key]: value,
-      page: key === 'page' ? value as number : 1,
+      page: key === 'page' ? (value as number) : 1,
     }))
   }
 
@@ -126,6 +267,16 @@ export function JobsMarketplacePage() {
     setOpenDeleteDialog(true)
   }
 
+  const openView = (opportunity: OpportunityDTO) => {
+    setViewOpportunityId(opportunity.id)
+    setViewOpen(true)
+  }
+
+  const openEdit = (opportunity: OpportunityDTO) => {
+    setSelectedOpportunity(opportunity)
+    setEditOpen(true)
+  }
+
   const toggleSkillFilter = (skillName: string) => {
     const nextSkills = selectedSkillNames.includes(skillName)
       ? selectedSkillNames.filter((skill) => skill !== skillName)
@@ -138,6 +289,7 @@ export function JobsMarketplacePage() {
     if (typeof value !== 'string' || value.length === 0) return 'N/A'
     const date = new Date(value)
     if (Number.isNaN(date.getTime())) return 'N/A'
+
     return Intl.DateTimeFormat('en-US', {
       year: 'numeric',
       month: 'short',
@@ -146,6 +298,17 @@ export function JobsMarketplacePage() {
       minute: '2-digit',
     }).format(date)
   }
+
+  const formatBudgetRange = (min: unknown, max: unknown) => {
+    const minValue = asNumber(min)
+    const maxValue = asNumber(max)
+
+    if (minValue === undefined && maxValue === undefined) return 'N/A'
+
+    return `${minValue ?? 0} - ${maxValue ?? 0}`
+  }
+
+  const viewOpportunity = viewOpportunityQuery.data?.data
 
   return (
     <>
@@ -157,12 +320,23 @@ export function JobsMarketplacePage() {
           <ProfileDropdown />
         </div>
       </Header>
+
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
-          <h1 className='text-lg font-semibold tracking-tight'>Marketplace</h1>
-          <p className='text-foreground mt-1 text-sm'>
-            Browse opportunities, apply filters, and manage row actions without manually entering IDs.
-          </p>
+        <div className='flex items-start justify-between'>
+          <div>
+            <h1 className='text-lg font-semibold tracking-tight'>Marketplace</h1>
+            <p className='text-foreground mt-1 text-sm'>
+              Browse opportunities, view full details, and manage updates from one
+              table.
+            </p>
+          </div>
+          <Button
+            onClick={() => setCreateOpen(true)}
+            className='flex items-center gap-2'
+          >
+            <Plus className='h-4 w-4' />
+            Post Opportunity
+          </Button>
         </div>
 
         <Card className='overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20'>
@@ -173,233 +347,392 @@ export function JobsMarketplacePage() {
                 <CollapsibleTrigger asChild>
                   <Button variant='outline' size='sm'>
                     {filtersOpen ? 'Hide Filters' : 'Show Filters'}
-                    {filtersOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                    {filtersOpen ? (
+                      <ChevronUp size={16} />
+                    ) : (
+                      <ChevronDown size={16} />
+                    )}
                   </Button>
                 </CollapsibleTrigger>
               </Collapsible>
             </div>
-            <CardDescription>
-              Enhanced search experience for <code>/api/v1/opportunities</code> with cleaner grouped controls.
-            </CardDescription>
             <div className='mt-2 flex items-center gap-2 text-xs text-muted-foreground'>
-              <span className='rounded-full border bg-background px-2 py-1'>Active filters: {activeFilterCount}</span>
-              <span className='rounded-full border bg-background px-2 py-1'>Total opportunities: {opportunities.length}</span>
+              <span className='rounded-full border bg-background px-2 py-1'>
+                Active filters: {activeFilterCount}
+              </span>
+              <span className='rounded-full border bg-background px-2 py-1'>
+                Total opportunities: {opportunities.length}
+              </span>
             </div>
           </CardHeader>
+
           <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
             <CollapsibleContent>
               <CardContent className='grid gap-3 md:grid-cols-2 xl:grid-cols-4'>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Keyword</Label>
-              <Input
-                className='mt-2'
-                placeholder='Search by title, description...'
-                value={filters.keyword ?? ''}
-                onChange={(e) => updateFilter('keyword', e.target.value || undefined)}
-              />
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Opportunity Type</Label>
-              <Select value={filters.opportunity_type ?? 'all'} onValueChange={(value) => updateFilter('opportunity_type', value === 'all' ? undefined : value as `${EOpportunityType}`)}>
-                <SelectTrigger className='mt-2'><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All</SelectItem>
-                  {Object.values(EOpportunityType).map((value) => (
-                    <SelectItem key={value} value={value}>{formatEnumLabel(value)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Work Location</Label>
-              <Select value={filters.work_location ?? 'all'} onValueChange={(value) => updateFilter('work_location', value === 'all' ? undefined : value as `${EOpportunityWorkLocation}`)}>
-                <SelectTrigger className='mt-2'><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All</SelectItem>
-                  {Object.values(EOpportunityWorkLocation).map((value) => (
-                    <SelectItem key={value} value={value}>{formatEnumLabel(value)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Status</Label>
-              <Select value={filters.status ?? 'all'} onValueChange={(value) => updateFilter('status', value === 'all' ? undefined : value as `${EOpportunityStatus}`)}>
-                <SelectTrigger className='mt-2'><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All</SelectItem>
-                  {Object.values(EOpportunityStatus).map((value) => (
-                    <SelectItem key={value} value={value}>{formatEnumLabel(value)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Target Audience</Label>
-              <Select value={filters.target_audience ?? 'all'} onValueChange={(value) => updateFilter('target_audience', value === 'all' ? undefined : value as `${EOpportunityTargetAudience}`)}>
-                <SelectTrigger className='mt-2'><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All</SelectItem>
-                  {Object.values(EOpportunityTargetAudience).map((value) => (
-                    <SelectItem key={value} value={value}>{formatEnumLabel(value)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Employment Type</Label>
-              <Select value={filters.employment_type ?? 'all'} onValueChange={(value) => updateFilter('employment_type', value === 'all' ? undefined : value as `${EOpportunityEmploymentType}`)}>
-                <SelectTrigger className='mt-2'><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All</SelectItem>
-                  {Object.values(EOpportunityEmploymentType).map((value) => (
-                    <SelectItem key={value} value={value}>{formatEnumLabel(value)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Sort By</Label>
-              <Select value={filters.sort_by ?? EOpportunitySortBy.NEWEST} onValueChange={(value) => updateFilter('sort_by', value as `${EOpportunitySortBy}`)}>
-                <SelectTrigger className='mt-2'><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {Object.values(EOpportunitySortBy).map((value) => (
-                    <SelectItem key={value} value={value}>{formatEnumLabel(value)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Has Budget</Label>
-              <Select value={filters.has_budget === undefined ? 'all' : String(filters.has_budget)} onValueChange={(value) => updateFilter('has_budget', value === 'all' ? undefined : value === 'true')}>
-                <SelectTrigger className='mt-2'><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All</SelectItem>
-                  <SelectItem value='true'>Yes</SelectItem>
-                  <SelectItem value='false'>No</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Is Volunteer</Label>
-              <Select value={filters.is_volunteer === undefined ? 'all' : String(filters.is_volunteer)} onValueChange={(value) => updateFilter('is_volunteer', value === 'all' ? undefined : value === 'true')}>
-                <SelectTrigger className='mt-2'><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All</SelectItem>
-                  <SelectItem value='true'>Yes</SelectItem>
-                  <SelectItem value='false'>No</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Min Budget</Label>
-              <Input
-                className='mt-2'
-                type='number'
-                placeholder='5000'
-                value={filters.min_budget ?? ''}
-                onChange={(e) => updateFilter('min_budget', e.target.value ? Number(e.target.value) : undefined)}
-              />
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Max Budget</Label>
-              <Input
-                className='mt-2'
-                type='number'
-                placeholder='10000'
-                value={filters.max_budget ?? ''}
-                onChange={(e) => updateFilter('max_budget', e.target.value ? Number(e.target.value) : undefined)}
-              />
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Category IDs</Label>
-              <Input
-                className='mt-2'
-                placeholder='id1,id2'
-                value={filters.category_ids ?? ''}
-                onChange={(e) => updateFilter('category_ids', e.target.value || undefined)}
-              />
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Skills</Label>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant='outline' className='mt-2 w-full justify-between font-normal'>
-                    {selectedSkillNames.length > 0
-                      ? `${selectedSkillNames.length} selected`
-                      : 'Select skills'}
-                    <ChevronDown size={16} className='text-muted-foreground' />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align='start' className='w-[280px]'>
-                  {skillsQuery.isLoading ? (
-                    <DropdownMenuItem disabled>Loading skills...</DropdownMenuItem>
-                  ) : skillsQuery.isError ? (
-                    <DropdownMenuItem disabled>Could not load skills</DropdownMenuItem>
-                  ) : availableSkills.length === 0 ? (
-                    <DropdownMenuItem disabled>No skills available</DropdownMenuItem>
-                  ) : (
-                    availableSkills.map((skillName) => (
-                      <DropdownMenuCheckboxItem
-                        key={skillName}
-                        checked={selectedSkillNames.includes(skillName)}
-                        onCheckedChange={() => toggleSkillFilter(skillName)}
-                        onSelect={(event) => event.preventDefault()}
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Keyword</Label>
+                  <Input
+                    className='mt-2'
+                    placeholder='Search by title, description...'
+                    value={filters.keyword ?? ''}
+                    onChange={(e) =>
+                      updateFilter('keyword', e.target.value || undefined)
+                    }
+                  />
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Opportunity Type</Label>
+                  <Select
+                    value={filters.opportunity_type ?? 'all'}
+                    onValueChange={(value) =>
+                      updateFilter(
+                        'opportunity_type',
+                        value === 'all'
+                          ? undefined
+                          : (value as `${EOpportunityType}`)
+                      )
+                    }
+                  >
+                    <SelectTrigger className='mt-2'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='all'>All</SelectItem>
+                      {Object.values(EOpportunityType).map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {formatEnumLabel(value)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Work Location</Label>
+                  <Select
+                    value={filters.work_location ?? 'all'}
+                    onValueChange={(value) =>
+                      updateFilter(
+                        'work_location',
+                        value === 'all'
+                          ? undefined
+                          : (value as `${EOpportunityWorkLocation}`)
+                      )
+                    }
+                  >
+                    <SelectTrigger className='mt-2'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='all'>All</SelectItem>
+                      {Object.values(EOpportunityWorkLocation).map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {formatEnumLabel(value)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Status</Label>
+                  <Select
+                    value={filters.status ?? 'all'}
+                    onValueChange={(value) =>
+                      updateFilter(
+                        'status',
+                        value === 'all'
+                          ? undefined
+                          : (value as `${EOpportunityStatus}`)
+                      )
+                    }
+                  >
+                    <SelectTrigger className='mt-2'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='all'>All</SelectItem>
+                      {Object.values(EOpportunityStatus).map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {formatEnumLabel(value)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Target Audience</Label>
+                  <Select
+                    value={filters.target_audience ?? 'all'}
+                    onValueChange={(value) =>
+                      updateFilter(
+                        'target_audience',
+                        value === 'all'
+                          ? undefined
+                          : (value as `${EOpportunityTargetAudience}`)
+                      )
+                    }
+                  >
+                    <SelectTrigger className='mt-2'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='all'>All</SelectItem>
+                      {Object.values(EOpportunityTargetAudience).map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {formatEnumLabel(value)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Employment Type</Label>
+                  <Select
+                    value={filters.employment_type ?? 'all'}
+                    onValueChange={(value) =>
+                      updateFilter(
+                        'employment_type',
+                        value === 'all'
+                          ? undefined
+                          : (value as `${EOpportunityEmploymentType}`)
+                      )
+                    }
+                  >
+                    <SelectTrigger className='mt-2'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='all'>All</SelectItem>
+                      {Object.values(EOpportunityEmploymentType).map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {formatEnumLabel(value)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Sort By</Label>
+                  <Select
+                    value={filters.sort_by ?? EOpportunitySortBy.NEWEST}
+                    onValueChange={(value) =>
+                      updateFilter('sort_by', value as `${EOpportunitySortBy}`)
+                    }
+                  >
+                    <SelectTrigger className='mt-2'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.values(EOpportunitySortBy).map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {formatEnumLabel(value)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Has Budget</Label>
+                  <Select
+                    value={
+                      filters.has_budget === undefined
+                        ? 'all'
+                        : String(filters.has_budget)
+                    }
+                    onValueChange={(value) =>
+                      updateFilter(
+                        'has_budget',
+                        value === 'all' ? undefined : value === 'true'
+                      )
+                    }
+                  >
+                    <SelectTrigger className='mt-2'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='all'>All</SelectItem>
+                      <SelectItem value='true'>Yes</SelectItem>
+                      <SelectItem value='false'>No</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Is Volunteer</Label>
+                  <Select
+                    value={
+                      filters.is_volunteer === undefined
+                        ? 'all'
+                        : String(filters.is_volunteer)
+                    }
+                    onValueChange={(value) =>
+                      updateFilter(
+                        'is_volunteer',
+                        value === 'all' ? undefined : value === 'true'
+                      )
+                    }
+                  >
+                    <SelectTrigger className='mt-2'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='all'>All</SelectItem>
+                      <SelectItem value='true'>Yes</SelectItem>
+                      <SelectItem value='false'>No</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Min Budget</Label>
+                  <Input
+                    className='mt-2'
+                    type='number'
+                    placeholder='5000'
+                    value={filters.min_budget ?? ''}
+                    onChange={(e) =>
+                      updateFilter(
+                        'min_budget',
+                        e.target.value ? Number(e.target.value) : undefined
+                      )
+                    }
+                  />
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Max Budget</Label>
+                  <Input
+                    className='mt-2'
+                    type='number'
+                    placeholder='10000'
+                    value={filters.max_budget ?? ''}
+                    onChange={(e) =>
+                      updateFilter(
+                        'max_budget',
+                        e.target.value ? Number(e.target.value) : undefined
+                      )
+                    }
+                  />
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Category IDs</Label>
+                  <Input
+                    className='mt-2'
+                    placeholder='id1,id2'
+                    value={filters.category_ids ?? ''}
+                    onChange={(e) =>
+                      updateFilter('category_ids', e.target.value || undefined)
+                    }
+                  />
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Skills</Label>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant='outline'
+                        className='mt-2 w-full justify-between font-normal'
                       >
-                        {skillName}
-                      </DropdownMenuCheckboxItem>
-                    ))
-                  )}
-                  {selectedSkillNames.length > 0 && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => updateFilter('skills', undefined)}>
-                        Clear selected skills
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Country</Label>
-              <Input
-                className='mt-2'
-                placeholder='Country'
-                value={filters.country ?? ''}
-                onChange={(e) => updateFilter('country', e.target.value || undefined)}
-              />
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>City</Label>
-              <Input
-                className='mt-2'
-                placeholder='City'
-                value={filters.city ?? ''}
-                onChange={(e) => updateFilter('city', e.target.value || undefined)}
-              />
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Date From</Label>
-              <Input
-                className='mt-2'
-                type='date'
-                value={filters.date_from ?? ''}
-                onChange={(e) => updateFilter('date_from', e.target.value || undefined)}
-              />
-            </div>
-            <div className='rounded-lg border bg-muted/25 p-3'>
-              <Label>Date To</Label>
-              <Input
-                className='mt-2'
-                type='date'
-                value={filters.date_to ?? ''}
-                onChange={(e) => updateFilter('date_to', e.target.value || undefined)}
-              />
-            </div>
-            <div className='flex items-end gap-2 rounded-lg border bg-muted/25 p-3'>
-              <Button variant='outline' className='w-full' onClick={resetFilters}>Reset Filters</Button>
-            </div>
+                        {selectedSkillNames.length > 0
+                          ? `${selectedSkillNames.length} selected`
+                          : 'Select skills'}
+                        <ChevronDown size={16} className='text-muted-foreground' />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align='start' className='w-[280px]'>
+                      {skillsQuery.isLoading ? (
+                        <DropdownMenuItem disabled>Loading skills...</DropdownMenuItem>
+                      ) : skillsQuery.isError ? (
+                        <DropdownMenuItem disabled>
+                          Could not load skills
+                        </DropdownMenuItem>
+                      ) : availableSkills.length === 0 ? (
+                        <DropdownMenuItem disabled>No skills available</DropdownMenuItem>
+                      ) : (
+                        availableSkills.map((skillName) => (
+                          <DropdownMenuCheckboxItem
+                            key={skillName}
+                            checked={selectedSkillNames.includes(skillName)}
+                            onCheckedChange={() => toggleSkillFilter(skillName)}
+                            onSelect={(event) => event.preventDefault()}
+                          >
+                            {skillName}
+                          </DropdownMenuCheckboxItem>
+                        ))
+                      )}
+                      {selectedSkillNames.length > 0 && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={() => updateFilter('skills', undefined)}
+                          >
+                            Clear selected skills
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Country</Label>
+                  <Input
+                    className='mt-2'
+                    placeholder='Country'
+                    value={filters.country ?? ''}
+                    onChange={(e) =>
+                      updateFilter('country', e.target.value || undefined)
+                    }
+                  />
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>City</Label>
+                  <Input
+                    className='mt-2'
+                    placeholder='City'
+                    value={filters.city ?? ''}
+                    onChange={(e) => updateFilter('city', e.target.value || undefined)}
+                  />
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Date From</Label>
+                  <Input
+                    className='mt-2'
+                    type='date'
+                    value={filters.date_from ?? ''}
+                    onChange={(e) =>
+                      updateFilter('date_from', e.target.value || undefined)
+                    }
+                  />
+                </div>
+
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <Label>Date To</Label>
+                  <Input
+                    className='mt-2'
+                    type='date'
+                    value={filters.date_to ?? ''}
+                    onChange={(e) =>
+                      updateFilter('date_to', e.target.value || undefined)
+                    }
+                  />
+                </div>
+
+                <div className='flex items-end gap-2 rounded-lg border bg-muted/25 p-3'>
+                  <Button variant='outline' className='w-full' onClick={resetFilters}>
+                    Reset Filters
+                  </Button>
+                </div>
               </CardContent>
             </CollapsibleContent>
           </Collapsible>
@@ -408,8 +741,11 @@ export function JobsMarketplacePage() {
         <Card>
           <CardHeader>
             <CardTitle>Opportunities</CardTitle>
-            <CardDescription>Showing live data from marketplace opportunities API.</CardDescription>
+            <CardDescription>
+              Showing live data from marketplace opportunities API.
+            </CardDescription>
           </CardHeader>
+
           <CardContent className='space-y-4'>
             <div className='rounded-md border'>
               <Table>
@@ -418,51 +754,128 @@ export function JobsMarketplacePage() {
                     <TableHead>Title</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Posted By</TableHead>
+                    <TableHead>Company Name</TableHead>
+                    <TableHead>Company Website</TableHead>
                     <TableHead>Location</TableHead>
                     <TableHead>Budget</TableHead>
+                    <TableHead>Currency</TableHead>
                     <TableHead>Created</TableHead>
                     <TableHead className='w-[60px]'>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
+
                 <TableBody>
                   {opportunitiesQuery.isLoading ? (
                     <TableRow>
-                      <TableCell colSpan={7} className='text-center'>Loading opportunities...</TableCell>
+                      <TableCell colSpan={11} className='text-center'>
+                        Loading opportunities...
+                      </TableCell>
                     </TableRow>
                   ) : opportunities.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className='text-center'>No opportunities found.</TableCell>
+                      <TableCell colSpan={11} className='text-center'>
+                        No opportunities found.
+                      </TableCell>
                     </TableRow>
                   ) : (
                     opportunities.map((opportunity) => (
                       <TableRow key={opportunity.id}>
-                        <TableCell className='font-medium'>{String(opportunity.title ?? 'Untitled')}</TableCell>
-                        <TableCell>{formatEnumLabel(String(opportunity.opportunity_type ?? 'N/A'))}</TableCell>
-                        <TableCell>{formatEnumLabel(String(opportunity.status ?? 'N/A'))}</TableCell>
-                        <TableCell>{`${String(opportunity.city ?? '')}${opportunity.city && opportunity.country ? ', ' : ''}${String(opportunity.country ?? 'N/A')}`}</TableCell>
+                        <TableCell className='font-medium'>
+                          {String(opportunity.title ?? 'Untitled')}
+                        </TableCell>
                         <TableCell>
-                          {opportunity.budget_min || opportunity.budget_max
-                            ? `${opportunity.budget_min ?? 0} - ${opportunity.budget_max ?? 0}`
-                            : 'N/A'}
+                          {formatEnumLabel(String(opportunity.opportunity_type ?? 'N/A'))}
+                        </TableCell>
+                        <TableCell>
+                          <OpportunityStatusBadge status={asString(opportunity.status)} />
+                        </TableCell>
+                        <TableCell>
+                          {String(opportunity.hiring_company_name ?? 'Independent')}
+                        </TableCell>
+                        <TableCell>
+                          {String(
+                            opportunity.company_name ??
+                              opportunity.hiring_company_name ??
+                              'N/A'
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {String(
+                            opportunity.company_website ??
+                              opportunity.hiring_company_website ??
+                              'N/A'
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {`${String(opportunity.city ?? '')}${
+                            opportunity.city && opportunity.country ? ', ' : ''
+                          }${String(opportunity.country ?? 'N/A')}`}
+                        </TableCell>
+                        <TableCell>
+                          {formatBudgetRange(
+                            opportunity.budget_min,
+                            opportunity.budget_max
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {String(opportunity.budget_currency ?? 'RWF')}
                         </TableCell>
                         <TableCell>{formatDate(opportunity.created_at)}</TableCell>
                         <TableCell>
                           <DropdownMenu modal={false}>
                             <DropdownMenuTrigger asChild>
-                              <Button variant='ghost' className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'>
+                              <Button
+                                variant='ghost'
+                                className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'
+                              >
                                 <DotsHorizontalIcon className='h-4 w-4' />
                                 <span className='sr-only'>Open menu</span>
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align='end' className='w-44'>
-                              <DropdownMenuItem onClick={() => toast.info('Opportunity edit endpoint is not available in provided APIs yet.')}>
+                            <DropdownMenuContent align='end' className='w-52'>
+                              <DropdownMenuItem onClick={() => openView(opportunity)}>
+                                View
+                                <DropdownMenuShortcut>
+                                  <Eye size={16} />
+                                </DropdownMenuShortcut>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => openEdit(opportunity)}>
                                 Edit
-                                <DropdownMenuShortcut><PenBoxIcon size={16} /></DropdownMenuShortcut>
+                                <DropdownMenuShortcut>
+                                  <PenBoxIcon size={16} />
+                                </DropdownMenuShortcut>
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem className='text-red-500!' onClick={() => openDelete(opportunity)}>
-                                Hard Delete
-                                <DropdownMenuShortcut><Trash2 size={16} /></DropdownMenuShortcut>
+                              <DropdownMenuItem
+                                className='text-emerald-600 focus:text-emerald-700'
+                                disabled={publishMutation.isPending}
+                                onClick={() => publishMutation.mutate(opportunity.id)}
+                              >
+                                Publish
+                                <DropdownMenuShortcut>
+                                  <CheckCircle2 size={16} />
+                                </DropdownMenuShortcut>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className='text-amber-600 focus:text-amber-700'
+                                disabled={closeMutation.isPending}
+                                onClick={() => closeMutation.mutate(opportunity.id)}
+                              >
+                                Close
+                                <DropdownMenuShortcut>
+                                  <XCircle size={16} />
+                                </DropdownMenuShortcut>
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className='text-red-600 focus:text-red-700'
+                                onClick={() => openDelete(opportunity)}
+                              >
+                                Remove (Soft Delete)
+                                <DropdownMenuShortcut>
+                                  <Trash2 size={16} />
+                                </DropdownMenuShortcut>
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -477,32 +890,54 @@ export function JobsMarketplacePage() {
             <div className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
               <div className='flex flex-col gap-1 text-sm text-muted-foreground'>
                 <p>
-                  Page {opportunitiesQuery.data?.page ?? (filters.page ?? 1)} of {opportunitiesQuery.data?.totalPages ?? 1}
+                  Page {opportunitiesQuery.data?.page ?? (filters.page ?? 1)} of{' '}
+                  {opportunitiesQuery.data?.totalPages ?? 1}
                 </p>
                 <p>
-                  Showing {opportunities.length} of {opportunitiesQuery.data?.total ?? opportunities.length} items
+                  Showing {opportunities.length} of{' '}
+                  {opportunitiesQuery.data?.total ?? opportunities.length} items
                 </p>
               </div>
+
               <div className='flex flex-wrap items-center gap-2'>
                 <Label className='text-muted-foreground text-xs'>Items to show</Label>
-                <Select value={String(filters.limit ?? 20)} onValueChange={(value) => updateFilter('limit', Number(value))}>
-                  <SelectTrigger className='w-[96px]'><SelectValue /></SelectTrigger>
+                <Select
+                  value={String(filters.limit ?? 20)}
+                  onValueChange={(value) =>
+                    updateFilter('limit', Number(value))
+                  }
+                >
+                  <SelectTrigger className='w-[96px]'>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {[10, 20, 30, 50].map((size) => (
-                      <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+                      <SelectItem key={size} value={String(size)}>
+                        {size}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+
                 <Button
                   variant='outline'
-                  disabled={!opportunitiesQuery.data?.hasPrevPage || opportunitiesQuery.isFetching}
-                  onClick={() => updateFilter('page', Math.max((filters.page ?? 1) - 1, 1))}
+                  disabled={
+                    !opportunitiesQuery.data?.hasPrevPage ||
+                    opportunitiesQuery.isFetching
+                  }
+                  onClick={() =>
+                    updateFilter('page', Math.max((filters.page ?? 1) - 1, 1))
+                  }
                 >
                   Previous
                 </Button>
+
                 <Button
                   variant='outline'
-                  disabled={!opportunitiesQuery.data?.hasNextPage || opportunitiesQuery.isFetching}
+                  disabled={
+                    !opportunitiesQuery.data?.hasNextPage ||
+                    opportunitiesQuery.isFetching
+                  }
                   onClick={() => updateFilter('page', (filters.page ?? 1) + 1)}
                 >
                   Next
@@ -515,20 +950,183 @@ export function JobsMarketplacePage() {
         <ConfirmDialog
           open={openDeleteDialog}
           onOpenChange={setOpenDeleteDialog}
-          title='Hard delete opportunity'
+          title='Remove opportunity'
           desc={
             <div>
-              This action permanently deletes <span className='font-semibold'>{String(selectedOpportunity?.title ?? 'this opportunity')}</span>.
+              This action removes{' '}
+              <span className='font-semibold'>
+                {String(selectedOpportunity?.title ?? 'this opportunity')}
+              </span>{' '}
+              using a soft delete.
             </div>
           }
-          confirmText='Delete'
+          confirmText='Remove'
           destructive
-          isLoading={hardDeleteMutation.isPending}
+          isLoading={softDeleteMutation.isPending}
           handleConfirm={() => {
             if (!selectedOpportunity?.id) return
-            hardDeleteMutation.mutate(selectedOpportunity.id)
+            softDeleteMutation.mutate({ id: selectedOpportunity.id })
           }}
         />
+
+        <Dialog open={viewOpen} onOpenChange={setViewOpen}>
+          <DialogContent className='sm:max-w-[760px]'>
+            <DialogHeader>
+              <DialogTitle className='flex items-center gap-2'>
+                <Eye className='h-5 w-5 text-primary' />
+                Opportunity Details
+              </DialogTitle>
+              <DialogDescription>
+                Full details for the selected opportunity.
+              </DialogDescription>
+            </DialogHeader>
+
+            {viewOpportunityQuery.isLoading ? (
+              <p className='text-sm text-muted-foreground'>
+                Loading opportunity details...
+              </p>
+            ) : !viewOpportunity ? (
+              <p className='text-sm text-muted-foreground'>
+                Could not load opportunity details.
+              </p>
+            ) : (
+              <ScrollArea className='max-h-[70vh] pr-3'>
+                <div className='space-y-3'>
+                  <div className='rounded-lg border bg-muted/20 p-3'>
+                    <p className='text-xs text-muted-foreground'>Title</p>
+                    <p className='font-semibold'>{asString(viewOpportunity.title, 'N/A')}</p>
+                    <div className='mt-2 flex flex-wrap gap-2'>
+                      <OpportunityStatusBadge status={asString(viewOpportunity.status)} />
+                      <Badge variant='outline'>
+                        {formatEnumLabel(asString(viewOpportunity.opportunity_type, 'N/A'))}
+                      </Badge>
+                      <Badge variant='outline'>
+                        {formatEnumLabel(asString(viewOpportunity.work_location, 'N/A'))}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <div className='grid gap-3 md:grid-cols-2'>
+                    <div className='rounded-lg border bg-muted/20 p-3'>
+                      <p className='text-xs text-muted-foreground'>Company Name</p>
+                      <p className='font-medium'>
+                        {asString(
+                          viewOpportunity.company_name ||
+                            viewOpportunity.hiring_company_name,
+                          'N/A'
+                        )}
+                      </p>
+                    </div>
+                    <div className='rounded-lg border bg-muted/20 p-3'>
+                      <p className='text-xs text-muted-foreground'>Company Website</p>
+                      <p className='font-medium'>
+                        {asString(
+                          viewOpportunity.company_website ||
+                            viewOpportunity.hiring_company_website,
+                          'N/A'
+                        )}
+                      </p>
+                    </div>
+                    <div className='rounded-lg border bg-muted/20 p-3'>
+                      <p className='text-xs text-muted-foreground'>Location</p>
+                      <p className='font-medium'>
+                        {`${asString(viewOpportunity.city)}${
+                          viewOpportunity.city && viewOpportunity.country
+                            ? ', '
+                            : ''
+                        }${asString(viewOpportunity.country, 'N/A')}`}
+                      </p>
+                    </div>
+                    <div className='rounded-lg border bg-muted/20 p-3'>
+                      <p className='text-xs text-muted-foreground'>Budget</p>
+                      <p className='font-medium'>
+                        {formatBudgetRange(
+                          viewOpportunity.budget_min,
+                          viewOpportunity.budget_max
+                        )}{' '}
+                        {asString(viewOpportunity.budget_currency, '')}
+                      </p>
+                    </div>
+                    <div className='rounded-lg border bg-muted/20 p-3'>
+                      <p className='text-xs text-muted-foreground'>Created</p>
+                      <p className='font-medium'>{formatDate(viewOpportunity.created_at)}</p>
+                    </div>
+                    <div className='rounded-lg border bg-muted/20 p-3'>
+                      <p className='text-xs text-muted-foreground'>Deadline</p>
+                      <p className='font-medium'>
+                        {formatDate(
+                          viewOpportunity.application_deadline ||
+                            viewOpportunity.deadline
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className='rounded-lg border bg-muted/20 p-3'>
+                    <p className='text-xs text-muted-foreground'>Description</p>
+                    <SafeHtmlPreview
+                      html={asString(
+                        viewOpportunity.job_description || viewOpportunity.description,
+                        ''
+                      )}
+                    />
+                  </div>
+
+                  <div className='rounded-lg border bg-muted/20 p-3'>
+                    <p className='text-xs text-muted-foreground'>Responsibilities</p>
+                    <SafeHtmlPreview html={asString(viewOpportunity.responsibilities, '')} />
+                  </div>
+
+                  <div className='rounded-lg border bg-muted/20 p-3'>
+                    <p className='text-xs text-muted-foreground'>Qualifications</p>
+                    <SafeHtmlPreview html={asString(viewOpportunity.qualifications, '')} />
+                  </div>
+                </div>
+              </ScrollArea>
+            )}
+
+            <DialogFooter>
+              <Button variant='outline' onClick={() => setViewOpen(false)}>
+                Close
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog
+          open={editOpen}
+          onOpenChange={(open) => {
+            setEditOpen(open)
+            if (!open) setSelectedOpportunity(null)
+          }}
+        >
+          <DialogContent className='sm:max-w-[860px] max-h-[90vh] overflow-y-auto p-0'>
+            {editOpportunityQuery.isLoading ? (
+              <div className='flex items-center justify-center p-12'>
+                <p className='text-sm text-muted-foreground'>Loading opportunity data...</p>
+              </div>
+            ) : (
+              <OpportunityWizard
+                mode='edit'
+                initialData={editOpportunityQuery.data?.data ?? selectedOpportunity ?? undefined}
+                onSuccess={() => setEditOpen(false)}
+                onCancel={() => setEditOpen(false)}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+          <DialogContent className='sm:max-w-[860px] max-h-[90vh] overflow-y-auto p-0'>
+            <OpportunityWizard
+              mode='create'
+              onSuccess={() => {
+                setCreateOpen(false)
+                queryClient.invalidateQueries({ queryKey: ['opportunities'] })
+              }}
+              onCancel={() => setCreateOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
       </Main>
     </>
   )
