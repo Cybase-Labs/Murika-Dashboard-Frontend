@@ -265,19 +265,19 @@ export function EditResourcePage() {
                         const updatedFiles = currentFiles.map(existingFile => {
                             if (existingFile.id === rawFile.id) {
                                 return {
-                                    id: uploadedFile.id, 
+                                    id: uploadedFile.id,
                                     originalName: uploadedFile.originalName,
                                     fileName: uploadedFile.filename,
                                     fileSize: uploadedFile.fileSize,
                                     mimeType: uploadedFile.mimeType,
                                     url: `${filesBaseURL}/v1/files/stream/id/${uploadedFile.id}`,
-                                    file: rawFile.file ,
+                                    file: rawFile.file,
                                 };
                             }
                             return existingFile;
                         });
                         form.setValue('attachedFiles', updatedFiles, { shouldValidate: true });
-                        
+
                         onSuccess(rawFile);
                     } catch (error) {
                         onError(
@@ -496,10 +496,10 @@ export function EditResourcePage() {
                                                         </FileUploadDropzone>
                                                         <FileUploadList>
                                                             {field.value?.map((file, index) => (
-                                                                <FileUploadItem key={index} value={file} className="flex-col">
-                                                                    <div className="flex items-center gap-2">
+                                                                <FileUploadItem key={index} value={file}>
+                                                                    <div className="w-full flex items-center justify-between gap-2">
                                                                         <FileUploadItemPreview />
-                                                                        <FileUploadItemMetadata />
+                                                                        <FileUploadItemMetadata className='min-w-8/12 max-w-8/12' />
                                                                         <FileUploadItemDelete asChild>
                                                                             <Button variant="ghost" size="icon" className="size-7">
                                                                                 <X />
@@ -555,10 +555,10 @@ export function EditResourcePage() {
                                                 </FileUploadDropzone>
                                                 <FileUploadList>
                                                     {field.value?.map((file, index) => (
-                                                        <FileUploadItem key={index} value={file} className="flex-col">
-                                                            <div className="flex w-full items-center gap-2">
+                                                        <FileUploadItem key={index} value={file}>
+                                                            <div className="w-full flex items-center justify-between gap-2">
                                                                 <FileUploadItemPreview />
-                                                                <FileUploadItemMetadata />
+                                                                <FileUploadItemMetadata className='min-w-8/12 max-w-8/12' />
                                                                 <FileUploadItemDelete asChild>
                                                                     <Button variant="ghost" size="icon" className="size-7">
                                                                         <X />
@@ -586,7 +586,7 @@ export function EditResourcePage() {
                                                 <RichTextEditor
                                                     value={field.value}
                                                     onEditorChange={(content) => field.onChange(content)}
-                                                    initialValue='<p>Type...</p>'
+                                                    initialValue={undefined}
                                                 />
                                             </div>
                                         </FormControl>
