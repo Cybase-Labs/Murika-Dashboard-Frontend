@@ -17,7 +17,23 @@ export function handleServerError(error: unknown) {
   }
 
   if (error instanceof AxiosError) {
-    errMsg = error.response?.data.title
+    const data = error.response?.data as
+      | { message?: string | string[]; title?: string; error?: string; detail?: string }
+      | undefined
+
+    if (Array.isArray(data?.message)) {
+      errMsg = data.message.filter(Boolean).join(', ')
+    } else if (typeof data?.message === 'string' && data.message.trim()) {
+      errMsg = data.message
+    } else if (typeof data?.title === 'string' && data.title.trim()) {
+      errMsg = data.title
+    } else if (typeof data?.detail === 'string' && data.detail.trim()) {
+      errMsg = data.detail
+    } else if (typeof data?.error === 'string' && data.error.trim()) {
+      errMsg = data.error
+    } else if (typeof error.message === 'string' && error.message.trim()) {
+      errMsg = error.message
+    }
   }
 
   toast.error(errMsg)
