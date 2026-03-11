@@ -58,16 +58,16 @@ export const sidebarData: SidebarData = {
           url: '/moderation',
         },
         {
-          title: 'Manage Conntent',
+          title: 'Content Management',
           icon: FilesIcon,
           items: [
             {
-              title: 'Featured',
+              title: 'Featured Content',
               url: '/content/featured',
               icon: StarIcon,
             },
             {
-              title: 'Resources',
+              title: 'Knowledge Hub',
               url: '/content/resources',
               icon: NewspaperIcon,
             },
@@ -111,7 +111,7 @@ export const sidebarData: SidebarData = {
               title: 'Ticket Settings',
               url: '/events/ticket-settings',
               icon: TicketCheckIcon,
-            },
+            }
           ]
         },
         {
