@@ -175,11 +175,10 @@ export function Dashboard() {
                     onClick={() => toast.info(`Drill-down: ${metric.title}. Connect route/filter here.`)}
                   >
                     <CardContent className='relative flex items-start justify-between gap-3 pt-5'>
-                      <div className='absolute top-0 left-0 h-1 w-full' style={{ backgroundColor: metric.accent }} />
                       <div>
                         <p className='text-muted-foreground text-xs'>{metric.title}</p>
                         <p className='mt-2 text-2xl font-semibold tracking-tight'>{metric.value}</p>
-                        <p className='mt-1 text-xs' style={{ color: isUp ? PALETTE[3] : PALETTE[0] }}>
+                        <p className='mt-1 text-xs' style={{ color: isUp ? 'var(--foreground)' : PALETTE[0] }}>
                           {isUp ? '↑' : '↓'} {metric.delta} vs previous period
                         </p>
                       </div>
@@ -214,7 +213,7 @@ export function Dashboard() {
                 </CardContent>
               </Card>
 
-              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
+              {/* <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
                 <CardHeader className='border-b bg-background/60'>
                   <CardTitle>Jobs & Applications Overview</CardTitle>
                   <CardDescription>Marketplace health with jobs bars and applications trend.</CardDescription>
@@ -234,7 +233,7 @@ export function Dashboard() {
                     </ComposedChart>
                   </ResponsiveContainer>
                 </CardContent>
-              </Card>
+              </Card> */}
             </div>
 
             <div className='grid gap-4 xl:grid-cols-2'>
