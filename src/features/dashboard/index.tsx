@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import {
-  Bar,
-  ComposedChart,
+  // Bar,
+  // ComposedChart,
   Legend,
   Line,
   LineChart,
@@ -76,15 +76,15 @@ const accountCreationData = [
   { period: 'Sun', creatives: 38, hubs: 5, supporters: 18, clients: 8 },
 ]
 
-const jobsApplicationsData = [
-  { period: 'Mon', totalJobs: 42, pendingJobs: 8, approvedJobs: 34, applications: 190 },
-  { period: 'Tue', totalJobs: 51, pendingJobs: 10, approvedJobs: 41, applications: 236 },
-  { period: 'Wed', totalJobs: 47, pendingJobs: 9, approvedJobs: 38, applications: 220 },
-  { period: 'Thu', totalJobs: 55, pendingJobs: 12, approvedJobs: 43, applications: 278 },
-  { period: 'Fri', totalJobs: 63, pendingJobs: 14, approvedJobs: 49, applications: 321 },
-  { period: 'Sat', totalJobs: 36, pendingJobs: 7, approvedJobs: 29, applications: 162 },
-  { period: 'Sun', totalJobs: 30, pendingJobs: 6, approvedJobs: 24, applications: 140 },
-]
+// const jobsApplicationsData = [
+//   { period: 'Mon', totalJobs: 42, pendingJobs: 8, approvedJobs: 34, applications: 190 },
+//   { period: 'Tue', totalJobs: 51, pendingJobs: 10, approvedJobs: 41, applications: 236 },
+//   { period: 'Wed', totalJobs: 47, pendingJobs: 9, approvedJobs: 38, applications: 220 },
+//   { period: 'Thu', totalJobs: 55, pendingJobs: 12, approvedJobs: 43, applications: 278 },
+//   { period: 'Fri', totalJobs: 63, pendingJobs: 14, approvedJobs: 49, applications: 321 },
+//   { period: 'Sat', totalJobs: 36, pendingJobs: 7, approvedJobs: 29, applications: 162 },
+//   { period: 'Sun', totalJobs: 30, pendingJobs: 6, approvedJobs: 24, applications: 140 },
+// ]
 
 const actionCenterItems = [
   { title: 'Verifications Pending', count: 27, priority: 'High' },
