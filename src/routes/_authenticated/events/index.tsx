@@ -1,6 +1,6 @@
-import { ComingSoon } from '@/components/coming-soon'
+import { EventsManagementPage } from '@/features/events'
 import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authenticated/events/')({
-  component: ComingSoon,
+  component: EventsManagementPage,
 })
