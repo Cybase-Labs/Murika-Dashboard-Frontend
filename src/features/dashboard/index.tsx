@@ -49,7 +49,6 @@ import {
   CheckCheck,
   ChevronRight,
   Clock3,
-  Eye,
   FileText,
   Flag,
   ShieldAlert,
