@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
-import { getRouteApi } from '@tanstack/react-router'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, getRouteApi } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 import {
-  // Bar,
-  // ComposedChart,
-  Legend,
+  Bar,
+  ComposedChart,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -12,6 +12,18 @@ import {
   YAxis,
 } from 'recharts'
 import { toast } from 'sonner'
+import { getPaginatedOpportunities } from '@/api/opportunities'
+import { getPaginatedProfiles } from '@/api/portfolio'
+import { getAccountCreationOverview, getDashboardStats, getJobsApplicationsOverview } from '@/api/stats'
+import type { OpportunityDTO } from '@/api/types/opportunities'
+import type { ProfileDTO } from '@/api/types/portfolio'
+import type {
+  AccountCreationOverviewPointDTO,
+  DashboardStatsDTO,
+  JobsApplicationsOverviewPointDTO,
+  StatsGrouping,
+  StatsTimeRange,
+} from '@/api/types/stats'
 import { DatePicker } from '@/components/date-picker'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -22,7 +34,6 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   BookOpen,
@@ -30,7 +41,6 @@ import {
   CheckCheck,
   Clock3,
   FileText,
-  Flag,
   ShieldCheck,
   UserPlus2,
   Users,
@@ -42,71 +52,179 @@ type Trend = 'up' | 'down'
 
 type MetricCard = {
   title: string
-  value: string
-  delta: string
+  value: number | string
+  delta?: string
   trend: Trend
   accent: string
   icon: React.ElementType
 }
 
 const PALETTE = ['#f71849', '#f98d21', '#fed41e', '#aee50b', '#9867f6', '#582898'] as const
+type JobsOverviewKey = 'total_jobs' | 'approved_jobs' | 'pending_jobs' | 'applications'
+type AccountOverviewKey = 'creatives' | 'hubs' | 'supporters' | 'clients'
 
-const metrics: MetricCard[] = [
-  { title: 'New Signups - Creatives', value: '1,208', delta: '+12.4%', trend: 'up', accent: PALETTE[0], icon: UserPlus2 },
-  { title: 'New Signups - Supporters', value: '674', delta: '+6.1%', trend: 'up', accent: PALETTE[1], icon: UserPlus2 },
-  { title: 'New Signups - Clients', value: '224', delta: '+4.0%', trend: 'up', accent: PALETTE[2], icon: UserPlus2 },
-  { title: 'New Signups - Hubs', value: '96', delta: '+3.8%', trend: 'up', accent: PALETTE[3], icon: UserPlus2 },
-  { title: 'Active Users', value: '8,391', delta: '+8.2%', trend: 'up', accent: PALETTE[4], icon: Users },
-  { title: 'Profiles Completed - Creatives', value: '4,532', delta: '+5.3%', trend: 'up', accent: PALETTE[5], icon: CheckCheck },
-  { title: 'New Jobs Posted', value: '318', delta: '+11.9%', trend: 'up', accent: PALETTE[0], icon: BriefcaseBusiness },
-  { title: 'Applications Submitted', value: '1,924', delta: '+14.7%', trend: 'up', accent: PALETTE[1], icon: FileText },
-  { title: 'Content Activity (Portfolio + Knowledge Hub)', value: '1,382', delta: '+8.1%', trend: 'up', accent: PALETTE[2], icon: BookOpen },
-  { title: 'Verified Accounts - Creatives', value: '752', delta: '+16.5%', trend: 'up', accent: PALETTE[3], icon: ShieldCheck },
-  { title: 'Jobs Pending Approval', value: '39', delta: '-6.4%', trend: 'down', accent: PALETTE[4], icon: Clock3 },
-  { title: 'Trust: Reports Opened + % Resolved', value: '42 / 71%', delta: '+2.0%', trend: 'up', accent: PALETTE[5], icon: Flag },
-]
+type RecentAccountRow = {
+  name: string
+  email: string
+  role: string
+  userType: string
+  createdAt: string
+  status: string
+  profileImage?: string
+}
 
-const accountCreationData = [
-  { period: 'Mon', creatives: 40, hubs: 8, supporters: 26, clients: 12 },
-  { period: 'Tue', creatives: 52, hubs: 7, supporters: 22, clients: 15 },
-  { period: 'Wed', creatives: 48, hubs: 11, supporters: 28, clients: 13 },
-  { period: 'Thu', creatives: 60, hubs: 9, supporters: 31, clients: 16 },
-  { period: 'Fri', creatives: 57, hubs: 10, supporters: 35, clients: 19 },
-  { period: 'Sat', creatives: 44, hubs: 6, supporters: 20, clients: 9 },
-  { period: 'Sun', creatives: 38, hubs: 5, supporters: 18, clients: 8 },
-]
+type RecentOpportunityRow = {
+  title: string
+  company: string
+  budget: string
+  status: string
+  postedAt: string
+}
 
-// const jobsApplicationsData = [
-//   { period: 'Mon', totalJobs: 42, pendingJobs: 8, approvedJobs: 34, applications: 190 },
-//   { period: 'Tue', totalJobs: 51, pendingJobs: 10, approvedJobs: 41, applications: 236 },
-//   { period: 'Wed', totalJobs: 47, pendingJobs: 9, approvedJobs: 38, applications: 220 },
-//   { period: 'Thu', totalJobs: 55, pendingJobs: 12, approvedJobs: 43, applications: 278 },
-//   { period: 'Fri', totalJobs: 63, pendingJobs: 14, approvedJobs: 49, applications: 321 },
-//   { period: 'Sat', totalJobs: 36, pendingJobs: 7, approvedJobs: 29, applications: 162 },
-//   { period: 'Sun', totalJobs: 30, pendingJobs: 6, approvedJobs: 24, applications: 140 },
-// ]
+const formatMetricValue = (value: number | string) =>
+  typeof value === 'number' ? new Intl.NumberFormat().format(value) : value
 
-const actionCenterItems = [
-  { title: 'Verifications Pending', count: 27, priority: 'High' },
-  { title: 'Jobs Pending Approval', count: 39, priority: 'High' },
-  { title: 'Events Pending Approval', count: 14, priority: 'Medium' },
-  { title: 'Reports Pending Review', count: 9, priority: 'High' },
-  { title: 'Flagged Accounts', count: 5, priority: 'Critical' },
-]
+const formatShortDate = (isoDate?: string) => {
+  if (!isoDate) return 'N/A'
+  const date = new Date(isoDate)
+  if (Number.isNaN(date.getTime())) return 'N/A'
+  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(date)
+}
 
-const recentAccounts = [
-  { name: 'Alice Mukamana', email: 'alice@example.com', role: 'Creative', createdAt: '10:45 AM', status: 'Pending verification' },
-  { name: 'BK Events Hub', email: 'hello@bkevents.rw', role: 'Hub', createdAt: '10:12 AM', status: 'Active' },
-  { name: 'Jean Uwase', email: 'jean.uwase@gmail.com', role: 'Client', createdAt: '9:53 AM', status: 'Active' },
-  { name: 'Niyo Studio', email: 'support@niyostudio.rw', role: 'Supporter', createdAt: '9:10 AM', status: 'Pending review' },
-]
+const formatEnumLabel = (value?: string) => {
+  if (!value) return 'Unknown'
+  return value.toLowerCase().split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
+}
 
-const recentJobs = [
-  { title: 'Senior React Engineer', company: 'Murika Labs', budget: 'RWF 1.2M - 1.6M', status: 'Pending Approval', postedAt: '10:32 AM' },
-  { title: 'Live Event Videographer', company: 'Kigali Events Co.', budget: 'RWF 450K - 650K', status: 'Approved', postedAt: '9:47 AM' },
-  { title: 'Brand Photographer', company: 'Nile Agency', budget: 'RWF 300K - 500K', status: 'Approved', postedAt: '8:19 AM' },
-  { title: 'Creative Copywriter', company: 'Spark Media', budget: 'RWF 550K - 900K', status: 'Pending Approval', postedAt: 'Yesterday' },
-]
+const getBudgetRangeLabel = (opportunity: OpportunityDTO) => {
+  const budgetMin = Number(opportunity.budget_min)
+  const budgetMax = Number(opportunity.budget_max)
+  const hasMin = Number.isFinite(budgetMin)
+  const hasMax = Number.isFinite(budgetMax)
+
+  if (!hasMin && !hasMax) return 'Budget not set'
+
+  const currency = opportunity.budget_currency || 'RWF'
+  const formatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 })
+  if (hasMin && hasMax) return `${currency} ${formatter.format(budgetMin)} - ${formatter.format(budgetMax)}`
+  if (hasMin) return `${currency} ${formatter.format(budgetMin)}+`
+  return `${currency} ${formatter.format(budgetMax)}`
+}
+
+const getProfileImageUrl = (profile: ProfileDTO & { profile_image_url?: string | null; profile_image_file_id?: string | null }) => {
+  if (profile.profile_image_url) return profile.profile_image_url
+  if (!profile.profile_image_file_id) return undefined
+  return `https://api.develop.murika.rw/api/v1/files/stream/id/${profile.profile_image_file_id}`
+}
+
+const toDateOnly = (date: Date) => date.toISOString().slice(0, 10)
+
+const getDateRangePayload = (period: string, customStartDate?: Date, customEndDate?: Date) => {
+  const now = new Date()
+  const end = toDateOnly(now)
+
+  if (period === 'today') {
+    return { time_range: 'TODAY' as StatsTimeRange, start_date: end, end_date: end }
+  }
+
+  if (period === '7d') {
+    const startDate = new Date(now)
+    startDate.setDate(startDate.getDate() - 6)
+    return { time_range: 'LAST_7_DAYS' as StatsTimeRange, start_date: toDateOnly(startDate), end_date: end }
+  }
+
+  if (period === '30d') {
+    const startDate = new Date(now)
+    startDate.setDate(startDate.getDate() - 29)
+    return { time_range: 'LAST_30_DAYS' as StatsTimeRange, start_date: toDateOnly(startDate), end_date: end }
+  }
+
+  if (period === 'custom' && customStartDate && customEndDate) {
+    const start = customStartDate <= customEndDate ? customStartDate : customEndDate
+    const endDate = customStartDate <= customEndDate ? customEndDate : customStartDate
+    return { time_range: 'CUSTOM' as StatsTimeRange, start_date: toDateOnly(start), end_date: toDateOnly(endDate) }
+  }
+
+  return {}
+}
+
+const getOverviewRangePayload = (period: string, customStartDate?: Date, customEndDate?: Date) => {
+  const base = getDateRangePayload(period, customStartDate, customEndDate)
+
+  if (period === 'all') {
+    const end = toDateOnly(new Date())
+    return { time_range: 'CUSTOM' as StatsTimeRange, start_date: '1970-01-01', end_date: end }
+  }
+
+  return base
+}
+
+const getGroupingForRange = (period: string, customStartDate?: Date, customEndDate?: Date): StatsGrouping => {
+  if (period === 'all') return 'MONTHLY'
+  if (period !== 'custom' || !customStartDate || !customEndDate) return 'DAILY'
+
+  const diffInMs = Math.abs(customEndDate.getTime() - customStartDate.getTime())
+  const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24)) + 1
+
+  if (diffInDays > 120) return 'MONTHLY'
+  if (diffInDays > 45) return 'WEEKLY'
+  return 'DAILY'
+}
+
+const buildMetrics = (stats?: DashboardStatsDTO): MetricCard[] => {
+  if (!stats) {
+    return [
+      { title: 'New Signups - Creatives', value: 0, trend: 'up', accent: PALETTE[0], icon: UserPlus2 },
+      { title: 'New Signups - Supporters', value: 0, trend: 'up', accent: PALETTE[1], icon: UserPlus2 },
+      { title: 'New Signups - Clients', value: 0, trend: 'up', accent: PALETTE[2], icon: UserPlus2 },
+      { title: 'New Signups - Hubs', value: 0, trend: 'up', accent: PALETTE[3], icon: UserPlus2 },
+      { title: 'Active Users', value: 0, trend: 'up', accent: PALETTE[4], icon: Users },
+      { title: 'Profiles Completed - Creatives', value: 0, trend: 'up', accent: PALETTE[5], icon: CheckCheck },
+      { title: 'New Jobs Posted', value: 0, trend: 'up', accent: PALETTE[0], icon: BriefcaseBusiness },
+      { title: 'Applications Submitted', value: 0, trend: 'up', accent: PALETTE[1], icon: FileText },
+      { title: 'New Portfolio Items', value: 0, trend: 'up', accent: PALETTE[2], icon: BookOpen },
+      { title: 'Knowledge Hub Content', value: 0, trend: 'up', accent: PALETTE[3], icon: BookOpen },
+      { title: 'Verified Accounts - Creatives', value: 0, trend: 'up', accent: PALETTE[4], icon: ShieldCheck },
+      { title: 'Jobs Pending Approval', value: 0, trend: 'down', accent: PALETTE[5], icon: Clock3 },
+    ]
+  }
+
+  return [
+    { title: 'New Signups - Creatives', value: stats.user_growth.new_creatives, trend: 'up', accent: PALETTE[0], icon: UserPlus2 },
+    {
+      title: 'New Signups - Supporters',
+      value: stats.user_growth.new_supporters + stats.user_growth.new_supporter_companies,
+      trend: 'up',
+      accent: PALETTE[1],
+      icon: UserPlus2,
+    },
+    { title: 'New Signups - Clients', value: stats.user_growth.new_clients, trend: 'up', accent: PALETTE[2], icon: UserPlus2 },
+    { title: 'New Signups - Hubs', value: stats.user_growth.new_hubs, trend: 'up', accent: PALETTE[3], icon: UserPlus2 },
+    { title: 'Active Users', value: stats.user_growth.active_users, trend: 'up', accent: PALETTE[4], icon: Users },
+    { title: 'Profiles Completed - Creatives', value: stats.content.profiles_completed, trend: 'up', accent: PALETTE[5], icon: CheckCheck },
+    { title: 'New Jobs Posted', value: stats.marketplace_activity.new_jobs_posted, trend: 'up', accent: PALETTE[0], icon: BriefcaseBusiness },
+    { title: 'Applications Submitted', value: stats.marketplace_activity.applications_submitted, trend: 'up', accent: PALETTE[1], icon: FileText },
+    { title: 'New Portfolio Items', value: stats.content.new_portfolio_items, trend: 'up', accent: PALETTE[2], icon: BookOpen },
+    { title: 'Knowledge Hub Content', value: stats.content.knowledge_hub_content, trend: 'up', accent: PALETTE[3], icon: BookOpen },
+    { title: 'Verified Accounts - Creatives', value: stats.user_growth.verified_creatives, trend: 'up', accent: PALETTE[4], icon: ShieldCheck },
+    {
+      title: 'Jobs Pending Approval',
+      value: stats.marketplace_activity.jobs_pending_approval,
+      trend: stats.marketplace_activity.jobs_pending_approval > 0 ? 'down' : 'up',
+      accent: PALETTE[5],
+      icon: Clock3,
+    },
+  ]
+}
+
+// Strips leading data points where ALL tracked series are zero,
+// so the chart doesn't render a vast empty region before real data begins.
+const trimLeadingZeros = <T, K extends keyof T>(data: T[], keys: readonly K[]): T[] => {
+  const firstNonZeroIndex = data.findIndex((point) =>
+    keys.some((key) => Number(point[key] ?? 0) > 0)
+  )
+  return firstNonZeroIndex === -1 ? [] : data.slice(firstNonZeroIndex)
+}
 
 const activityFeed = [
   { type: 'Admin action', message: 'Moderator approved verification request for Alice Mukamana', time: '2 min ago' },
@@ -117,18 +235,146 @@ const activityFeed = [
 
 export function Dashboard() {
   const search: Record<string, unknown> = route.useSearch()
+  const selectedPeriod = typeof search.period === 'string' ? search.period : 'all'
   const [customStartDate, setCustomStartDate] = useState<Date | undefined>()
   const [customEndDate, setCustomEndDate] = useState<Date | undefined>()
 
+  const rangeParams = useMemo(
+    () => getDateRangePayload(selectedPeriod, customStartDate, customEndDate),
+    [selectedPeriod, customStartDate, customEndDate]
+  )
+  const overviewRangeParams = useMemo(
+    () => getOverviewRangePayload(selectedPeriod, customStartDate, customEndDate),
+    [selectedPeriod, customStartDate, customEndDate]
+  )
+  const grouping = useMemo(
+    () => getGroupingForRange(selectedPeriod, customStartDate, customEndDate),
+    [selectedPeriod, customStartDate, customEndDate]
+  )
+  const isCustomRangeValid = selectedPeriod !== 'custom' || (!!customStartDate && !!customEndDate)
+
   const topNav = useMemo(
     () => [
-      { title: 'Today', href: '/?period=today', isActive: search.period === 'today' || !search.period, disabled: false },
-      { title: '7 days', href: '/?period=7d', isActive: search.period === '7d', disabled: false },
-      { title: '30 days', href: '/?period=30d', isActive: search.period === '30d', disabled: false },
-      { title: 'Custom', href: '/?period=custom', isActive: search.period === 'custom', disabled: false },
+      { title: 'All', href: '/?period=all', isActive: selectedPeriod === 'all' || !selectedPeriod, disabled: false },
+      { title: 'Today', href: '/?period=today', isActive: selectedPeriod === 'today', disabled: false },
+      { title: '7 days', href: '/?period=7d', isActive: selectedPeriod === '7d', disabled: false },
+      { title: '30 days', href: '/?period=30d', isActive: selectedPeriod === '30d', disabled: false },
+      { title: 'Custom', href: '/?period=custom', isActive: selectedPeriod === 'custom', disabled: false },
     ],
-    [search.period]
+    [selectedPeriod]
   )
+
+  const dashboardStatsQuery = useQuery({
+    queryKey: ['dashboard', 'stats', rangeParams.time_range, rangeParams.start_date, rangeParams.end_date],
+    queryFn: () => getDashboardStats(rangeParams),
+    enabled: isCustomRangeValid,
+  })
+
+  const accountCreationQuery = useQuery({
+    queryKey: [
+      'dashboard',
+      'account-creation-overview',
+      grouping,
+      overviewRangeParams.time_range,
+      overviewRangeParams.start_date,
+      overviewRangeParams.end_date,
+    ],
+    queryFn: () => getAccountCreationOverview({ ...overviewRangeParams, grouping }),
+    enabled: isCustomRangeValid,
+  })
+
+  const jobsApplicationsQuery = useQuery({
+    queryKey: [
+      'dashboard',
+      'jobs-applications-overview',
+      grouping,
+      overviewRangeParams.time_range,
+      overviewRangeParams.start_date,
+      overviewRangeParams.end_date,
+    ],
+    queryFn: () => getJobsApplicationsOverview({ ...overviewRangeParams, grouping }),
+    enabled: isCustomRangeValid,
+  })
+
+  const recentAccountsQuery = useQuery({
+    queryKey: ['dashboard', 'recent-accounts'],
+    queryFn: () => getPaginatedProfiles(1, 4),
+  })
+
+  const recentOpportunitiesQuery = useQuery({
+    queryKey: ['dashboard', 'recent-opportunities'],
+    queryFn: () => getPaginatedOpportunities({ page: 1, limit: 4 }),
+  })
+
+  useEffect(() => {
+    const message =
+      (dashboardStatsQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
+      (accountCreationQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
+      (jobsApplicationsQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
+      (recentAccountsQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
+      (recentOpportunitiesQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message
+
+    if (message) toast.error(message)
+  }, [
+    dashboardStatsQuery.error,
+    accountCreationQuery.error,
+    jobsApplicationsQuery.error,
+    recentAccountsQuery.error,
+    recentOpportunitiesQuery.error,
+  ])
+
+  const metrics = useMemo(() => buildMetrics(dashboardStatsQuery.data?.data), [dashboardStatsQuery.data?.data])
+  // const rangeLabel = selectedPeriod === 'all' ? 'ALL' : rangeParams.time_range
+
+  // Trim leading all-zero rows so charts don't render a vast empty region
+  // before real data begins (most visible on the "All" period which starts at 1970-01-01)
+  const accountCreationData = useMemo(
+    () => trimLeadingZeros(
+      (accountCreationQuery.data?.data ?? []) as AccountCreationOverviewPointDTO[],
+      ['creatives', 'hubs', 'supporters', 'clients'] as const
+    ),
+    [accountCreationQuery.data?.data]
+  )
+
+  const jobsApplicationsData = useMemo(
+    () => trimLeadingZeros(
+      (jobsApplicationsQuery.data?.data ?? []) as JobsApplicationsOverviewPointDTO[],
+      ['total_jobs', 'approved_jobs', 'pending_jobs', 'applications'] as const
+    ),
+    [jobsApplicationsQuery.data?.data]
+  )
+
+  const recentAccounts = useMemo<RecentAccountRow[]>(() => {
+    const rows = (recentAccountsQuery.data?.data ?? []) as Array<ProfileDTO & { profile_image_url?: string | null; profile_image_file_id?: string | null; user_type?: string }>
+    return rows
+      .slice()
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 4)
+      .map((profile) => ({
+        name: profile.official_name || profile.username || 'Unknown user',
+        email: profile.email || 'No email',
+        role: formatEnumLabel(profile.user_type),
+        userType: String(profile.user_type || ''),
+        createdAt: formatShortDate(profile.created_at),
+        status: formatEnumLabel(profile.profile_status),
+        profileImage: getProfileImageUrl(profile),
+      }))
+  }, [recentAccountsQuery.data?.data])
+
+  const recentJobs = useMemo<RecentOpportunityRow[]>(() => {
+    const rows = (recentOpportunitiesQuery.data?.data ?? []) as OpportunityDTO[]
+    return rows
+      .slice()
+      .sort((a, b) => new Date(String(b.created_at || '')).getTime() - new Date(String(a.created_at || '')).getTime())
+      .slice(0, 4)
+      .map((opportunity) => ({
+        title: opportunity.title || 'Untitled opportunity',
+        company: String(opportunity.company_name || opportunity.hiring_company_name || 'Unknown company'),
+        budget: getBudgetRangeLabel(opportunity),
+        status: String(opportunity.status || 'UNKNOWN'),
+        postedAt: formatShortDate(String(opportunity.created_at || '')),
+      }))
+  }, [recentOpportunitiesQuery.data?.data])
 
   return (
     <>
@@ -148,10 +394,13 @@ export function Dashboard() {
             <h1 className='text-2xl font-bold tracking-tight'>Operations Dashboard</h1>
             <p className='text-muted-foreground text-sm'>Friendly, action-focused overview for users, marketplace, moderation, and trust.</p>
           </div>
-          {search.period === 'custom' && (
-            <div className='flex flex-wrap gap-2'>
-              <DatePicker selected={customStartDate} onSelect={setCustomStartDate} placeholder='Start date' />
-              <DatePicker selected={customEndDate} onSelect={setCustomEndDate} placeholder='End date' />
+          {selectedPeriod === 'custom' && (
+            <div className='flex flex-col gap-2'>
+              <div className='flex flex-wrap gap-2'>
+                <DatePicker selected={customStartDate} onSelect={setCustomStartDate} placeholder='Start date' />
+                <DatePicker selected={customEndDate} onSelect={setCustomEndDate} placeholder='End date' />
+              </div>
+              {!isCustomRangeValid && <p className='text-xs text-muted-foreground'>Select start and end dates to load custom stats.</p>}
             </div>
           )}
         </div>
@@ -166,8 +415,7 @@ export function Dashboard() {
           <TabsContent value='overview' className='space-y-4'>
             <div className='grid gap-3 md:grid-cols-2 xl:grid-cols-4'>
               {metrics.map((metric) => {
-                const Icon = metric.icon
-                const isUp = metric.trend === 'up'
+                const Icon = metric.icon;
                 return (
                   <Card
                     key={metric.title}
@@ -177,10 +425,10 @@ export function Dashboard() {
                     <CardContent className='relative flex items-start justify-between gap-3 pt-5'>
                       <div>
                         <p className='text-muted-foreground text-xs'>{metric.title}</p>
-                        <p className='mt-2 text-2xl font-semibold tracking-tight'>{metric.value}</p>
-                        <p className='mt-1 text-xs' style={{ color: isUp ? 'var(--foreground)' : PALETTE[0] }}>
-                          {isUp ? '↑' : '↓'} {metric.delta} vs previous period
-                        </p>
+                        <p className='mt-2 text-2xl font-semibold tracking-tight'>{formatMetricValue(metric.value)}</p>
+                        {/* <p className='mt-1 text-xs' style={{ color: isUp ? 'var(--foreground)' : PALETTE[0] }}>
+                          {metric.delta ? `${isUp ? '↑' : '↓'} ${metric.delta} vs previous period` : `Range: ${rangeLabel}`}
+                        </p> */}
                       </div>
                       <div className='rounded-xl p-2 text-white shadow-sm transition group-hover:scale-105' style={{ backgroundColor: metric.accent }}>
                         <Icon size={16} />
@@ -191,168 +439,277 @@ export function Dashboard() {
               })}
             </div>
 
-            <div className='grid gap-4 xl:grid-cols-2'>
-              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
-                <CardHeader className='border-b bg-background/60'>
-                  <CardTitle>Account Creation Overview</CardTitle>
-                  <CardDescription>Creatives, hubs, supporters, and clients over time.</CardDescription>
-                </CardHeader>
-                <CardContent className='h-[320px]'>
+            {/* ── Account Creation Overview ── */}
+            <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
+              <CardHeader className='border-b bg-background/60 pb-3'>
+                <div className='flex items-start justify-between gap-2'>
+                  <div>
+                    <CardTitle className='text-base font-semibold'>Account Creation</CardTitle>
+                    <CardDescription className='mt-0.5 text-xs'>New signups by account type over selected period.</CardDescription>
+                  </div>
+                </div>
+                <div className='mt-3 flex flex-wrap gap-2'>
+                  {([
+                    { key: 'creatives', label: 'Creatives', color: PALETTE[0] },
+                    { key: 'hubs', label: 'Hubs', color: PALETTE[4] },
+                    { key: 'supporters', label: 'Supporters', color: PALETTE[1] },
+                    { key: 'clients', label: 'Clients', color: PALETTE[5] },
+                  ] as const satisfies ReadonlyArray<{ key: AccountOverviewKey; label: string; color: string }>).map(({ key, label, color }) => {
+                    const total = accountCreationData.reduce(
+                      (sum: number, d: AccountCreationOverviewPointDTO) => sum + d[key],
+                      0
+                    )
+                    return (
+                      <div key={key} className='flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-2.5 py-1 text-xs shadow-sm'>
+                        <span className='h-2 w-2 rounded-full flex-shrink-0' style={{ backgroundColor: color }} />
+                        <span className='text-muted-foreground'>{label}</span>
+                        <span className='font-semibold tabular-nums'>{new Intl.NumberFormat().format(total)}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </CardHeader>
+              <CardContent className='h-[260px] pt-4 px-2'>
+                {accountCreationData.length > 0 ? (
                   <ResponsiveContainer width='100%' height='100%'>
-                    <LineChart data={accountCreationData}>
-                      <XAxis dataKey='period' />
-                      <YAxis />
-                      <Tooltip />
-                      <Legend />
-                      <Line type='monotone' dataKey='creatives' stroke={PALETTE[0]} strokeWidth={3} name='Creatives (Artists)' dot={false} />
-                      <Line type='monotone' dataKey='hubs' stroke={PALETTE[4]} strokeWidth={3} name='Creative Hubs' dot={false} />
-                      <Line type='monotone' dataKey='supporters' stroke={PALETTE[1]} strokeWidth={3} name='Supporters (Individual + Company)' dot={false} />
-                      <Line type='monotone' dataKey='clients' stroke={PALETTE[5]} strokeWidth={3} name='Clients' dot={false} />
+                    <LineChart data={accountCreationData} margin={{ top: 4, right: 12, left: -10, bottom: 0 }}>
+                      <XAxis dataKey='label' tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} width={28} />
+                      <Tooltip
+                        contentStyle={{ borderRadius: '10px', border: '1px solid var(--border)', backgroundColor: 'var(--background)', fontSize: '12px', boxShadow: '0 4px 20px rgba(0,0,0,0.12)' }}
+                        itemStyle={{ color: 'var(--foreground)' }}
+                        labelStyle={{ fontWeight: 600, marginBottom: 4 }}
+                      />
+                      <Line type='monotone' dataKey='creatives' stroke={PALETTE[0]} strokeWidth={2.5} name='Creatives' dot={false} activeDot={{ r: 4 }} />
+                      <Line type='monotone' dataKey='hubs' stroke={PALETTE[4]} strokeWidth={2.5} name='Hubs' dot={false} activeDot={{ r: 4 }} />
+                      <Line type='monotone' dataKey='supporters' stroke={PALETTE[1]} strokeWidth={2.5} name='Supporters' dot={false} activeDot={{ r: 4 }} />
+                      <Line type='monotone' dataKey='clients' stroke={PALETTE[5]} strokeWidth={2.5} name='Clients' dot={false} activeDot={{ r: 4 }} />
                     </LineChart>
                   </ResponsiveContainer>
-                </CardContent>
-              </Card>
-
-              {/* <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
-                <CardHeader className='border-b bg-background/60'>
-                  <CardTitle>Jobs & Applications Overview</CardTitle>
-                  <CardDescription>Marketplace health with jobs bars and applications trend.</CardDescription>
-                </CardHeader>
-                <CardContent className='h-[320px]'>
-                  <ResponsiveContainer width='100%' height='100%'>
-                    <ComposedChart data={jobsApplicationsData}>
-                      <XAxis dataKey='period' />
-                      <YAxis yAxisId='left' />
-                      <YAxis yAxisId='right' orientation='right' />
-                      <Tooltip />
-                      <Legend />
-                      <Bar yAxisId='left' dataKey='totalJobs' fill={PALETTE[3]} name='Total Jobs Posted' />
-                      <Bar yAxisId='left' dataKey='pendingJobs' fill={PALETTE[2]} name='Pending Jobs' />
-                      <Bar yAxisId='left' dataKey='approvedJobs' fill={PALETTE[4]} name='Approved Jobs' />
-                      <Line yAxisId='right' type='monotone' dataKey='applications' stroke={PALETTE[0]} strokeWidth={3} name='Applications' />
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                </CardContent>
-              </Card> */}
-            </div>
-
-            <div className='grid gap-4 xl:grid-cols-2'>
-              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
-                <CardHeader className='border-b bg-background/60'>
-                  <CardTitle>Recent Accounts</CardTitle>
-                  <CardDescription>Latest 10 account creations with quick context.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Table className='rounded-md overflow-hidden'>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Email</TableHead>
-                        <TableHead>Role</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {recentAccounts.map((row) => (
-                        <TableRow key={`${row.email}-${row.createdAt}`} className='hover:bg-muted/40'>
-                          <TableCell className='font-medium'>{row.name}</TableCell>
-                          <TableCell>{row.email}</TableCell>
-                          <TableCell>{row.role}</TableCell>
-                          <TableCell>
-                            <Badge
-                              variant='outline'
-                              className='border-transparent text-white'
-                              style={{ backgroundColor: row.status.includes('Pending') ? PALETTE[1] : PALETTE[3] }}
-                            >
-                              {row.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>{row.createdAt}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-
-              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
-                <CardHeader className='border-b bg-background/60'>
-                  <CardTitle>Recent Jobs</CardTitle>
-                  <CardDescription>Latest marketplace jobs to monitor risk and throughput.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Table className='rounded-md overflow-hidden'>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Job</TableHead>
-                        <TableHead>Company</TableHead>
-                        <TableHead>Budget</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Posted</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {recentJobs.map((row) => (
-                        <TableRow key={`${row.title}-${row.postedAt}`} className='hover:bg-muted/40'>
-                          <TableCell className='font-medium'>{row.title}</TableCell>
-                          <TableCell>{row.company}</TableCell>
-                          <TableCell>{row.budget}</TableCell>
-                          <TableCell>
-                            <Badge
-                              variant='outline'
-                              className='border-transparent text-white'
-                              style={{ backgroundColor: row.status.includes('Pending') ? PALETTE[2] : PALETTE[4] }}
-                            >
-                              {row.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>{row.postedAt}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-
-          <TabsContent value='action-center'>
-            <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
-              <CardHeader className='border-b bg-background/60'>
-                <CardTitle>Action Center</CardTitle>
-                <CardDescription>Work queue sorted by urgency. Connect each row to its filtered module route.</CardDescription>
-              </CardHeader>
-              <CardContent className='space-y-3'>
-                {actionCenterItems.map((item) => (
-                  <div key={item.title} className='flex items-center justify-between rounded-xl border border-border/70 bg-background/70 px-4 py-3 shadow-sm'>
-                    <div className='flex items-center gap-3'>
-                      <div className='rounded-lg p-2' style={{ backgroundColor: `${PALETTE[0]}1a` }}>
-                        <Flag size={16} style={{ color: PALETTE[0] }} />
-                      </div>
-                      <div>
-                        <p className='font-medium'>{item.title}</p>
-                        <p className='text-muted-foreground text-xs'>Items waiting: {item.count}</p>
-                      </div>
-                    </div>
-                    <Badge
-                      variant='outline'
-                      className='border-transparent text-white'
-                      style={{
-                        backgroundColor:
-                          item.priority === 'Critical'
-                            ? PALETTE[0]
-                            : item.priority === 'High'
-                              ? PALETTE[1]
-                              : PALETTE[4],
-                      }}
-                    >
-                      {item.priority}
-                    </Badge>
+                ) : (
+                  <div className='flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground'>
+                    {accountCreationQuery.isLoading ? (
+                      <><div className='h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' /><span>Loading chart…</span></>
+                    ) : <span>No data for selected range.</span>}
                   </div>
-                ))}
+                )}
               </CardContent>
             </Card>
+
+            {/* ── Jobs & Applications Overview ── */}
+            <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
+              <CardHeader className='border-b bg-background/60 pb-3'>
+                <div>
+                  <CardTitle className='text-base font-semibold'>Jobs & Applications</CardTitle>
+                  <CardDescription className='mt-0.5 text-xs'>Marketplace health — posted/approved/pending jobs and application volume.</CardDescription>
+                </div>
+                <div className='mt-3 flex flex-wrap gap-2'>
+                  {([
+                    { key: 'total_jobs', label: 'Total Jobs', color: PALETTE[3] },
+                    { key: 'approved_jobs', label: 'Approved', color: PALETTE[4] },
+                    { key: 'pending_jobs', label: 'Pending', color: PALETTE[2] },
+                    { key: 'applications', label: 'Applications', color: PALETTE[0] },
+                  ] as const satisfies ReadonlyArray<{ key: JobsOverviewKey; label: string; color: string }>).map(({ key, label, color }) => {
+                    const total = jobsApplicationsData.reduce(
+                      (sum: number, d: JobsApplicationsOverviewPointDTO) => sum + d[key],
+                      0
+                    )
+                    return (
+                      <div key={key} className='flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-2.5 py-1 text-xs shadow-sm'>
+                        <span className='h-2 w-2 rounded-full flex-shrink-0' style={{ backgroundColor: color }} />
+                        <span className='text-muted-foreground'>{label}</span>
+                        <span className='font-semibold tabular-nums'>{new Intl.NumberFormat().format(total)}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </CardHeader>
+              <CardContent className='h-[260px] pt-4 px-2'>
+                {jobsApplicationsData.length > 0 ? (
+                  <ResponsiveContainer width='100%' height='100%'>
+                    <ComposedChart data={jobsApplicationsData} margin={{ top: 4, right: 12, left: -10, bottom: 0 }} barCategoryGap='30%'>
+                      <XAxis dataKey='label' tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                      <YAxis
+                        tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={28}
+                        allowDecimals={false}
+                      />
+                      <Tooltip
+                        contentStyle={{ borderRadius: '10px', border: '1px solid var(--border)', backgroundColor: 'var(--background)', fontSize: '12px', boxShadow: '0 4px 20px rgba(0,0,0,0.12)' }}
+                        itemStyle={{ color: 'var(--foreground)' }}
+                        labelStyle={{ fontWeight: 600, marginBottom: 4 }}
+                      />
+                      <Bar dataKey='approved_jobs' stackId='jobs' fill={PALETTE[4]} name='Approved Jobs' radius={[0, 0, 0, 0]} />
+                      <Bar dataKey='pending_jobs' stackId='jobs' fill={PALETTE[2]} name='Pending Jobs' radius={[4, 4, 0, 0]} />
+                      <Line
+                        type='monotone'
+                        dataKey='applications'
+                        stroke={PALETTE[0]}
+                        strokeWidth={2.5}
+                        name='Applications'
+                        dot={{ r: 3, fill: PALETTE[0], strokeWidth: 0 }}
+                        activeDot={{ r: 5, strokeWidth: 0 }}
+                        connectNulls={false}
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className='flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground'>
+                    {jobsApplicationsQuery.isLoading ? (
+                      <><div className='h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' /><span>Loading chart…</span></>
+                    ) : <span>No data for selected range.</span>}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+          </TabsContent>
+
+          <TabsContent value='action-center' className='space-y-4'>
+            <div className='grid gap-4 xl:grid-cols-2'>
+
+              {/* ── Recent Accounts ── */}
+              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
+                <CardHeader className='border-b bg-background/60 pb-3'>
+                  <div className='flex items-center justify-between'>
+                    <div>
+                      <CardTitle className='text-base font-semibold'>Recent Accounts</CardTitle>
+                      <CardDescription className='mt-0.5 text-xs'>Latest signups needing attention.</CardDescription>
+                    </div>
+                    <Badge variant='outline' className='text-xs font-medium border-border/60'>
+                      {recentAccounts.length} new
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className='p-0'>
+                  {recentAccountsQuery.isLoading ? (
+                    <div className='flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground'>
+                      <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' />
+                      Loading accounts…
+                    </div>
+                  ) : recentAccounts.length === 0 ? (
+                    <div className='px-4 py-6 text-sm text-muted-foreground'>No recent accounts found.</div>
+                  ) : (
+                    <ul className='divide-y divide-border/40'>
+                      {recentAccounts.map((row) => {
+                        const initials = row.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
+                        const roleColor = row.userType.includes('ARTIST')
+                          ? PALETTE[0]
+                          : row.userType.includes('HUB')
+                            ? PALETTE[4]
+                            : row.userType.includes('CLIENT')
+                              ? PALETTE[5]
+                              : row.userType.includes('SUPPORTER')
+                                ? PALETTE[1]
+                                : PALETTE[4]
+                        const isPending = row.status.toLowerCase().includes('pending')
+                        return (
+                          <li key={`${row.email}-${row.createdAt}`} className='flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors'>
+                            <div
+                              className='relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white shadow-sm'
+                              style={{ backgroundColor: roleColor }}
+                            >
+                              <span>{initials}</span>
+                              {row.profileImage && (
+                                <img
+                                  src={row.profileImage}
+                                  alt={`${row.name} profile`}
+                                  className='absolute inset-0 h-full w-full object-cover'
+                                  loading='lazy'
+                                  onError={(event) => { event.currentTarget.style.display = 'none' }}
+                                />
+                              )}
+                            </div>
+                            <div className='min-w-0 flex-1'>
+                              <p className='truncate text-sm font-medium leading-tight'>{row.name}</p>
+                              <p className='truncate text-xs text-muted-foreground'>{row.email}</p>
+                            </div>
+                            <div className='flex flex-col items-end gap-1 flex-shrink-0'>
+                              <Badge
+                                variant='outline'
+                                className='border-transparent text-white text-[10px] px-2 py-0'
+                                style={{ backgroundColor: isPending ? PALETTE[1] : PALETTE[3] }}
+                              >
+                                {row.status}
+                              </Badge>
+                              <span className='text-[10px] text-muted-foreground'>{row.role} · {row.createdAt}</span>
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                  <div className='border-t border-border/40 px-4 py-2.5'>
+                    <Link to='/users' className='text-xs text-muted-foreground hover:text-foreground transition-colors'>
+                      View all accounts →
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* ── Recent Jobs ── */}
+              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
+                <CardHeader className='border-b bg-background/60 pb-3'>
+                  <div className='flex items-center justify-between'>
+                    <div>
+                      <CardTitle className='text-base font-semibold'>Recent Jobs & Opportunities</CardTitle>
+                      <CardDescription className='mt-0.5 text-xs'>Latest marketplace opportunities to review.</CardDescription>
+                    </div>
+                    <Badge variant='outline' className='text-xs font-medium border-border/60'>
+                      {recentJobs.filter((j) => j.status !== 'PUBLISHED').length} pending
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className='p-0'>
+                  {recentOpportunitiesQuery.isLoading ? (
+                    <div className='flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground'>
+                      <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' />
+                      Loading opportunities…
+                    </div>
+                  ) : recentJobs.length === 0 ? (
+                    <div className='px-4 py-6 text-sm text-muted-foreground'>No recent opportunities found.</div>
+                  ) : (
+                    <ul className='divide-y divide-border/40'>
+                      {recentJobs.map((row) => {
+                        const isPending = row.status !== 'PUBLISHED'
+                        return (
+                          <li key={`${row.title}-${row.postedAt}`} className='flex items-stretch gap-0 hover:bg-muted/30 transition-colors'>
+                            <div
+                              className='w-1 flex-shrink-0 rounded-l-sm'
+                              style={{ backgroundColor: isPending ? PALETTE[2] : PALETTE[4] }}
+                            />
+                            <div className='flex flex-1 items-center gap-3 px-3 py-3'>
+                              <div className='min-w-0 flex-1'>
+                                <p className='truncate text-sm font-medium leading-tight'>{row.title}</p>
+                                <p className='truncate text-xs text-muted-foreground'>{row.company} · {row.budget}</p>
+                              </div>
+                              <div className='flex flex-col items-end gap-1 flex-shrink-0'>
+                                <Badge
+                                  variant='outline'
+                                  className='border-transparent text-white text-[10px] px-2 py-0'
+                                  style={{ backgroundColor: isPending ? PALETTE[2] : PALETTE[4] }}
+                                >
+                                  {formatEnumLabel(row.status)}
+                                </Badge>
+                                <span className='text-[10px] text-muted-foreground'>{row.postedAt}</span>
+                              </div>
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                  <div className='border-t border-border/40 px-4 py-2.5'>
+                    <Link to='/jobs-marketplace' className='text-xs text-muted-foreground hover:text-foreground transition-colors'>
+                      View all jobs →
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+
+            </div>
           </TabsContent>
 
           <TabsContent value='activity-feed'>
