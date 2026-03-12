@@ -324,7 +324,7 @@ export function Dashboard() {
   ])
 
   const metrics = useMemo(() => buildMetrics(dashboardStatsQuery.data?.data), [dashboardStatsQuery.data?.data])
-  const rangeLabel = selectedPeriod === 'all' ? 'ALL' : rangeParams.time_range
+  // const rangeLabel = selectedPeriod === 'all' ? 'ALL' : rangeParams.time_range
 
   // Trim leading all-zero rows so charts don't render a vast empty region
   // before real data begins (most visible on the "All" period which starts at 1970-01-01)
@@ -415,8 +415,7 @@ export function Dashboard() {
           <TabsContent value='overview' className='space-y-4'>
             <div className='grid gap-3 md:grid-cols-2 xl:grid-cols-4'>
               {metrics.map((metric) => {
-                const Icon = metric.icon
-                const isUp = metric.trend === 'up'
+                const Icon = metric.icon;
                 return (
                   <Card
                     key={metric.title}
