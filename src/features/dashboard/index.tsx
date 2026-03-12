@@ -427,9 +427,9 @@ export function Dashboard() {
                       <div>
                         <p className='text-muted-foreground text-xs'>{metric.title}</p>
                         <p className='mt-2 text-2xl font-semibold tracking-tight'>{formatMetricValue(metric.value)}</p>
-                        <p className='mt-1 text-xs' style={{ color: isUp ? 'var(--foreground)' : PALETTE[0] }}>
+                        {/* <p className='mt-1 text-xs' style={{ color: isUp ? 'var(--foreground)' : PALETTE[0] }}>
                           {metric.delta ? `${isUp ? '↑' : '↓'} ${metric.delta} vs previous period` : `Range: ${rangeLabel}`}
-                        </p>
+                        </p> */}
                       </div>
                       <div className='rounded-xl p-2 text-white shadow-sm transition group-hover:scale-105' style={{ backgroundColor: metric.accent }}>
                         <Icon size={16} />
@@ -530,17 +530,30 @@ export function Dashboard() {
                   <ResponsiveContainer width='100%' height='100%'>
                     <ComposedChart data={jobsApplicationsData} margin={{ top: 4, right: 12, left: -10, bottom: 0 }} barCategoryGap='30%'>
                       <XAxis dataKey='label' tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
-                      <YAxis yAxisId='left' tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} width={28} />
-                      <YAxis yAxisId='right' orientation='right' tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} width={28} />
+                      <YAxis
+                        tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={28}
+                        allowDecimals={false}
+                      />
                       <Tooltip
                         contentStyle={{ borderRadius: '10px', border: '1px solid var(--border)', backgroundColor: 'var(--background)', fontSize: '12px', boxShadow: '0 4px 20px rgba(0,0,0,0.12)' }}
                         itemStyle={{ color: 'var(--foreground)' }}
                         labelStyle={{ fontWeight: 600, marginBottom: 4 }}
                       />
-                      {/* Stacked bars: approved (bottom) + pending (top) = total */}
-                      <Bar yAxisId='left' dataKey='approved_jobs' stackId='jobs' fill={PALETTE[4]} name='Approved Jobs' radius={[0, 0, 0, 0]} />
-                      <Bar yAxisId='left' dataKey='pending_jobs' stackId='jobs' fill={PALETTE[2]} name='Pending Jobs' radius={[4, 4, 0, 0]} />
-                      <Line yAxisId='right' type='monotone' dataKey='applications' stroke={PALETTE[0]} strokeWidth={2.5} name='Applications' dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
+                      <Bar dataKey='approved_jobs' stackId='jobs' fill={PALETTE[4]} name='Approved Jobs' radius={[0, 0, 0, 0]} />
+                      <Bar dataKey='pending_jobs' stackId='jobs' fill={PALETTE[2]} name='Pending Jobs' radius={[4, 4, 0, 0]} />
+                      <Line
+                        type='monotone'
+                        dataKey='applications'
+                        stroke={PALETTE[0]}
+                        strokeWidth={2.5}
+                        name='Applications'
+                        dot={{ r: 3, fill: PALETTE[0], strokeWidth: 0 }}
+                        activeDot={{ r: 5, strokeWidth: 0 }}
+                        connectNulls={false}
+                      />
                     </ComposedChart>
                   </ResponsiveContainer>
                 ) : (
