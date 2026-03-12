@@ -1,11 +1,11 @@
-export type StatsTimeRange = 'ALL' | 'TODAY' | 'LAST_7_DAYS' | 'LAST_30_DAYS' | 'CUSTOM'
+export type StatsTimeRange = 'TODAY' | 'LAST_7_DAYS' | 'LAST_30_DAYS' | 'CUSTOM'
 
 export type StatsGrouping = 'DAILY' | 'WEEKLY' | 'MONTHLY'
 
 export interface StatsRangeParams {
-  time_range: StatsTimeRange
-  start_date: string
-  end_date: string
+  time_range?: StatsTimeRange
+  start_date?: string
+  end_date?: string
 }
 
 export interface DashboardStatsDTO {
@@ -29,9 +29,9 @@ export interface DashboardStatsDTO {
     knowledge_hub_content: number
     new_events_created: number
   }
-  time_range: StatsTimeRange
-  start_date: string
-  end_date: string
+  time_range?: StatsTimeRange
+  start_date?: string
+  end_date?: string
 }
 
 export interface AccountCreationOverviewPointDTO {
