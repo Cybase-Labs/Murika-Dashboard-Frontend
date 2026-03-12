@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, getRouteApi } from '@tanstack/react-router'
+import { Link, getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import {
   Bar,
@@ -12,9 +12,12 @@ import {
   YAxis,
 } from 'recharts'
 import { toast } from 'sonner'
-import { getPaginatedOpportunities } from '@/api/opportunities'
-import { getPaginatedProfiles } from '@/api/portfolio'
+import { getEvents } from '@/api/events'
+import { getOpportunityById, getPaginatedOpportunities } from '@/api/opportunities'
+import { getPaginatedProfiles, getPublicProfileByUsername } from '@/api/portfolio'
 import { getAccountCreationOverview, getDashboardStats, getJobsApplicationsOverview } from '@/api/stats'
+import { getPaginatedVerificationRequests, getPendingVerificationRequests } from '@/api/verification'
+import { getPaginatedResources } from '@/api/resources'
 import type { OpportunityDTO } from '@/api/types/opportunities'
 import type { ProfileDTO } from '@/api/types/portfolio'
 import type {
@@ -22,6 +25,7 @@ import type {
   DashboardStatsDTO,
   JobsApplicationsOverviewPointDTO,
   StatsGrouping,
+  StatsRangeParams,
   StatsTimeRange,
 } from '@/api/types/stats'
 import { DatePicker } from '@/components/date-picker'
@@ -32,15 +36,22 @@ import { TopNav } from '@/components/layout/top-nav'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
+  AlertTriangle,
   BookOpen,
   BriefcaseBusiness,
+  CalendarCheck2,
   CheckCheck,
+  ChevronRight,
   Clock3,
   FileText,
+  Flag,
+  ShieldAlert,
   ShieldCheck,
   UserPlus2,
   Users,
@@ -49,14 +60,18 @@ import {
 const route = getRouteApi('/_authenticated/')
 
 type Trend = 'up' | 'down'
+type MetricGroup = 'User Growth' | 'Marketplace Activity' | 'Content' | 'Trust'
 
 type MetricCard = {
   title: string
   value: number | string
   delta?: string
   trend: Trend
+  goodTrend: Trend
   accent: string
   icon: React.ElementType
+  drillDownTo?: string
+  group: MetricGroup
 }
 
 const PALETTE = ['#f71849', '#f98d21', '#fed41e', '#aee50b', '#9867f6', '#582898'] as const
@@ -64,6 +79,7 @@ type JobsOverviewKey = 'total_jobs' | 'approved_jobs' | 'pending_jobs' | 'applic
 type AccountOverviewKey = 'creatives' | 'hubs' | 'supporters' | 'clients'
 
 type RecentAccountRow = {
+  username: string
   name: string
   email: string
   role: string
@@ -74,6 +90,7 @@ type RecentAccountRow = {
 }
 
 type RecentOpportunityRow = {
+  id: string
   title: string
   company: string
   budget: string
@@ -171,49 +188,121 @@ const getGroupingForRange = (period: string, customStartDate?: Date, customEndDa
   return 'DAILY'
 }
 
-const buildMetrics = (stats?: DashboardStatsDTO): MetricCard[] => {
+const getPreviousPeriodRangeParams = (period: string, customStartDate?: Date, customEndDate?: Date): StatsRangeParams | null => {
+  const now = new Date()
+
+  if (period === 'today') {
+    const yesterday = new Date(now)
+    yesterday.setDate(yesterday.getDate() - 1)
+    const yStr = toDateOnly(yesterday)
+    return { time_range: 'CUSTOM', start_date: yStr, end_date: yStr }
+  }
+
+  if (period === '7d') {
+    const prevEnd = new Date(now)
+    prevEnd.setDate(prevEnd.getDate() - 7)
+    const prevStart = new Date(now)
+    prevStart.setDate(prevStart.getDate() - 13)
+    return { time_range: 'CUSTOM', start_date: toDateOnly(prevStart), end_date: toDateOnly(prevEnd) }
+  }
+
+  if (period === '30d') {
+    const prevEnd = new Date(now)
+    prevEnd.setDate(prevEnd.getDate() - 30)
+    const prevStart = new Date(now)
+    prevStart.setDate(prevStart.getDate() - 59)
+    return { time_range: 'CUSTOM', start_date: toDateOnly(prevStart), end_date: toDateOnly(prevEnd) }
+  }
+
+  if (period === 'custom' && customStartDate && customEndDate) {
+    const start = customStartDate <= customEndDate ? customStartDate : customEndDate
+    const end = customStartDate <= customEndDate ? customEndDate : customStartDate
+    const diffInDays = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    const prevEnd = new Date(start)
+    prevEnd.setDate(prevEnd.getDate() - 1)
+    const prevStart = new Date(prevEnd)
+    prevStart.setDate(prevStart.getDate() - (diffInDays - 1))
+    return { time_range: 'CUSTOM', start_date: toDateOnly(prevStart), end_date: toDateOnly(prevEnd) }
+  }
+
+  return null // 'all' has no meaningful previous period
+}
+
+const buildMetrics = (stats?: DashboardStatsDTO, prevStats?: DashboardStatsDTO): MetricCard[] => {
+  // Inline delta helper: returns direction + formatted percentage vs previous period
+  const d = (curr: number, prev?: number): { delta?: string; trend: Trend } => {
+    if (prev === undefined) return { trend: 'up' }
+    if (prev === 0 && curr === 0) return { trend: 'up' }
+    if (prev === 0) return { delta: `+${new Intl.NumberFormat().format(curr)}`, trend: 'up' }
+    const pct = Math.round(((curr - prev) / prev) * 100)
+    return { delta: pct >= 0 ? `+${pct}%` : `${pct}%`, trend: pct >= 0 ? 'up' : 'down' }
+  }
+
   if (!stats) {
     return [
-      { title: 'New Signups - Creatives', value: 0, trend: 'up', accent: PALETTE[0], icon: UserPlus2 },
-      { title: 'New Signups - Supporters', value: 0, trend: 'up', accent: PALETTE[1], icon: UserPlus2 },
-      { title: 'New Signups - Clients', value: 0, trend: 'up', accent: PALETTE[2], icon: UserPlus2 },
-      { title: 'New Signups - Hubs', value: 0, trend: 'up', accent: PALETTE[3], icon: UserPlus2 },
-      { title: 'Active Users', value: 0, trend: 'up', accent: PALETTE[4], icon: Users },
-      { title: 'Profiles Completed - Creatives', value: 0, trend: 'up', accent: PALETTE[5], icon: CheckCheck },
-      { title: 'New Jobs Posted', value: 0, trend: 'up', accent: PALETTE[0], icon: BriefcaseBusiness },
-      { title: 'Applications Submitted', value: 0, trend: 'up', accent: PALETTE[1], icon: FileText },
-      { title: 'New Portfolio Items', value: 0, trend: 'up', accent: PALETTE[2], icon: BookOpen },
-      { title: 'Knowledge Hub Content', value: 0, trend: 'up', accent: PALETTE[3], icon: BookOpen },
-      { title: 'Verified Accounts - Creatives', value: 0, trend: 'up', accent: PALETTE[4], icon: ShieldCheck },
-      { title: 'Jobs Pending Approval', value: 0, trend: 'down', accent: PALETTE[5], icon: Clock3 },
+      { title: 'New Signups - Creatives', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[0], icon: UserPlus2, drillDownTo: '/users', group: 'User Growth' as const },
+      { title: 'New Signups - Supporters', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[1], icon: UserPlus2, drillDownTo: '/users', group: 'User Growth' as const },
+      { title: 'New Signups - Clients', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[2], icon: UserPlus2, drillDownTo: '/users', group: 'User Growth' as const },
+      { title: 'New Signups - Hubs', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[3], icon: UserPlus2, drillDownTo: '/users', group: 'User Growth' as const },
+      { title: 'Active Users', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[4], icon: Users, drillDownTo: '/users', group: 'User Growth' as const },
+      { title: 'Profiles Completed - Creatives', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[5], icon: CheckCheck, drillDownTo: '/users', group: 'User Growth' as const },
+      { title: 'New Jobs Posted', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[0], icon: BriefcaseBusiness, drillDownTo: '/jobs-marketplace', group: 'Marketplace Activity' as const },
+      { title: 'Applications Submitted', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[1], icon: FileText, drillDownTo: '/jobs-marketplace', group: 'Marketplace Activity' as const },
+      { title: 'Jobs Pending Approval', value: 0, trend: 'down', goodTrend: 'down', accent: PALETTE[5], icon: Clock3, drillDownTo: '/jobs-marketplace', group: 'Marketplace Activity' as const },
+      { title: 'New Portfolio Items', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[2], icon: BookOpen, drillDownTo: '/users', group: 'Content' as const },
+      { title: 'Knowledge Hub Content', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[3], icon: BookOpen, drillDownTo: '/content/resources', group: 'Content' as const },
+      { title: 'Verified Accounts - Creatives', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[4], icon: ShieldCheck, drillDownTo: '/verification-center', group: 'Trust' as const },
     ]
   }
 
+  const creatives = stats.user_growth.new_creatives
+  const supporters = stats.user_growth.new_supporters + stats.user_growth.new_supporter_companies
+  const clients = stats.user_growth.new_clients
+  const hubs = stats.user_growth.new_hubs
+  const activeUsers = stats.user_growth.active_users
+  const profilesCompleted = stats.content.profiles_completed
+  const newJobs = stats.marketplace_activity.new_jobs_posted
+  const applications = stats.marketplace_activity.applications_submitted
+  const portfolioItems = stats.content.new_portfolio_items
+  const knowledgeHub = stats.content.knowledge_hub_content
+  const verifiedCreatives = stats.user_growth.verified_creatives
+  const pendingApproval = stats.marketplace_activity.jobs_pending_approval
+
+  const prevSupporters = prevStats
+    ? prevStats.user_growth.new_supporters + prevStats.user_growth.new_supporter_companies
+    : undefined
+
   return [
-    { title: 'New Signups - Creatives', value: stats.user_growth.new_creatives, trend: 'up', accent: PALETTE[0], icon: UserPlus2 },
+    { title: 'New Signups - Creatives', value: creatives, ...d(creatives, prevStats?.user_growth.new_creatives), goodTrend: 'up', accent: PALETTE[0], icon: UserPlus2, drillDownTo: '/users', group: 'User Growth' as const },
     {
       title: 'New Signups - Supporters',
-      value: stats.user_growth.new_supporters + stats.user_growth.new_supporter_companies,
-      trend: 'up',
+      value: supporters,
+      ...d(supporters, prevSupporters),
+      goodTrend: 'up',
       accent: PALETTE[1],
       icon: UserPlus2,
+      drillDownTo: '/users',
+      group: 'User Growth' as const,
     },
-    { title: 'New Signups - Clients', value: stats.user_growth.new_clients, trend: 'up', accent: PALETTE[2], icon: UserPlus2 },
-    { title: 'New Signups - Hubs', value: stats.user_growth.new_hubs, trend: 'up', accent: PALETTE[3], icon: UserPlus2 },
-    { title: 'Active Users', value: stats.user_growth.active_users, trend: 'up', accent: PALETTE[4], icon: Users },
-    { title: 'Profiles Completed - Creatives', value: stats.content.profiles_completed, trend: 'up', accent: PALETTE[5], icon: CheckCheck },
-    { title: 'New Jobs Posted', value: stats.marketplace_activity.new_jobs_posted, trend: 'up', accent: PALETTE[0], icon: BriefcaseBusiness },
-    { title: 'Applications Submitted', value: stats.marketplace_activity.applications_submitted, trend: 'up', accent: PALETTE[1], icon: FileText },
-    { title: 'New Portfolio Items', value: stats.content.new_portfolio_items, trend: 'up', accent: PALETTE[2], icon: BookOpen },
-    { title: 'Knowledge Hub Content', value: stats.content.knowledge_hub_content, trend: 'up', accent: PALETTE[3], icon: BookOpen },
-    { title: 'Verified Accounts - Creatives', value: stats.user_growth.verified_creatives, trend: 'up', accent: PALETTE[4], icon: ShieldCheck },
+    { title: 'New Signups - Clients', value: clients, ...d(clients, prevStats?.user_growth.new_clients), goodTrend: 'up', accent: PALETTE[2], icon: UserPlus2, drillDownTo: '/users', group: 'User Growth' as const },
+    { title: 'New Signups - Hubs', value: hubs, ...d(hubs, prevStats?.user_growth.new_hubs), goodTrend: 'up', accent: PALETTE[3], icon: UserPlus2, drillDownTo: '/users', group: 'User Growth' as const },
+    { title: 'Active Users', value: activeUsers, ...d(activeUsers, prevStats?.user_growth.active_users), goodTrend: 'up', accent: PALETTE[4], icon: Users, drillDownTo: '/users', group: 'User Growth' as const },
+    { title: 'Profiles Completed - Creatives', value: profilesCompleted, ...d(profilesCompleted, prevStats?.content.profiles_completed), goodTrend: 'up', accent: PALETTE[5], icon: CheckCheck, drillDownTo: '/users', group: 'User Growth' as const },
+    { title: 'New Jobs Posted', value: newJobs, ...d(newJobs, prevStats?.marketplace_activity.new_jobs_posted), goodTrend: 'up', accent: PALETTE[0], icon: BriefcaseBusiness, drillDownTo: '/jobs-marketplace', group: 'Marketplace Activity' as const },
+    { title: 'Applications Submitted', value: applications, ...d(applications, prevStats?.marketplace_activity.applications_submitted), goodTrend: 'up', accent: PALETTE[1], icon: FileText, drillDownTo: '/jobs-marketplace', group: 'Marketplace Activity' as const },
     {
       title: 'Jobs Pending Approval',
-      value: stats.marketplace_activity.jobs_pending_approval,
-      trend: stats.marketplace_activity.jobs_pending_approval > 0 ? 'down' : 'up',
+      value: pendingApproval,
+      ...d(pendingApproval, prevStats?.marketplace_activity.jobs_pending_approval),
+      goodTrend: 'down',
       accent: PALETTE[5],
       icon: Clock3,
+      drillDownTo: '/jobs-marketplace',
+      group: 'Marketplace Activity' as const,
     },
+    { title: 'New Portfolio Items', value: portfolioItems, ...d(portfolioItems, prevStats?.content.new_portfolio_items), goodTrend: 'up', accent: PALETTE[2], icon: BookOpen, drillDownTo: '/users', group: 'Content' as const },
+    { title: 'Knowledge Hub Content', value: knowledgeHub, ...d(knowledgeHub, prevStats?.content.knowledge_hub_content), goodTrend: 'up', accent: PALETTE[3], icon: BookOpen, drillDownTo: '/content/resources', group: 'Content' as const },
+    { title: 'Verified Accounts - Creatives', value: verifiedCreatives, ...d(verifiedCreatives, prevStats?.user_growth.verified_creatives), goodTrend: 'up', accent: PALETTE[4], icon: ShieldCheck, drillDownTo: '/verification-center', group: 'Trust' as const },
   ]
 }
 
@@ -226,18 +315,38 @@ const trimLeadingZeros = <T, K extends keyof T>(data: T[], keys: readonly K[]): 
   return firstNonZeroIndex === -1 ? [] : data.slice(firstNonZeroIndex)
 }
 
-const activityFeed = [
-  { type: 'Admin action', message: 'Moderator approved verification request for Alice Mukamana', time: '2 min ago' },
-  { type: 'Platform event', message: 'New job posted: Senior React Engineer (Murika Labs)', time: '5 min ago' },
-  { type: 'Admin action', message: 'Content Editor published resource: Portfolio Pricing Guide', time: '13 min ago' },
-  { type: 'Platform event', message: 'Supporter account created: Niyo Studio', time: '20 min ago' },
-]
+const formatRelativeTime = (isoDate?: string) => {
+  if (!isoDate) return ''
+  const then = new Date(isoDate)
+  if (Number.isNaN(then.getTime())) return ''
+  const diffMs = Date.now() - then.getTime()
+  const diffMins = Math.floor(diffMs / 60000)
+  if (diffMins < 1) return 'just now'
+  if (diffMins < 60) return `${diffMins}m ago`
+  const diffHours = Math.floor(diffMins / 60)
+  if (diffHours < 24) return `${diffHours}h ago`
+  const diffDays = Math.floor(diffHours / 24)
+  if (diffDays < 30) return `${diffDays}d ago`
+  return formatShortDate(isoDate)
+}
+
+type FeedSubtype = 'verification-approved' | 'verification-rejected' | 'event-created' | 'resource-uploaded' | 'job-posted'
+type FeedItem = {
+  id: string
+  subtype: FeedSubtype
+  message: string
+  timestamp: string
+  href?: string
+}
 
 export function Dashboard() {
   const search: Record<string, unknown> = route.useSearch()
   const selectedPeriod = typeof search.period === 'string' ? search.period : 'all'
   const [customStartDate, setCustomStartDate] = useState<Date | undefined>()
   const [customEndDate, setCustomEndDate] = useState<Date | undefined>()
+  const [selectedAccountUsername, setSelectedAccountUsername] = useState<string | null>(null)
+  const [selectedOpportunityId, setSelectedOpportunityId] = useState<string | null>(null)
+  const navigate = useNavigate()
 
   const rangeParams = useMemo(
     () => getDateRangePayload(selectedPeriod, customStartDate, customEndDate),
@@ -252,6 +361,11 @@ export function Dashboard() {
     [selectedPeriod, customStartDate, customEndDate]
   )
   const isCustomRangeValid = selectedPeriod !== 'custom' || (!!customStartDate && !!customEndDate)
+
+  const prevRangeParams = useMemo(
+    () => getPreviousPeriodRangeParams(selectedPeriod, customStartDate, customEndDate),
+    [selectedPeriod, customStartDate, customEndDate]
+  )
 
   const topNav = useMemo(
     () => [
@@ -268,6 +382,12 @@ export function Dashboard() {
     queryKey: ['dashboard', 'stats', rangeParams.time_range, rangeParams.start_date, rangeParams.end_date],
     queryFn: () => getDashboardStats(rangeParams),
     enabled: isCustomRangeValid,
+  })
+
+  const prevDashboardStatsQuery = useQuery({
+    queryKey: ['dashboard', 'stats', 'prev', prevRangeParams?.time_range, prevRangeParams?.start_date, prevRangeParams?.end_date],
+    queryFn: () => getDashboardStats(prevRangeParams!),
+    enabled: prevRangeParams !== null && isCustomRangeValid,
   })
 
   const accountCreationQuery = useQuery({
@@ -298,12 +418,54 @@ export function Dashboard() {
 
   const recentAccountsQuery = useQuery({
     queryKey: ['dashboard', 'recent-accounts'],
-    queryFn: () => getPaginatedProfiles(1, 4),
+    queryFn: () => getPaginatedProfiles(1, 10),
   })
 
   const recentOpportunitiesQuery = useQuery({
     queryKey: ['dashboard', 'recent-opportunities'],
-    queryFn: () => getPaginatedOpportunities({ page: 1, limit: 4 }),
+    queryFn: () => getPaginatedOpportunities({ page: 1, limit: 10 }),
+  })
+
+  const pendingVerificationsQuery = useQuery({
+    queryKey: ['dashboard', 'pending-verifications'],
+    queryFn: getPendingVerificationRequests,
+  })
+
+  const pendingEventsQuery = useQuery({
+    queryKey: ['dashboard', 'pending-events'],
+    queryFn: () => getEvents({ status: 'SUBMITTED', page: 1, limit: 1 }),
+  })
+
+  const approvedVerificationsQuery = useQuery({
+    queryKey: ['dashboard', 'feed-verifications-approved'],
+    queryFn: () => getPaginatedVerificationRequests({ status: 'APPROVED', page: 1, limit: 8 }),
+  })
+
+  const rejectedVerificationsQuery = useQuery({
+    queryKey: ['dashboard', 'feed-verifications-rejected'],
+    queryFn: () => getPaginatedVerificationRequests({ status: 'REJECTED', page: 1, limit: 8 }),
+  })
+
+  const recentEventsActivityQuery = useQuery({
+    queryKey: ['dashboard', 'feed-events'],
+    queryFn: () => getEvents({ page: 1, limit: 8 }),
+  })
+
+  const recentResourcesQuery = useQuery({
+    queryKey: ['dashboard', 'feed-resources'],
+    queryFn: () => getPaginatedResources(1, 8),
+  })
+
+  const selectedAccountQuery = useQuery({
+    queryKey: ['dashboard', 'account-detail', selectedAccountUsername],
+    queryFn: () => getPublicProfileByUsername(selectedAccountUsername!),
+    enabled: Boolean(selectedAccountUsername),
+  })
+
+  const selectedOpportunityQuery = useQuery({
+    queryKey: ['dashboard', 'opportunity-detail', selectedOpportunityId],
+    queryFn: () => getOpportunityById(selectedOpportunityId!),
+    enabled: Boolean(selectedOpportunityId),
   })
 
   useEffect(() => {
@@ -323,7 +485,58 @@ export function Dashboard() {
     recentOpportunitiesQuery.error,
   ])
 
-  const metrics = useMemo(() => buildMetrics(dashboardStatsQuery.data?.data), [dashboardStatsQuery.data?.data])
+  const metrics = useMemo(
+    () => buildMetrics(dashboardStatsQuery.data?.data, prevDashboardStatsQuery.data?.data),
+    [dashboardStatsQuery.data?.data, prevDashboardStatsQuery.data?.data]
+  )
+
+  const adminFeedItems = useMemo<FeedItem[]>(() => {
+    const approved = (approvedVerificationsQuery.data?.data ?? []).map((v) => ({
+      id: `vr-approved-${v.id}`,
+      subtype: 'verification-approved' as const,
+      message: `Verification approved${v.creative_profile?.official_name || v.creative_profile?.username ? ` for ${v.creative_profile?.official_name || v.creative_profile?.username}` : ''}`,
+      timestamp: v.reviewed_at || v.updated_at || v.created_at || '',
+      href: '/verification-center' as const,
+    }))
+    const rejected = (rejectedVerificationsQuery.data?.data ?? []).map((v) => ({
+      id: `vr-rejected-${v.id}`,
+      subtype: 'verification-rejected' as const,
+      message: `Verification rejected${v.creative_profile?.official_name || v.creative_profile?.username ? ` for ${v.creative_profile?.official_name || v.creative_profile?.username}` : ''}`,
+      timestamp: v.reviewed_at || v.updated_at || v.created_at || '',
+      href: '/verification-center' as const,
+    }))
+    return [...approved, ...rejected]
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, 10)
+  }, [approvedVerificationsQuery.data, rejectedVerificationsQuery.data])
+
+  const platformFeedItems = useMemo<FeedItem[]>(() => {
+    const events = (recentEventsActivityQuery.data?.data ?? []).map((e) => ({
+      id: `ev-${e.id}`,
+      subtype: 'event-created' as const,
+      message: `Event created: ${e.title}`,
+      timestamp: e.createdAt || '',
+      href: '/events' as const,
+    }))
+    const resources = (recentResourcesQuery.data?.data ?? []).map((r) => ({
+      id: `res-${r.id}`,
+      subtype: 'resource-uploaded' as const,
+      message: `Resource uploaded: ${r.title}`,
+      timestamp: r.createdAt || '',
+      href: '/content/resources' as const,
+    }))
+    const jobs = (recentOpportunitiesQuery.data?.data ?? []).map((j) => ({
+      id: `job-${j.id}`,
+      subtype: 'job-posted' as const,
+      message: `Job posted: ${j.title || 'Untitled'}${j.company_name || j.hiring_company_name ? ` (${String(j.company_name || j.hiring_company_name)})` : ''}`,
+      timestamp: String(j.created_at || ''),
+      href: '/jobs-marketplace' as const,
+    }))
+    return [...events, ...resources, ...jobs]
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, 10)
+  }, [recentEventsActivityQuery.data, recentResourcesQuery.data, recentOpportunitiesQuery.data])
+
   // const rangeLabel = selectedPeriod === 'all' ? 'ALL' : rangeParams.time_range
 
   // Trim leading all-zero rows so charts don't render a vast empty region
@@ -349,8 +562,9 @@ export function Dashboard() {
     return rows
       .slice()
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-      .slice(0, 4)
+      .slice(0, 10)
       .map((profile) => ({
+        username: profile.username || '',
         name: profile.official_name || profile.username || 'Unknown user',
         email: profile.email || 'No email',
         role: formatEnumLabel(profile.user_type),
@@ -366,8 +580,9 @@ export function Dashboard() {
     return rows
       .slice()
       .sort((a, b) => new Date(String(b.created_at || '')).getTime() - new Date(String(a.created_at || '')).getTime())
-      .slice(0, 4)
+      .slice(0, 10)
       .map((opportunity) => ({
+        id: opportunity.id,
         title: opportunity.title || 'Untitled opportunity',
         company: String(opportunity.company_name || opportunity.hiring_company_name || 'Unknown company'),
         budget: getBudgetRangeLabel(opportunity),
@@ -392,7 +607,7 @@ export function Dashboard() {
         <div className='flex flex-wrap items-start justify-between gap-3'>
           <div>
             <h1 className='text-2xl font-bold tracking-tight'>Operations Dashboard</h1>
-            <p className='text-muted-foreground text-sm'>Friendly, action-focused overview for users, marketplace, moderation, and trust.</p>
+            <p className='text-muted-foreground text-sm'>Action-focused overview for signups, marketplace, moderation, and trust. Use the period switcher above to filter all metrics and charts by time range.</p>
           </div>
           {selectedPeriod === 'custom' && (
             <div className='flex flex-col gap-2'>
@@ -412,40 +627,64 @@ export function Dashboard() {
             <TabsTrigger value='activity-feed'>Activity Feed</TabsTrigger>
           </TabsList>
 
-          <TabsContent value='overview' className='space-y-4'>
-            <div className='grid gap-3 md:grid-cols-2 xl:grid-cols-4'>
-              {metrics.map((metric) => {
-                const Icon = metric.icon;
-                return (
-                  <Card
-                    key={metric.title}
-                    className='group cursor-pointer overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20 transition-all hover:-translate-y-0.5 hover:shadow-lg'
-                    onClick={() => toast.info(`Drill-down: ${metric.title}. Connect route/filter here.`)}
-                  >
-                    <CardContent className='relative flex items-start justify-between gap-3 pt-5'>
-                      <div>
-                        <p className='text-muted-foreground text-xs'>{metric.title}</p>
-                        <p className='mt-2 text-2xl font-semibold tracking-tight'>{formatMetricValue(metric.value)}</p>
-                        {/* <p className='mt-1 text-xs' style={{ color: isUp ? 'var(--foreground)' : PALETTE[0] }}>
-                          {metric.delta ? `${isUp ? '↑' : '↓'} ${metric.delta} vs previous period` : `Range: ${rangeLabel}`}
-                        </p> */}
-                      </div>
-                      <div className='rounded-xl p-2 text-white shadow-sm transition group-hover:scale-105' style={{ backgroundColor: metric.accent }}>
-                        <Icon size={16} />
-                      </div>
-                    </CardContent>
-                  </Card>
-                )
-              })}
-            </div>
+          <TabsContent value='overview' className='space-y-6'>
+            {/* ── Grouped Metric Cards ── */}
+            {(['User Growth', 'Marketplace Activity', 'Content', 'Trust'] as const).map((group) => {
+              const groupMetrics = metrics.filter((m) => m.group === group)
+              if (groupMetrics.length === 0) return null
+              const groupDescriptions: Record<string, string> = {
+                'User Growth': 'New registrations, active users, and profile completions. Each number reflects the selected period vs the one before it.',
+                'Marketplace Activity': 'Jobs posted, applications submitted, and pending approvals. A rising pending count means moderation attention is needed.',
+                'Content': 'Portfolio items and Knowledge Hub resources created during the selected period.',
+                'Trust': 'Verified creative accounts. Click to review pending verification requests.',
+              }
+              return (
+                <div key={group} className='space-y-3'>
+                  <div className='flex items-center gap-3'>
+                    <div>
+                      <h2 className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>{group}</h2>
+                      <p className='text-[11px] text-muted-foreground/70 mt-0.5'>{groupDescriptions[group]}</p>
+                    </div>
+                    <div className='flex-1 border-t border-border/40 self-start mt-2' />
+                  </div>
+                  <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
+                    {groupMetrics.map((metric) => {
+                      const Icon = metric.icon
+                      const deltaIsGood = metric.trend === metric.goodTrend
+                      const trendColor = deltaIsGood ? '#22c55e' : PALETTE[0]
+                      return (
+                        <Link key={metric.title} to={metric.drillDownTo ?? '/'} className='block'>
+                          <Card className='group overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20 transition-all hover:-translate-y-0.5 hover:shadow-lg'>
+                            <CardContent className='relative flex items-start justify-between gap-3 pt-5'>
+                              <div>
+                                <p className='text-muted-foreground text-xs'>{metric.title}</p>
+                                <p className='mt-2 text-2xl font-semibold tracking-tight'>{formatMetricValue(metric.value)}</p>
+                                {metric.delta && (
+                                  <p className='mt-1 text-xs font-medium' style={{ color: trendColor }}>
+                                    {metric.trend === 'up' ? '↑' : '↓'} {metric.delta} vs prev period
+                                  </p>
+                                )}
+                              </div>
+                              <div className='rounded-xl p-2 text-white shadow-sm transition group-hover:scale-105' style={{ backgroundColor: metric.accent }}>
+                                <Icon size={16} />
+                              </div>
+                            </CardContent>
+                          </Card>
+                        </Link>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
 
             {/* ── Account Creation Overview ── */}
             <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
               <CardHeader className='border-b bg-background/60 pb-3'>
                 <div className='flex items-start justify-between gap-2'>
                   <div>
-                    <CardTitle className='text-base font-semibold'>Account Creation</CardTitle>
-                    <CardDescription className='mt-0.5 text-xs'>New signups by account type over selected period.</CardDescription>
+                    <CardTitle className='text-base font-semibold'>Account Creation Overview</CardTitle>
+                    <CardDescription className='mt-0.5 text-xs'>Purpose: See growth by profile type over time.</CardDescription>
                   </div>
                 </div>
                 <div className='mt-3 flex flex-wrap gap-2'>
@@ -500,8 +739,8 @@ export function Dashboard() {
             <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
               <CardHeader className='border-b bg-background/60 pb-3'>
                 <div>
-                  <CardTitle className='text-base font-semibold'>Jobs & Applications</CardTitle>
-                  <CardDescription className='mt-0.5 text-xs'>Marketplace health — posted/approved/pending jobs and application volume.</CardDescription>
+                  <CardTitle className='text-base font-semibold'>Jobs & Applications Overview</CardTitle>
+                  <CardDescription className='mt-0.5 text-xs'>Purpose: Monitor marketplace health.</CardDescription>
                 </div>
                 <div className='mt-3 flex flex-wrap gap-2'>
                   {([
@@ -567,7 +806,110 @@ export function Dashboard() {
 
           </TabsContent>
 
-          <TabsContent value='action-center' className='space-y-4'>
+          <TabsContent value='action-center' className='space-y-6'>
+            {/* ── Priority Work Queue ── */}
+            <div className='space-y-3'>
+              <div className='flex items-center gap-3'>
+                <div>
+                  <h2 className='text-sm font-semibold'>Priority Work Queue</h2>
+                  <p className='text-[11px] text-muted-foreground mt-0.5'>Items that need attention now, sorted by priority. Click any card to go directly to the relevant section.</p>
+                </div>
+                <div className='flex-1 border-t border-border/40 self-start mt-2.5' />
+              </div>
+              <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
+                {([
+                  {
+                    label: 'Verifications Pending',
+                    icon: ShieldAlert,
+                    priority: 'high' as const,
+                    drillDownTo: '/verification-center',
+                    isLoading: pendingVerificationsQuery.isLoading,
+                    count: pendingVerificationsQuery.data?.data?.length ?? null,
+                    description: 'Creative accounts awaiting identity verification review. Each day delayed impacts creator trust.",',
+                    comingSoon: false,
+                  },
+                  {
+                    label: 'Jobs Pending Approval',
+                    icon: BriefcaseBusiness,
+                    priority: 'high' as const,
+                    drillDownTo: '/jobs-marketplace',
+                    isLoading: dashboardStatsQuery.isLoading,
+                    count: dashboardStatsQuery.data?.data?.marketplace_activity.jobs_pending_approval ?? null,
+                    description: 'Marketplace listings awaiting moderation before going live to creatives.',
+                    comingSoon: false,
+                  },
+                  {
+                    label: 'Events Pending Approval',
+                    icon: CalendarCheck2,
+                    priority: 'medium' as const,
+                    drillDownTo: '/events',
+                    isLoading: pendingEventsQuery.isLoading,
+                    count: pendingEventsQuery.data?.total ?? null,
+                    description: 'Submitted events awaiting review and approval before being published publicly.',
+                    comingSoon: false,
+                  },
+                  {
+                    label: 'Reports Pending Review',
+                    icon: AlertTriangle,
+                    priority: 'medium' as const,
+                    drillDownTo: '/moderation',
+                    isLoading: false,
+                    count: null,
+                    description: 'User-submitted content or account reports needing moderator action.',
+                    comingSoon: true,
+                  },
+                  {
+                    label: 'Flagged Accounts',
+                    icon: Flag,
+                    priority: 'low' as const,
+                    drillDownTo: '/moderation',
+                    isLoading: false,
+                    count: null,
+                    description: 'Accounts flagged for suspicious activity or policy violations.',
+                    comingSoon: true,
+                  },
+                ] as const).map((item) => {
+                  const Icon = item.icon
+                  const priorityColor = item.priority === 'high' ? PALETTE[0] : item.priority === 'medium' ? PALETTE[1] : PALETTE[2]
+                  const hasWork = !item.comingSoon && (item.count ?? 0) > 0
+                  return (
+                    <Link key={item.label} to={item.comingSoon ? '/' : (item.drillDownTo as string)} className={item.comingSoon ? 'pointer-events-none block' : 'block'}>
+                    <Card
+                      className={`group overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm transition-all ${!item.comingSoon ? 'hover:-translate-y-0.5 hover:shadow-lg' : 'opacity-60'}`}
+                    >
+                      <CardContent className='flex items-start gap-3 pt-4 pb-4'>
+                        <div className='rounded-xl p-2 text-white shadow-sm flex-shrink-0 mt-0.5' style={{ backgroundColor: priorityColor }}>
+                          <Icon size={15} />
+                        </div>
+                        <div className='min-w-0 flex-1'>
+                          <div className='flex items-center justify-between gap-2'>
+                            <p className='text-sm font-semibold leading-tight'>{item.label}</p>
+                            {item.comingSoon ? (
+                              <span className='text-[10px] text-muted-foreground rounded-full bg-muted px-2 py-0.5 flex-shrink-0'>Soon</span>
+                            ) : item.isLoading ? (
+                              <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground flex-shrink-0' />
+                            ) : (
+                              <span className='text-xl font-bold tabular-nums flex-shrink-0' style={{ color: hasWork ? priorityColor : 'var(--muted-foreground)' }}>
+                                {item.count ?? '—'}
+                              </span>
+                            )}
+                          </div>
+                          <p className='mt-0.5 text-xs text-muted-foreground leading-snug'>{item.description}</p>
+                          {!item.comingSoon && (
+                            <div className='mt-2 flex items-center gap-1 text-xs font-medium transition-opacity opacity-70 group-hover:opacity-100' style={{ color: priorityColor }}>
+                              <span>Review now</span>
+                              <ChevronRight size={11} />
+                            </div>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                    </Link>
+                  )
+                })}
+              </div>
+            </div>
+
             <div className='grid gap-4 xl:grid-cols-2'>
 
               {/* ── Recent Accounts ── */}
@@ -576,7 +918,7 @@ export function Dashboard() {
                   <div className='flex items-center justify-between'>
                     <div>
                       <CardTitle className='text-base font-semibold'>Recent Accounts</CardTitle>
-                      <CardDescription className='mt-0.5 text-xs'>Latest signups needing attention.</CardDescription>
+                      <CardDescription className='mt-0.5 text-xs'>Purpose: See who just joined and quickly act if needed.</CardDescription>
                     </div>
                     <Badge variant='outline' className='text-xs font-medium border-border/60'>
                       {recentAccounts.length} new
@@ -625,8 +967,9 @@ export function Dashboard() {
                             <div className='min-w-0 flex-1'>
                               <p className='truncate text-sm font-medium leading-tight'>{row.name}</p>
                               <p className='truncate text-xs text-muted-foreground'>{row.email}</p>
+                              <span className='text-[10px] text-muted-foreground'>{row.role} · {row.createdAt}</span>
                             </div>
-                            <div className='flex flex-col items-end gap-1 flex-shrink-0'>
+                            <div className='flex flex-col items-end gap-1.5 flex-shrink-0'>
                               <Badge
                                 variant='outline'
                                 className='border-transparent text-white text-[10px] px-2 py-0'
@@ -634,7 +977,36 @@ export function Dashboard() {
                               >
                                 {row.status}
                               </Badge>
-                              <span className='text-[10px] text-muted-foreground'>{row.role} · {row.createdAt}</span>
+                              <div className='flex gap-1'>
+                                {/* <Button
+                                  size='sm'
+                                  variant='ghost'
+                                  className='h-6 px-2 text-[10px] text-muted-foreground hover:text-foreground'
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    if (!row.username) {
+                                      toast.error('No username available for this profile.')
+                                      return
+                                    }
+                                    setSelectedAccountUsername(row.username)
+                                  }}
+                                >
+                                  <Eye size={11} className='mr-1' />
+                                  View
+                                </Button> */}
+                                {isPending && (
+                                  <Button
+                                    size='sm'
+                                    variant='ghost'
+                                    className='h-6 px-2 text-[10px] hover:text-foreground'
+                                    style={{ color: PALETTE[1] }}
+                                    onClick={(e) => { e.stopPropagation(); void navigate({ to: '/verification-center' }) }}
+                                  >
+                                    <ShieldAlert size={11} className='mr-1' />
+                                    Review
+                                  </Button>
+                                )}
+                              </div>
                             </div>
                           </li>
                         )
@@ -655,7 +1027,7 @@ export function Dashboard() {
                   <div className='flex items-center justify-between'>
                     <div>
                       <CardTitle className='text-base font-semibold'>Recent Jobs & Opportunities</CardTitle>
-                      <CardDescription className='mt-0.5 text-xs'>Latest marketplace opportunities to review.</CardDescription>
+                      <CardDescription className='mt-0.5 text-xs'>Purpose: Monitor marketplace activity and risk.</CardDescription>
                     </div>
                     <Badge variant='outline' className='text-xs font-medium border-border/60'>
                       {recentJobs.filter((j) => j.status !== 'PUBLISHED').length} pending
@@ -684,8 +1056,9 @@ export function Dashboard() {
                               <div className='min-w-0 flex-1'>
                                 <p className='truncate text-sm font-medium leading-tight'>{row.title}</p>
                                 <p className='truncate text-xs text-muted-foreground'>{row.company} · {row.budget}</p>
+                                <span className='text-[10px] text-muted-foreground'>{row.postedAt}</span>
                               </div>
-                              <div className='flex flex-col items-end gap-1 flex-shrink-0'>
+                              <div className='flex flex-col items-end gap-1.5 flex-shrink-0'>
                                 <Badge
                                   variant='outline'
                                   className='border-transparent text-white text-[10px] px-2 py-0'
@@ -693,7 +1066,32 @@ export function Dashboard() {
                                 >
                                   {formatEnumLabel(row.status)}
                                 </Badge>
-                                <span className='text-[10px] text-muted-foreground'>{row.postedAt}</span>
+                                <div className='flex gap-1'>
+                                  {/* <Button
+                                    size='sm'
+                                    variant='ghost'
+                                    className='h-6 px-2 text-[10px] text-muted-foreground hover:text-foreground'
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      setSelectedOpportunityId(row.id)
+                                    }}
+                                  >
+                                    <Eye size={11} className='mr-1' />
+                                    View
+                                  </Button> */}
+                                  {isPending && (
+                                    <Button
+                                      size='sm'
+                                      variant='ghost'
+                                      className='h-6 px-2 text-[10px] hover:text-foreground'
+                                      style={{ color: PALETTE[2] }}
+                                      onClick={(e) => { e.stopPropagation(); void navigate({ to: '/jobs-marketplace' }) }}
+                                    >
+                                      <Clock3 size={11} className='mr-1' />
+                                      Review
+                                    </Button>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           </li>
@@ -712,25 +1110,180 @@ export function Dashboard() {
             </div>
           </TabsContent>
 
-          <TabsContent value='activity-feed'>
-            <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
-              <CardHeader className='border-b bg-background/60'>
-                <CardTitle>Activity Feed</CardTitle>
-                <CardDescription>Latest admin actions and platform events for audit visibility.</CardDescription>
-              </CardHeader>
-              <CardContent className='space-y-3'>
-                {activityFeed.map((item, index) => (
-                  <div key={`${item.message}-${item.time}`} className='flex items-start justify-between rounded-xl border border-border/70 bg-background/70 px-4 py-3 shadow-sm'>
-                    <div>
-                      <p className='text-sm font-medium'>{item.message}</p>
-                      <p className='mt-1 text-xs' style={{ color: index % 2 === 0 ? PALETTE[5] : PALETTE[4] }}>{item.type}</p>
+          <TabsContent value='activity-feed' className='space-y-4'>
+            <div className='grid gap-4 md:grid-cols-2'>
+              {/* ── Admin Actions ── */}
+              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
+                <CardHeader className='border-b bg-background/60 pb-3'>
+                  <div className='flex items-center gap-2'>
+                    <div className='rounded-lg p-1.5 text-white shadow-sm' style={{ backgroundColor: PALETTE[5] }}>
+                      <ShieldAlert size={14} />
                     </div>
-                    <p className='text-muted-foreground text-xs'>{item.time}</p>
+                    <div>
+                      <CardTitle className='text-base'>Admin Actions</CardTitle>
+                      <CardDescription className='text-xs'>Recent verification reviews and moderation decisions.</CardDescription>
+                    </div>
                   </div>
-                ))}
-              </CardContent>
-            </Card>
+                </CardHeader>
+                <CardContent className='pt-3'>
+                  {approvedVerificationsQuery.isLoading || rejectedVerificationsQuery.isLoading ? (
+                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground'>Loading…</div>
+                  ) : adminFeedItems.length === 0 ? (
+                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground'>No admin actions found.</div>
+                  ) : (
+                    <div className='space-y-2'>
+                      {adminFeedItems.map((item) => {
+                        const isApproved = item.subtype === 'verification-approved'
+                        const Icon = isApproved ? ShieldCheck : ShieldAlert
+                        const color = isApproved ? '#22c55e' : PALETTE[0]
+                        return (
+                          <div key={item.id} className='flex items-start gap-3 rounded-xl border border-border/70 bg-background/70 px-3 py-2.5 shadow-sm'>
+                            <div className='mt-0.5 shrink-0 rounded-md p-1.5 text-white shadow-sm' style={{ backgroundColor: color }}>
+                              <Icon size={12} />
+                            </div>
+                            <div className='min-w-0 flex-1'>
+                              <p className='text-sm'>{item.message}</p>
+                              <p className='mt-0.5 text-xs text-muted-foreground'>{formatRelativeTime(item.timestamp)}</p>
+                            </div>
+                            {item.href && (
+                              <Link to={item.href} className='mt-0.5 shrink-0 text-muted-foreground transition-colors hover:text-foreground'>
+                                <ChevronRight size={14} />
+                              </Link>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* ── Platform Events ── */}
+              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
+                <CardHeader className='border-b bg-background/60 pb-3'>
+                  <div className='flex items-center gap-2'>
+                    <div className='rounded-lg p-1.5 text-white shadow-sm' style={{ backgroundColor: PALETTE[4] }}>
+                      <Flag size={14} />
+                    </div>
+                    <div>
+                      <CardTitle className='text-base'>Platform Events</CardTitle>
+                      <CardDescription className='text-xs'>Recently created jobs, events, and resources on the platform.</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className='pt-3'>
+                  {recentEventsActivityQuery.isLoading || recentResourcesQuery.isLoading ? (
+                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground'>Loading…</div>
+                  ) : platformFeedItems.length === 0 ? (
+                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground'>No platform events found.</div>
+                  ) : (
+                    <div className='space-y-2'>
+                      {platformFeedItems.map((item) => {
+                        const subtypeConfig = {
+                          'event-created': { Icon: CalendarCheck2, color: PALETTE[4] },
+                          'resource-uploaded': { Icon: BookOpen, color: PALETTE[3] },
+                          'job-posted': { Icon: BriefcaseBusiness, color: PALETTE[1] },
+                        } as const
+                        const { Icon, color } = subtypeConfig[item.subtype as keyof typeof subtypeConfig] ?? { Icon: FileText, color: PALETTE[2] }
+                        return (
+                          <div key={item.id} className='flex items-start gap-3 rounded-xl border border-border/70 bg-background/70 px-3 py-2.5 shadow-sm'>
+                            <div className='mt-0.5 shrink-0 rounded-md p-1.5 text-white shadow-sm' style={{ backgroundColor: color }}>
+                              <Icon size={12} />
+                            </div>
+                            <div className='min-w-0 flex-1'>
+                              <p className='text-sm'>{item.message}</p>
+                              <p className='mt-0.5 text-xs text-muted-foreground'>{formatRelativeTime(item.timestamp)}</p>
+                            </div>
+                            {item.href && (
+                              <Link to={item.href} className='mt-0.5 shrink-0 text-muted-foreground transition-colors hover:text-foreground'>
+                                <ChevronRight size={14} />
+                              </Link>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
+
+          <Dialog
+            open={Boolean(selectedAccountUsername)}
+            onOpenChange={(open) => {
+              if (!open) setSelectedAccountUsername(null)
+            }}
+          >
+            <DialogContent className='sm:max-w-[560px]'>
+              <DialogHeader>
+                <DialogTitle>Recent Account Details</DialogTitle>
+                <DialogDescription>Fetched from `/api/v1/profiles/public/{'{username}'}`.</DialogDescription>
+              </DialogHeader>
+              {selectedAccountQuery.isLoading ? (
+                <p className='text-sm text-muted-foreground'>Loading account details...</p>
+              ) : selectedAccountQuery.isError ? (
+                <p className='text-sm text-destructive'>Could not load account details.</p>
+              ) : (
+                <div className='space-y-2 text-sm'>
+                  <p><span className='font-medium'>Name:</span> {selectedAccountQuery.data?.data?.official_name || selectedAccountQuery.data?.data?.username || 'N/A'}</p>
+                  <p><span className='font-medium'>Username:</span> {selectedAccountQuery.data?.data?.username || 'N/A'}</p>
+                  <p><span className='font-medium'>Email:</span> {selectedAccountQuery.data?.data?.email || 'N/A'}</p>
+                  <p><span className='font-medium'>Role:</span> {formatEnumLabel(selectedAccountQuery.data?.data?.user_type)}</p>
+                  <p><span className='font-medium'>Status:</span> {formatEnumLabel(selectedAccountQuery.data?.data?.profile_status)}</p>
+                </div>
+              )}
+              <div className='flex justify-end'>
+                <Button
+                  size='sm'
+                  onClick={() => {
+                    setSelectedAccountUsername(null)
+                    void navigate({ to: '/users' })
+                  }}
+                >
+                  Go to Users
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog
+            open={Boolean(selectedOpportunityId)}
+            onOpenChange={(open) => {
+              if (!open) setSelectedOpportunityId(null)
+            }}
+          >
+            <DialogContent className='sm:max-w-[560px]'>
+              <DialogHeader>
+                <DialogTitle>Recent Job Details</DialogTitle>
+                <DialogDescription>Fetched from `/api/v1/opportunities/{'{id}'}`.</DialogDescription>
+              </DialogHeader>
+              {selectedOpportunityQuery.isLoading ? (
+                <p className='text-sm text-muted-foreground'>Loading job details...</p>
+              ) : selectedOpportunityQuery.isError ? (
+                <p className='text-sm text-destructive'>Could not load job details.</p>
+              ) : (
+                <div className='space-y-2 text-sm'>
+                  <p><span className='font-medium'>Title:</span> {selectedOpportunityQuery.data?.data?.title || 'N/A'}</p>
+                  <p><span className='font-medium'>Company:</span> {String(selectedOpportunityQuery.data?.data?.hiring_company_name || selectedOpportunityQuery.data?.data?.hiring_company_website || 'N/A')}</p>
+                  <p><span className='font-medium'>Status:</span> {formatEnumLabel(String(selectedOpportunityQuery.data?.data?.status || 'UNKNOWN'))}</p>
+                  <p><span className='font-medium'>Type:</span> {formatEnumLabel(String(selectedOpportunityQuery.data?.data?.opportunity_type || 'N/A'))}</p>
+                  <p><span className='font-medium'>Location:</span> {formatEnumLabel(String(selectedOpportunityQuery.data?.data?.work_location || 'N/A'))}</p>
+                </div>
+              )}
+              <div className='flex justify-end'>
+                <Button
+                  size='sm'
+                  onClick={() => {
+                    setSelectedOpportunityId(null)
+                    void navigate({ to: '/jobs-marketplace' })
+                  }}
+                >
+                  Go to Jobs Marketplace
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </Tabs>
       </Main>
     </>
