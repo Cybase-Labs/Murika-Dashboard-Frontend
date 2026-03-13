@@ -23,6 +23,16 @@ export async function getPublicProfileByUsername(username: string): Promise<ResB
         });
 }
 
+export async function getProfileById(id: string): Promise<ResBodyDTO<ProfileDTO>> {
+    return apiClient.get(`/v1/profiles/${encodeURIComponent(id)}`)
+        .then(response => {
+            return response.data;
+        })
+        .catch(error => {
+            throw error;
+        });
+}
+
 export async function activateProfile(profileId: string): Promise<ResBodyDTO<ProfileDTO>> {
     return apiClient.put(`/v1/profiles/${profileId}/activate`)
         .then(response => {
