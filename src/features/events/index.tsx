@@ -232,7 +232,7 @@ export function EventsManagementPage() {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div className='flex items-center justify-between'>
+        <div className='flex items-start flex-col md:flex-row justify-between gap-y-3'>
           <div>
             <h1 className='text-lg font-semibold tracking-tight'>Events Management</h1>
             <p className='text-muted-foreground mt-1 text-sm'>

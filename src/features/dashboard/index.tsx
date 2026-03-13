@@ -606,8 +606,8 @@ export function Dashboard() {
       <Main className='flex flex-1 flex-col gap-4 bg-gradient-to-b from-background to-muted/20 sm:gap-6'>
         <div className='flex flex-wrap items-start justify-between gap-3'>
           <div>
-            <h1 className='text-2xl font-bold tracking-tight'>Operations Dashboard</h1>
-            <p className='text-muted-foreground text-sm'>Action-focused overview for signups, marketplace, moderation, and trust. Use the period switcher above to filter all metrics and charts by time range.</p>
+            <h1 className='text-xl sm:text-2xl font-bold tracking-tight'>Operations Dashboard</h1>
+            <p className='text-muted-foreground text-xs sm:text-sm'>Action-focused overview for signups, marketplace, moderation, and trust. Use the period switcher above to filter all metrics and charts by time range.</p>
           </div>
           {selectedPeriod === 'custom' && (
             <div className='flex flex-col gap-2'>
@@ -621,7 +621,7 @@ export function Dashboard() {
         </div>
 
         <Tabs defaultValue='overview' className='space-y-4'>
-          <TabsList className='rounded-xl border bg-background/80 shadow-sm backdrop-blur'>
+          <TabsList className='rounded-xl border bg-background/80 shadow-sm backdrop-blur w-full sm:w-auto'>
             <TabsTrigger value='overview'>Overview</TabsTrigger>
             <TabsTrigger value='action-center'>Action Center</TabsTrigger>
             <TabsTrigger value='activity-feed'>Activity Feed</TabsTrigger>
@@ -708,7 +708,7 @@ export function Dashboard() {
                   })}
                 </div>
               </CardHeader>
-              <CardContent className='h-[260px] pt-4 px-2'>
+              <CardContent className='h-[200px] sm:h-[260px] pt-4 px-2'>
                 {accountCreationData.length > 0 ? (
                   <ResponsiveContainer width='100%' height='100%'>
                     <LineChart data={accountCreationData} margin={{ top: 4, right: 12, left: -10, bottom: 0 }}>
@@ -763,7 +763,7 @@ export function Dashboard() {
                   })}
                 </div>
               </CardHeader>
-              <CardContent className='h-[260px] pt-4 px-2'>
+              <CardContent className='h-[200px] sm:h-[260px] pt-4 px-2'>
                 {jobsApplicationsData.length > 0 ? (
                   <ResponsiveContainer width='100%' height='100%'>
                     <ComposedChart data={jobsApplicationsData} margin={{ top: 4, right: 12, left: -10, bottom: 0 }} barCategoryGap='30%'>
@@ -910,7 +910,7 @@ export function Dashboard() {
               </div>
             </div>
 
-            <div className='grid gap-4 xl:grid-cols-2'>
+            <div className='grid gap-4 lg:grid-cols-2'>
 
               {/* ── Recent Accounts ── */}
               <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
@@ -948,7 +948,7 @@ export function Dashboard() {
                                 : PALETTE[4]
                         const isPending = row.status.toLowerCase().includes('pending')
                         return (
-                          <li key={`${row.email}-${row.createdAt}`} className='flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors'>
+                          <li key={`${row.email}-${row.createdAt}`} className='flex items-center gap-3 px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-muted/30 transition-colors'>
                             <div
                               className='relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white shadow-sm'
                               style={{ backgroundColor: roleColor }}
@@ -1052,7 +1052,7 @@ export function Dashboard() {
                               className='w-1 flex-shrink-0 rounded-l-sm'
                               style={{ backgroundColor: isPending ? PALETTE[2] : PALETTE[4] }}
                             />
-                            <div className='flex flex-1 items-center gap-3 px-3 py-3'>
+                            <div className='flex flex-1 items-center gap-3 px-3 py-2.5 sm:py-3'>
                               <div className='min-w-0 flex-1'>
                                 <p className='truncate text-sm font-medium leading-tight'>{row.title}</p>
                                 <p className='truncate text-xs text-muted-foreground'>{row.company} · {row.budget}</p>
