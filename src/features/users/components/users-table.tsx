@@ -38,7 +38,7 @@ type DataTableProps = {
 export function UsersTable({ search, navigate }: DataTableProps) {
   // Local UI-only states
   const [rowSelection, setRowSelection] = useState({})
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({ phone: true })
   const [sorting, setSorting] = useState<SortingState>([])
 
   // Synced with URL states (keys/defaults mirror users route search schema)
