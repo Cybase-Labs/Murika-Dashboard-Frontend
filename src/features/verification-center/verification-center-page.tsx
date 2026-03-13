@@ -240,7 +240,7 @@ export function VerificationCenterPage() {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div className='flex items-center justify-between'>
+                    <div className='flex flex-wrap items-center justify-between gap-2'>
           <div>
             <h1 className='text-lg font-semibold tracking-tight'>Verification Center</h1>
             <p className='text-foreground mt-1 text-sm'>
@@ -272,17 +272,17 @@ export function VerificationCenterPage() {
         </div>
 
         <Tabs defaultValue='requests' className='space-y-4'>
-          <TabsList className='bg-muted/70'>
-            <TabsTrigger value='requests'>Verification Requests</TabsTrigger>
-            <TabsTrigger value='documents'>Unverified Documents</TabsTrigger>
-            <TabsTrigger value='types'>Document Types</TabsTrigger>
+          <TabsList className='bg-muted/70 h-auto w-full flex-nowrap justify-start overflow-x-auto'>
+            <TabsTrigger value='requests' className='shrink-0'>Verification Requests</TabsTrigger>
+            <TabsTrigger value='documents' className='shrink-0'>Unverified Documents</TabsTrigger>
+            <TabsTrigger value='types' className='shrink-0'>Document Types</TabsTrigger>
           </TabsList>
 
           <TabsContent value='requests' className='space-y-4'>
             <Tabs value={requestsView} onValueChange={(value) => setRequestsView(value as 'pending' | 'all')} className='space-y-4'>
-              <TabsList className='bg-muted/60'>
-                <TabsTrigger value='pending'>Pending Requests</TabsTrigger>
-                <TabsTrigger value='all'>All Requests</TabsTrigger>
+              <TabsList className='bg-muted/60 h-auto w-full flex-nowrap justify-start overflow-x-auto'>
+                <TabsTrigger value='pending' className='shrink-0'>Pending Requests</TabsTrigger>
+                <TabsTrigger value='all' className='shrink-0'>All Requests</TabsTrigger>
               </TabsList>
               <TabsContent value='pending'>
                 <Card className='overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/25'>
@@ -290,7 +290,7 @@ export function VerificationCenterPage() {
                     <CardTitle>Pending Requests</CardTitle>
                     <CardDescription>Pending requests that require an approval decision.</CardDescription>
                   </CardHeader>
-                  <CardContent className='rounded-md p-0'>
+                  <CardContent className='rounded-md p-0 overflow-x-auto'>
                     <Table>
                       <TableHeader>
                         <TableRow>
@@ -402,7 +402,7 @@ export function VerificationCenterPage() {
                       </Select>
                       <Button variant='outline' onClick={() => { setReqSearch(''); setReqStatus(''); setReqProfileId(''); setReqPage(1); setReqLimit(10) }}>Reset</Button>
                     </div>
-                    <div className='rounded-md border'>
+                    <div className='rounded-md border overflow-x-auto'>
                       <Table>
                         <TableHeader>
                           <TableRow>
@@ -454,7 +454,7 @@ export function VerificationCenterPage() {
                         </TableBody>
                       </Table>
                     </div>
-                    <div className='flex items-center justify-between'>
+                    <div className='flex flex-wrap items-start justify-between gap-3'>
                       <p className='text-sm text-muted-foreground'>Page {requestsQuery.data?.page ?? reqPage} of {requestsQuery.data?.totalPages ?? 1}</p>
                       <div className='flex gap-2'>
                         <Button variant='outline' disabled={!requestsQuery.data?.hasPrevPage} onClick={() => setReqPage((prev) => Math.max(prev - 1, 1))}>Previous</Button>
@@ -473,7 +473,7 @@ export function VerificationCenterPage() {
                 <CardTitle>Unverified Legal Documents</CardTitle>
                 <CardDescription>Perform verification or deletion actions without exposing raw IDs.</CardDescription>
               </CardHeader>
-              <CardContent className='rounded-md p-0'>
+              <CardContent className='rounded-md p-0 overflow-x-auto'>
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -555,7 +555,7 @@ export function VerificationCenterPage() {
                   <Button variant='outline' onClick={()=>{setTypePage(1); setTypeLimit(10); setTypeSearch(''); setTypeCategory(''); setTypeIsActive('all')}}>Reset</Button>
                 </div>
 
-                <div className='rounded-md border'>
+                <div className='rounded-md border overflow-x-auto'>
                   <Table><TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Category</TableHead><TableHead>Description</TableHead><TableHead>State</TableHead><TableHead>Created</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader><TableBody>
                     {documentTypes.map((row: LegalDocumentTypeDTO) => (
                       <TableRow key={row.id}>
@@ -566,7 +566,7 @@ export function VerificationCenterPage() {
                   </TableBody></Table>
                 </div>
 
-                <div className='flex items-center justify-between'><p className='text-sm text-muted-foreground'>Page {typesQuery.data?.page ?? typePage} of {typesQuery.data?.totalPages ?? 1}</p><div className='flex gap-2'><Button variant='outline' disabled={!typesQuery.data?.hasPrevPage} onClick={()=>setTypePage((p)=>Math.max(p-1,1))}>Previous</Button><Button variant='outline' disabled={!typesQuery.data?.hasNextPage} onClick={()=>setTypePage((p)=>p+1)}>Next</Button></div></div>
+                <div className='flex flex-wrap items-center justify-between gap-2'><p className='text-sm text-muted-foreground'>Page {typesQuery.data?.page ?? typePage} of {typesQuery.data?.totalPages ?? 1}</p><div className='flex gap-2'><Button variant='outline' disabled={!typesQuery.data?.hasPrevPage} onClick={()=>setTypePage((p)=>Math.max(p-1,1))}>Previous</Button><Button variant='outline' disabled={!typesQuery.data?.hasNextPage} onClick={()=>setTypePage((p)=>p+1)}>Next</Button></div></div>
               </CardContent>
             </Card>
           </TabsContent>
