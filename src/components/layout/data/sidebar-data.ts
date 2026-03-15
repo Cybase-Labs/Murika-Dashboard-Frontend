@@ -23,6 +23,8 @@ import {
   TagIcon,
   CogIcon,
   HammerIcon,
+  UsersRound,
+  MessageSquareWarning,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -56,6 +58,22 @@ export const sidebarData: SidebarData = {
           title: 'Moderation & Reports',
           icon: ListIcon,
           url: '/moderation',
+        },
+        {
+          title: 'Community',
+          icon: UsersRound,
+          items: [
+            {
+              title: 'Groups',
+              url: '/community/groups',
+              icon: UsersRound,
+            },
+            {
+              title: 'Reports',
+              url: '/community/reports',
+              icon: MessageSquareWarning,
+            },
+          ],
         },
         {
           title: 'Content Management',

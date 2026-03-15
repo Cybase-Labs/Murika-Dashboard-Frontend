@@ -1,0 +1,43 @@
+export type CommunityReportStatus = 'PENDING' | 'REVIEWED' | 'RESOLVED'
+
+export interface CommunityGroupDTO {
+  id: string
+  name: string
+  description?: string | null
+  profile_image_id?: string | null
+  profile_url?: string | null
+  is_active?: boolean
+  member_count?: number
+  members_count?: number
+  created_at?: string
+  updated_at?: string
+}
+
+export interface CreateCommunityGroupDTO {
+  name: string
+  description: string
+  profile_image_id?: string
+  profile_url?: string
+}
+
+export interface UpdateCommunityGroupDTO {
+  name?: string
+  description?: string
+  profile_image_id?: string
+  profile_url?: string
+  is_active?: boolean
+}
+
+export interface CommunityReportDTO {
+  id: string
+  status: CommunityReportStatus
+  reason?: string | null
+  post_id?: string | null
+  post_title?: string | null
+  post_excerpt?: string | null
+  reporter_id?: string | null
+  reporter_name?: string | null
+  reporter_email?: string | null
+  created_at?: string
+  updated_at?: string
+}
