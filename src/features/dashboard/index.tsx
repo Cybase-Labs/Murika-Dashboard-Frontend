@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, getRouteApi, useNavigate } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Bar,
   ComposedChart,
@@ -12,7 +12,19 @@ import {
   YAxis,
 } from 'recharts'
 import { toast } from 'sonner'
+import {
+  createCommunityGroup,
+  deleteCommunityGroup,
+  getCommunityGroups,
+  getCommunityReports,
+  getCommunityGroupById,
+  removeCommunityReportedPost,
+  updateCommunityGroup,
+  updateCommunityReportStatus,
+} from '@/api/community'
+import { filesBaseURL } from '@/api/client'
 import { getEvents } from '@/api/events'
+import { uploadFile } from '@/api/files'
 import { getOpportunityById, getPaginatedOpportunities } from '@/api/opportunities'
 import { getPaginatedProfiles, getPublicProfileByUsername } from '@/api/portfolio'
 import { getAccountCreationOverview, getDashboardStats, getJobsApplicationsOverview } from '@/api/stats'
@@ -20,6 +32,12 @@ import { getPaginatedVerificationRequests, getPendingVerificationRequests } from
 import { getPaginatedResources } from '@/api/resources'
 import type { OpportunityDTO } from '@/api/types/opportunities'
 import type { ProfileDTO } from '@/api/types/portfolio'
+import { EFileType } from '@/api/types/files'
+import type {
+  CommunityGroupDTO,
+  CommunityReportDTO,
+  CommunityReportStatus,
+} from '@/api/types/community'
 import type {
   AccountCreationOverviewPointDTO,
   DashboardStatsDTO,
@@ -39,10 +57,14 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   AlertTriangle,
+  CheckCircle2,
   BookOpen,
   BriefcaseBusiness,
   CalendarCheck2,
@@ -51,10 +73,20 @@ import {
   Clock3,
   FileText,
   Flag,
+  MessageSquareWarning,
+  PlusCircle,
+  ImagePlus,
+  Loader2,
+  Trash2,
+  Eye,
+  EyeOff,
+  UsersRound,
   ShieldAlert,
   ShieldCheck,
+  Pencil,
   UserPlus2,
   Users,
+  X,
 } from 'lucide-react'
 
 const route = getRouteApi('/_authenticated/')
@@ -75,6 +107,7 @@ type MetricCard = {
 }
 
 const PALETTE = ['#f71849', '#f98d21', '#fed41e', '#aee50b', '#9867f6', '#582898'] as const
+const DESTRUCTIVE_CONFIRM_SECONDS = 5
 type JobsOverviewKey = 'total_jobs' | 'approved_jobs' | 'pending_jobs' | 'applications'
 type AccountOverviewKey = 'creatives' | 'hubs' | 'supporters' | 'clients'
 
@@ -98,6 +131,15 @@ type RecentOpportunityRow = {
   postedAt: string
 }
 
+type CommunityGroupFormState = {
+  id?: string
+  name: string
+  description: string
+  profile_image_id: string
+  profile_url: string
+  is_active: boolean
+}
+
 const formatMetricValue = (value: number | string) =>
   typeof value === 'number' ? new Intl.NumberFormat().format(value) : value
 
@@ -111,6 +153,18 @@ const formatShortDate = (isoDate?: string) => {
 const formatEnumLabel = (value?: string) => {
   if (!value) return 'Unknown'
   return value.toLowerCase().split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
+}
+
+const getCommunityReportStatusColor = (status?: CommunityReportStatus) => {
+  if (status === 'RESOLVED') return PALETTE[3]
+  if (status === 'REVIEWED') return PALETTE[4]
+  return PALETTE[0]
+}
+
+const getCommunityGroupImageSrc = (profileImageId?: string, profileUrl?: string) => {
+  const fileId = profileImageId?.trim()
+  if (fileId) return `${filesBaseURL}/v1/files/stream/id/${fileId}`
+  return profileUrl?.trim() || ''
 }
 
 const getBudgetRangeLabel = (opportunity: OpportunityDTO) => {
@@ -340,12 +394,30 @@ type FeedItem = {
 }
 
 export function Dashboard() {
+  const queryClient = useQueryClient()
   const search: Record<string, unknown> = route.useSearch()
   const selectedPeriod = typeof search.period === 'string' ? search.period : 'all'
   const [customStartDate, setCustomStartDate] = useState<Date | undefined>()
   const [customEndDate, setCustomEndDate] = useState<Date | undefined>()
   const [selectedAccountUsername, setSelectedAccountUsername] = useState<string | null>(null)
   const [selectedOpportunityId, setSelectedOpportunityId] = useState<string | null>(null)
+  const [groupDialogOpen, setGroupDialogOpen] = useState(false)
+  const [groupDialogMode, setGroupDialogMode] = useState<'create' | 'edit'>('create')
+  const [groupForm, setGroupForm] = useState<CommunityGroupFormState>({
+    name: '',
+    description: '',
+    profile_image_id: '',
+    profile_url: '',
+    is_active: true,
+  })
+  const [groupImagePreview, setGroupImagePreview] = useState('')
+  const [isUploadingGroupImage, setIsUploadingGroupImage] = useState(false)
+  const [reportsStatusFilter, setReportsStatusFilter] = useState<'ALL' | CommunityReportStatus>('PENDING')
+  const [deleteGroupTarget, setDeleteGroupTarget] = useState<CommunityGroupDTO | null>(null)
+  const [removePostTarget, setRemovePostTarget] = useState<CommunityReportDTO | null>(null)
+  const [deleteGroupCountdown, setDeleteGroupCountdown] = useState(0)
+  const [removePostCountdown, setRemovePostCountdown] = useState(0)
+  const groupImageInputRef = useRef<HTMLInputElement | null>(null)
   const navigate = useNavigate()
 
   const rangeParams = useMemo(
@@ -468,13 +540,98 @@ export function Dashboard() {
     enabled: Boolean(selectedOpportunityId),
   })
 
+  const communityGroupsQuery = useQuery({
+    queryKey: ['dashboard', 'community-groups'],
+    queryFn: getCommunityGroups,
+  })
+
+  const communityReportsQuery = useQuery({
+    queryKey: ['dashboard', 'community-reports', reportsStatusFilter],
+    queryFn: () =>
+      getCommunityReports({
+        page: 1,
+        limit: 10,
+        status: reportsStatusFilter === 'ALL' ? undefined : reportsStatusFilter,
+      }),
+  })
+
+  const selectedGroupDetailsQuery = useQuery({
+    queryKey: ['dashboard', 'community-group-detail', groupForm.id],
+    queryFn: () => getCommunityGroupById(groupForm.id!),
+    enabled: groupDialogOpen && groupDialogMode === 'edit' && Boolean(groupForm.id),
+  })
+
+  const createGroupMutation = useMutation({
+    mutationFn: createCommunityGroup,
+    onSuccess: () => {
+      toast.success('Community group created')
+      setGroupDialogOpen(false)
+      setGroupDialogMode('create')
+      setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
+      setGroupImagePreview('')
+      queryClient.invalidateQueries({ queryKey: ['dashboard', 'community-groups'] })
+    },
+  })
+
+  const updateGroupMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Partial<CommunityGroupFormState> }) =>
+      updateCommunityGroup(id, {
+        name: payload.name,
+        description: payload.description,
+        profile_image_id: payload.profile_image_id || undefined,
+        profile_url: payload.profile_url || undefined,
+        is_active: payload.is_active,
+      }),
+    onSuccess: () => {
+      toast.success('Community group updated')
+      setGroupDialogOpen(false)
+      setGroupDialogMode('create')
+      setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
+      setGroupImagePreview('')
+      queryClient.invalidateQueries({ queryKey: ['dashboard', 'community-groups'] })
+    },
+  })
+
+  const deleteGroupMutation = useMutation({
+    mutationFn: deleteCommunityGroup,
+    onSuccess: () => {
+      toast.success('Community group deleted')
+      queryClient.invalidateQueries({ queryKey: ['dashboard', 'community-groups'] })
+    },
+  })
+
+  const updateReportStatusMutation = useMutation({
+    mutationFn: ({ reportId, status }: { reportId: string; status: CommunityReportStatus }) =>
+      updateCommunityReportStatus(reportId, status),
+    onSuccess: () => {
+      toast.success('Report status updated')
+      queryClient.invalidateQueries({ queryKey: ['dashboard', 'community-reports'] })
+    },
+  })
+
+  const removeReportedPostMutation = useMutation({
+    mutationFn: removeCommunityReportedPost,
+    onSuccess: () => {
+      toast.success('Reported post removed')
+      queryClient.invalidateQueries({ queryKey: ['dashboard', 'community-reports'] })
+    },
+  })
+
   useEffect(() => {
     const message =
       (dashboardStatsQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
       (accountCreationQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
       (jobsApplicationsQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
       (recentAccountsQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
-      (recentOpportunitiesQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message
+      (recentOpportunitiesQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
+      (communityGroupsQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
+      (communityReportsQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
+      (selectedGroupDetailsQuery.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
+      (createGroupMutation.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
+      (updateGroupMutation.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
+      (deleteGroupMutation.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
+      (updateReportStatusMutation.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ||
+      (removeReportedPostMutation.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message
 
     if (message) toast.error(message)
   }, [
@@ -483,7 +640,53 @@ export function Dashboard() {
     jobsApplicationsQuery.error,
     recentAccountsQuery.error,
     recentOpportunitiesQuery.error,
+    communityGroupsQuery.error,
+    communityReportsQuery.error,
+    selectedGroupDetailsQuery.error,
+    createGroupMutation.error,
+    updateGroupMutation.error,
+    deleteGroupMutation.error,
+    updateReportStatusMutation.error,
+    removeReportedPostMutation.error,
   ])
+
+  useEffect(() => {
+    if (!selectedGroupDetailsQuery.data?.data || groupDialogMode !== 'edit') return
+    const group = selectedGroupDetailsQuery.data.data
+    setGroupForm({
+      id: group.id,
+      name: group.name || '',
+      description: group.description || '',
+      profile_image_id: group.profile_image_id || '',
+      profile_url: group.profile_url || '',
+      is_active: group.is_active ?? true,
+    })
+    setGroupImagePreview(getCommunityGroupImageSrc(group.profile_image_id || '', group.profile_url || ''))
+  }, [selectedGroupDetailsQuery.data, groupDialogMode])
+
+  useEffect(() => {
+    if (!deleteGroupTarget) {
+      setDeleteGroupCountdown(0)
+      return
+    }
+    setDeleteGroupCountdown(DESTRUCTIVE_CONFIRM_SECONDS)
+    const timer = setInterval(() => {
+      setDeleteGroupCountdown((prev) => (prev <= 1 ? 0 : prev - 1))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [deleteGroupTarget])
+
+  useEffect(() => {
+    if (!removePostTarget) {
+      setRemovePostCountdown(0)
+      return
+    }
+    setRemovePostCountdown(DESTRUCTIVE_CONFIRM_SECONDS)
+    const timer = setInterval(() => {
+      setRemovePostCountdown((prev) => (prev <= 1 ? 0 : prev - 1))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [removePostTarget])
 
   const metrics = useMemo(
     () => buildMetrics(dashboardStatsQuery.data?.data, prevDashboardStatsQuery.data?.data),
@@ -590,6 +793,122 @@ export function Dashboard() {
         postedAt: formatShortDate(String(opportunity.created_at || '')),
       }))
   }, [recentOpportunitiesQuery.data?.data])
+
+  const communityGroups = useMemo<CommunityGroupDTO[]>(() => {
+    const groups = communityGroupsQuery.data?.data ?? []
+    return groups.slice().sort((a, b) => (Number(b.members_count || b.member_count || 0) - Number(a.members_count || a.member_count || 0)))
+  }, [communityGroupsQuery.data?.data])
+
+  const communityReports = useMemo<CommunityReportDTO[]>(() => {
+    const reports = communityReportsQuery.data?.data ?? []
+    return reports.slice().sort((a, b) => new Date(String(b.created_at || '')).getTime() - new Date(String(a.created_at || '')).getTime())
+  }, [communityReportsQuery.data?.data])
+
+  const openCreateGroupDialog = () => {
+    setGroupDialogMode('create')
+    setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
+    setGroupImagePreview('')
+    setGroupDialogOpen(true)
+  }
+
+  const openEditGroupDialog = (group: CommunityGroupDTO) => {
+    setGroupDialogMode('edit')
+    setGroupForm({
+      id: group.id,
+      name: group.name || '',
+      description: group.description || '',
+      profile_image_id: group.profile_image_id || '',
+      profile_url: group.profile_url || '',
+      is_active: group.is_active ?? true,
+    })
+    setGroupImagePreview(getCommunityGroupImageSrc(group.profile_image_id || '', group.profile_url || ''))
+    setGroupDialogOpen(true)
+  }
+
+  const clearGroupImage = () => {
+    setGroupImagePreview('')
+    setGroupForm((prev) => ({ ...prev, profile_image_id: '', profile_url: '' }))
+    if (groupImageInputRef.current) groupImageInputRef.current.value = ''
+  }
+
+  const uploadCommunityGroupImage = async (file: File) => {
+    setIsUploadingGroupImage(true)
+    try {
+      const uploaded = await uploadFile(file, EFileType.PROFILE_IMAGE, 'Community group profile image')
+      const returnedUrl =
+        uploaded.cdnUrl ||
+        uploaded.url ||
+        uploaded.thumbnailUrl ||
+        (uploaded.id ? `${filesBaseURL}/v1/files/stream/id/${uploaded.id}` : '')
+
+      const streamedOrReturnedSrc = getCommunityGroupImageSrc(uploaded.id || '', returnedUrl)
+
+      setGroupForm((prev) => ({
+        ...prev,
+        profile_image_id: uploaded.id || prev.profile_image_id,
+        profile_url: returnedUrl || prev.profile_url,
+      }))
+      setGroupImagePreview(streamedOrReturnedSrc)
+      toast.success('Group image uploaded successfully')
+    } catch (error) {
+      const message =
+        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Failed to upload image'
+      toast.error(message)
+    } finally {
+      setIsUploadingGroupImage(false)
+      if (groupImageInputRef.current) groupImageInputRef.current.value = ''
+    }
+  }
+
+  const submitGroupForm = () => {
+    if (!groupForm.name.trim() || !groupForm.description.trim()) {
+      toast.error('Group name and description are required')
+      return
+    }
+    if (groupDialogMode === 'create') {
+      createGroupMutation.mutate({
+        name: groupForm.name.trim(),
+        description: groupForm.description.trim(),
+        profile_image_id: groupForm.profile_image_id.trim() || undefined,
+        profile_url: groupForm.profile_url.trim() || undefined,
+      })
+      return
+    }
+    if (!groupForm.id) return
+    updateGroupMutation.mutate({
+      id: groupForm.id,
+      payload: {
+        name: groupForm.name.trim(),
+        description: groupForm.description.trim(),
+        profile_image_id: groupForm.profile_image_id.trim() || undefined,
+        profile_url: groupForm.profile_url.trim() || undefined,
+        is_active: groupForm.is_active,
+      },
+    })
+  }
+
+  const requestDeleteGroup = (group: CommunityGroupDTO) => {
+    setDeleteGroupTarget(group)
+  }
+
+  const confirmDeleteGroup = () => {
+    if (!deleteGroupTarget || deleteGroupCountdown > 0) return
+    deleteGroupMutation.mutate(deleteGroupTarget.id, {
+      onSuccess: () => setDeleteGroupTarget(null),
+    })
+  }
+
+  const requestRemoveReportedPost = (report: CommunityReportDTO) => {
+    setRemovePostTarget(report)
+  }
+
+  const confirmRemoveReportedPost = () => {
+    if (!removePostTarget || removePostCountdown > 0) return
+    removeReportedPostMutation.mutate(removePostTarget.id, {
+      onSuccess: () => setRemovePostTarget(null),
+    })
+  }
 
   return (
     <>
@@ -874,39 +1193,252 @@ export function Dashboard() {
                   const hasWork = !item.comingSoon && (item.count ?? 0) > 0
                   return (
                     <Link key={item.label} to={item.comingSoon ? '/' : (item.drillDownTo as string)} className={item.comingSoon ? 'pointer-events-none block' : 'block'}>
-                    <Card
-                      className={`group overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm transition-all ${!item.comingSoon ? 'hover:-translate-y-0.5 hover:shadow-lg' : 'opacity-60'}`}
-                    >
-                      <CardContent className='flex items-start gap-3 pt-4 pb-4'>
-                        <div className='rounded-xl p-2 text-white shadow-sm flex-shrink-0 mt-0.5' style={{ backgroundColor: priorityColor }}>
-                          <Icon size={15} />
-                        </div>
-                        <div className='min-w-0 flex-1'>
-                          <div className='flex items-center justify-between gap-2'>
-                            <p className='text-sm font-semibold leading-tight'>{item.label}</p>
-                            {item.comingSoon ? (
-                              <span className='text-[10px] text-muted-foreground rounded-full bg-muted px-2 py-0.5 flex-shrink-0'>Soon</span>
-                            ) : item.isLoading ? (
-                              <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground flex-shrink-0' />
-                            ) : (
-                              <span className='text-xl font-bold tabular-nums flex-shrink-0' style={{ color: hasWork ? priorityColor : 'var(--muted-foreground)' }}>
-                                {item.count ?? '—'}
-                              </span>
+                      <Card
+                        className={`group overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm transition-all ${!item.comingSoon ? 'hover:-translate-y-0.5 hover:shadow-lg' : 'opacity-60'}`}
+                      >
+                        <CardContent className='flex items-start gap-3 pt-4 pb-4'>
+                          <div className='rounded-xl p-2 text-white shadow-sm flex-shrink-0 mt-0.5' style={{ backgroundColor: priorityColor }}>
+                            <Icon size={15} />
+                          </div>
+                          <div className='min-w-0 flex-1'>
+                            <div className='flex items-center justify-between gap-2'>
+                              <p className='text-sm font-semibold leading-tight'>{item.label}</p>
+                              {item.comingSoon ? (
+                                <span className='text-[10px] text-muted-foreground rounded-full bg-muted px-2 py-0.5 flex-shrink-0'>Soon</span>
+                              ) : item.isLoading ? (
+                                <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground flex-shrink-0' />
+                              ) : (
+                                <span className='text-xl font-bold tabular-nums flex-shrink-0' style={{ color: hasWork ? priorityColor : 'var(--muted-foreground)' }}>
+                                  {item.count ?? '—'}
+                                </span>
+                              )}
+                            </div>
+                            <p className='mt-0.5 text-xs text-muted-foreground leading-snug'>{item.description}</p>
+                            {!item.comingSoon && (
+                              <div className='mt-2 flex items-center gap-1 text-xs font-medium transition-opacity opacity-70 group-hover:opacity-100' style={{ color: priorityColor }}>
+                                <span>Review now</span>
+                                <ChevronRight size={11} />
+                              </div>
                             )}
                           </div>
-                          <p className='mt-0.5 text-xs text-muted-foreground leading-snug'>{item.description}</p>
-                          {!item.comingSoon && (
-                            <div className='mt-2 flex items-center gap-1 text-xs font-medium transition-opacity opacity-70 group-hover:opacity-100' style={{ color: priorityColor }}>
-                              <span>Review now</span>
-                              <ChevronRight size={11} />
-                            </div>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
+                        </CardContent>
+                      </Card>
                     </Link>
                   )
                 })}
+              </div>
+            </div>
+
+            {/* ── Community Ops ── */}
+            <div className='space-y-3'>
+              <div className='flex items-center gap-3'>
+                <div>
+                  <h2 className='text-sm font-semibold'>Community Ops</h2>
+                  <p className='text-[11px] text-muted-foreground mt-0.5'>
+                    Manage community groups and moderation reports directly from the dashboard.
+                  </p>
+                </div>
+                <div className='flex-1 border-t border-border/40 self-start mt-2.5' />
+              </div>
+
+              <div className='grid gap-4 lg:grid-cols-2'>
+                <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
+                  <CardHeader className='border-b bg-background/60 pb-3'>
+                    <div className='flex items-center justify-between gap-2'>
+                      <div className='flex items-center gap-2'>
+                        <div className='rounded-lg p-1.5 text-white shadow-sm' style={{ backgroundColor: PALETTE[4] }}>
+                          <UsersRound size={14} />
+                        </div>
+                        <div>
+                          <CardTitle className='text-base'>Community Groups</CardTitle>
+                          <CardDescription className='text-xs'>Create, edit, and delete groups.</CardDescription>
+                        </div>
+                      </div>
+                      <Button size='sm' className='h-8 text-xs' style={{ backgroundColor: PALETTE[4], color: 'white' }} onClick={openCreateGroupDialog}>
+                        <PlusCircle size={12} className='mr-1' />
+                        Add Group
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className='p-0'>
+                    {communityGroupsQuery.isLoading ? (
+                      <div className='flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground'>
+                        <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' />
+                        Loading community groups...
+                      </div>
+                    ) : communityGroups.length === 0 ? (
+                      <div className='px-4 py-6 text-sm text-muted-foreground'>No groups found.</div>
+                    ) : (
+                      <ul className='divide-y divide-border/40'>
+                        {communityGroups.slice(0, 8).map((group) => {
+                          const members = Number(group.members_count || group.member_count || 0)
+                          const groupImageSrc = getCommunityGroupImageSrc(group.profile_image_id || '', group.profile_url || '')
+                          return (
+                            <li key={group.id} className='px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-muted/30 transition-colors'>
+                              <div className='flex items-start justify-between gap-2'>
+                                <div className='min-w-0 flex items-start gap-3'>
+                                  <div
+                                    className='relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg border border-border/60 bg-muted/30'
+                                    style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.04)' }}
+                                  >
+                                    {groupImageSrc ? (
+                                      <img
+                                        src={groupImageSrc}
+                                        alt={group.name || 'Group image'}
+                                        className='h-full w-full object-cover'
+                                        loading='lazy'
+                                        onError={(event) => {
+                                          event.currentTarget.style.display = 'none'
+                                        }}
+                                      />
+                                    ) : (
+                                      <div className='flex h-full w-full items-center justify-center text-[10px] text-muted-foreground'>
+                                        IMG
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className='min-w-0'>
+                                    <p className='truncate text-sm font-medium'>{group.name || 'Unnamed group'}</p>
+                                    <p className='mt-0.5 line-clamp-2 text-xs text-muted-foreground'>{group.description || 'No description'}</p>
+                                    <div className='mt-1.5 flex items-center gap-2'>
+                                      <Badge
+                                        variant='outline'
+                                        className='border-transparent text-white text-[10px] px-2 py-0'
+                                        style={{ backgroundColor: group.is_active === false ? PALETTE[0] : PALETTE[3] }}
+                                      >
+                                        {group.is_active === false ? 'Inactive' : 'Active'}
+                                      </Badge>
+                                      <span className='text-[10px] text-muted-foreground'>{new Intl.NumberFormat().format(members)} members</span>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className='flex gap-1'>
+                                  <Button
+                                    size='sm'
+                                    variant='ghost'
+                                    className='h-7 px-2 text-[10px]'
+                                    style={{ color: PALETTE[4] }}
+                                    onClick={() => openEditGroupDialog(group)}
+                                  >
+                                    <Pencil size={11} className='mr-1' />
+                                    Edit
+                                  </Button>
+                                  <Button
+                                    size='sm'
+                                    variant='ghost'
+                                    className='h-7 px-2 text-[10px]'
+                                    style={{ color: PALETTE[0] }}
+                                    disabled={deleteGroupMutation.isPending}
+                                    onClick={() => requestDeleteGroup(group)}
+                                  >
+                                    <Trash2 size={11} className='mr-1' />
+                                    Delete
+                                  </Button>
+                                </div>
+                              </div>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
+                  <CardHeader className='border-b bg-background/60 pb-3'>
+                    <div className='flex items-center justify-between gap-2'>
+                      <div className='flex items-center gap-2'>
+                        <div className='rounded-lg p-1.5 text-white shadow-sm' style={{ backgroundColor: PALETTE[0] }}>
+                          <MessageSquareWarning size={14} />
+                        </div>
+                        <div>
+                          <CardTitle className='text-base'>Community Reports</CardTitle>
+                          <CardDescription className='text-xs'>Review reports and remove violating posts.</CardDescription>
+                        </div>
+                      </div>
+                      <div className='flex items-center gap-1 rounded-full border border-border/60 bg-background/70 p-1'>
+                        {(['ALL', 'PENDING', 'REVIEWED', 'RESOLVED'] as const).map((status) => (
+                          <Button
+                            key={status}
+                            size='sm'
+                            variant='ghost'
+                            className='h-7 px-2 text-[10px]'
+                            style={{
+                              color: reportsStatusFilter === status ? 'white' : 'var(--muted-foreground)',
+                              backgroundColor: reportsStatusFilter === status ? PALETTE[0] : 'transparent',
+                            }}
+                            onClick={() => setReportsStatusFilter(status)}
+                          >
+                            {status}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className='p-0'>
+                    {communityReportsQuery.isLoading ? (
+                      <div className='flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground'>
+                        <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' />
+                        Loading community reports...
+                      </div>
+                    ) : communityReports.length === 0 ? (
+                      <div className='px-4 py-6 text-sm text-muted-foreground'>No reports found for this filter.</div>
+                    ) : (
+                      <ul className='divide-y divide-border/40'>
+                        {communityReports.slice(0, 8).map((report) => (
+                          <li key={report.id} className='px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-muted/30 transition-colors'>
+                            <div className='flex items-start justify-between gap-2'>
+                              <div className='min-w-0'>
+                                <p className='truncate text-sm font-medium'>
+                                  {report.post_title || report.reason || 'Reported post'}
+                                </p>
+                                <p className='mt-0.5 line-clamp-2 text-xs text-muted-foreground'>
+                                  {report.post_excerpt || report.reason || 'No details provided'}
+                                </p>
+                                <div className='mt-1.5 flex items-center gap-2'>
+                                  <Badge
+                                    variant='outline'
+                                    className='border-transparent text-white text-[10px] px-2 py-0'
+                                    style={{ backgroundColor: getCommunityReportStatusColor(report.status) }}
+                                  >
+                                    {report.status}
+                                  </Badge>
+                                  <span className='text-[10px] text-muted-foreground'>{formatShortDate(report.created_at)}</span>
+                                </div>
+                              </div>
+                              <div className='flex gap-1'>
+                                {report.status !== 'RESOLVED' && (
+                                  <Button
+                                    size='sm'
+                                    variant='ghost'
+                                    className='h-7 px-2 text-[10px]'
+                                    style={{ color: PALETTE[4] }}
+                                    disabled={updateReportStatusMutation.isPending}
+                                    onClick={() => updateReportStatusMutation.mutate({ reportId: report.id, status: 'RESOLVED' })}
+                                  >
+                                    <CheckCircle2 size={11} className='mr-1' />
+                                    Resolve
+                                  </Button>
+                                )}
+                                <Button
+                                  size='sm'
+                                  variant='ghost'
+                                  className='h-7 px-2 text-[10px]'
+                                  style={{ color: PALETTE[0] }}
+                                  disabled={removeReportedPostMutation.isPending}
+                                  onClick={() => requestRemoveReportedPost(report)}
+                                >
+                                  <Trash2 size={11} className='mr-1' />
+                                  Remove Post
+                                </Button>
+                              </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </CardContent>
+                </Card>
               </div>
             </div>
 
@@ -1208,6 +1740,233 @@ export function Dashboard() {
               </Card>
             </div>
           </TabsContent>
+
+          <ConfirmDialog
+            open={Boolean(deleteGroupTarget)}
+            onOpenChange={(open) => {
+              if (!open) setDeleteGroupTarget(null)
+            }}
+            title='Delete community group?'
+            desc={
+              <div className='space-y-2 text-sm'>
+                <p>
+                  This will permanently delete{' '}
+                  <span className='font-medium'>{deleteGroupTarget?.name || 'this group'}</span>.
+                </p>
+                <p className='text-xs text-muted-foreground'>
+                  Confirm unlocks in {deleteGroupCountdown}s.
+                </p>
+              </div>
+            }
+            destructive
+            disabled={deleteGroupCountdown > 0}
+            isLoading={deleteGroupMutation.isPending}
+            confirmText={deleteGroupCountdown > 0 ? `Delete (${deleteGroupCountdown}s)` : 'Delete Group'}
+            handleConfirm={confirmDeleteGroup}
+          />
+
+          <ConfirmDialog
+            open={Boolean(removePostTarget)}
+            onOpenChange={(open) => {
+              if (!open) setRemovePostTarget(null)
+            }}
+            title='Remove reported post?'
+            desc={
+              <div className='space-y-2 text-sm'>
+                <p>
+                  This removes the reported post from report{' '}
+                  <span className='font-medium'>{removePostTarget?.id || 'selected report'}</span>.
+                </p>
+                <p className='text-xs text-muted-foreground'>
+                  Confirm unlocks in {removePostCountdown}s.
+                </p>
+              </div>
+            }
+            destructive
+            disabled={removePostCountdown > 0}
+            isLoading={removeReportedPostMutation.isPending}
+            confirmText={removePostCountdown > 0 ? `Remove (${removePostCountdown}s)` : 'Remove Post'}
+            handleConfirm={confirmRemoveReportedPost}
+          />
+
+          <Dialog
+            open={groupDialogOpen}
+            onOpenChange={(open) => {
+              setGroupDialogOpen(open)
+              if (!open) {
+                setGroupDialogMode('create')
+                setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
+                setGroupImagePreview('')
+              }
+            }}
+          >
+            <DialogContent className='sm:max-w-[560px]'>
+              <DialogHeader>
+                <DialogTitle>{groupDialogMode === 'create' ? 'Create Community Group' : 'Edit Community Group'}</DialogTitle>
+                <DialogDescription>
+                  Manage group profile and activation from the dashboard.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className='space-y-3'>
+                <div>
+                  <p className='text-xs font-medium mb-1'>Name</p>
+                  <Input
+                    value={groupForm.name}
+                    onChange={(event) => setGroupForm((prev) => ({ ...prev, name: event.target.value }))}
+                    placeholder='Visual Arts'
+                  />
+                </div>
+                <div>
+                  <p className='text-xs font-medium mb-1'>Description</p>
+                  <Textarea
+                    value={groupForm.description}
+                    onChange={(event) => setGroupForm((prev) => ({ ...prev, description: event.target.value }))}
+                    placeholder='A community for visual artists to share and collaborate'
+                  />
+                </div>
+                <div>
+                  <p className='text-xs font-medium mb-1'>Profile Image</p>
+                  {groupImagePreview ? (
+                    <div className='relative mt-2 overflow-hidden rounded-xl border border-border/60 bg-background'>
+                      <img
+                        src={groupImagePreview}
+                        alt='Community group profile'
+                        className='h-40 w-full object-cover'
+                      />
+                      <div className='absolute right-2 top-2 flex gap-1'>
+                        <Button
+                          type='button'
+                          size='sm'
+                          variant='secondary'
+                          className='h-7 px-2 text-[10px]'
+                          onClick={() => groupImageInputRef.current?.click()}
+                          disabled={isUploadingGroupImage}
+                        >
+                          {isUploadingGroupImage ? (
+                            <>
+                              <Loader2 size={11} className='mr-1 animate-spin' />
+                              Uploading
+                            </>
+                          ) : (
+                            <>
+                              <ImagePlus size={11} className='mr-1' />
+                              Replace
+                            </>
+                          )}
+                        </Button>
+                        <Button
+                          type='button'
+                          size='icon'
+                          variant='secondary'
+                          className='h-7 w-7'
+                          onClick={clearGroupImage}
+                          disabled={isUploadingGroupImage}
+                        >
+                          <X size={12} />
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type='button'
+                      className='mt-2 flex h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border/60 bg-background transition hover:border-primary/40 hover:bg-muted/30'
+                      onClick={() => groupImageInputRef.current?.click()}
+                      disabled={isUploadingGroupImage}
+                    >
+                      {isUploadingGroupImage ? (
+                        <>
+                          <Loader2 className='h-5 w-5 animate-spin text-muted-foreground' />
+                          <span className='text-xs text-muted-foreground'>Uploading image...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ImagePlus className='h-5 w-5 text-muted-foreground' />
+                          <span className='text-xs text-muted-foreground'>Choose image from device</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                  <input
+                    ref={groupImageInputRef}
+                    type='file'
+                    accept='image/*'
+                    className='hidden'
+                    onChange={(event) => {
+                      const file = event.target.files?.[0]
+                      if (file) void uploadCommunityGroupImage(file)
+                    }}
+                  />
+                </div>
+
+                {groupDialogMode === 'edit' && (
+                  <div className='space-y-2'>
+                    <p className='text-xs font-medium'>Group Visibility Status</p>
+                    <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
+                      <button
+                        type='button'
+                        onClick={() => setGroupForm((prev) => ({ ...prev, is_active: true }))}
+                        className={`rounded-lg border p-3 text-left transition ${groupForm.is_active
+                            ? 'border-transparent text-white shadow-sm'
+                            : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
+                          }`}
+                        style={groupForm.is_active ? { backgroundColor: PALETTE[3] } : undefined}
+                      >
+                        <div className='flex items-center gap-2 text-sm font-medium'>
+                          <Eye size={14} />
+                          Active
+                        </div>
+                        <p className={`mt-1 text-xs ${groupForm.is_active ? 'text-white/90' : 'text-muted-foreground'}`}>
+                          Group is visible and members can find it.
+                        </p>
+                      </button>
+                      <button
+                        type='button'
+                        onClick={() => setGroupForm((prev) => ({ ...prev, is_active: false }))}
+                        className={`rounded-lg border p-3 text-left transition ${!groupForm.is_active
+                            ? 'border-transparent text-white shadow-sm'
+                            : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
+                          }`}
+                        style={!groupForm.is_active ? { backgroundColor: PALETTE[0] } : undefined}
+                      >
+                        <div className='flex items-center gap-2 text-sm font-medium'>
+                          <EyeOff size={14} />
+                          Inactive
+                        </div>
+                        <p className={`mt-1 text-xs ${!groupForm.is_active ? 'text-white/90' : 'text-muted-foreground'}`}>
+                          Hides group only. It does not delete it.
+                        </p>
+                      </button>
+                    </div>
+                    <p className='text-[11px] text-muted-foreground'>
+                      To permanently remove a group, use the delete action in the Groups list.
+                    </p>
+                  </div>
+                )}
+
+                <div className='flex justify-end gap-2 pt-2'>
+                  <Button
+                    variant='outline'
+                    onClick={() => {
+                      setGroupDialogOpen(false)
+                      setGroupDialogMode('create')
+                      setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
+                      setGroupImagePreview('')
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={submitGroupForm}
+                    disabled={createGroupMutation.isPending || updateGroupMutation.isPending || selectedGroupDetailsQuery.isLoading}
+                    style={{ backgroundColor: groupDialogMode === 'create' ? PALETTE[4] : PALETTE[5], color: 'white' }}
+                  >
+                    {createGroupMutation.isPending || updateGroupMutation.isPending ? 'Saving...' : groupDialogMode === 'create' ? 'Create Group' : 'Save Changes'}
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
 
           <Dialog
             open={Boolean(selectedAccountUsername)}
