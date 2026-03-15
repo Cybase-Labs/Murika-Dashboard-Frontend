@@ -1977,7 +1977,6 @@ export function Dashboard() {
             <DialogContent className='sm:max-w-[560px]'>
               <DialogHeader>
                 <DialogTitle>Recent Account Details</DialogTitle>
-                <DialogDescription>Fetched from `/api/v1/profiles/public/{'{username}'}`.</DialogDescription>
               </DialogHeader>
               {selectedAccountQuery.isLoading ? (
                 <p className='text-sm text-muted-foreground'>Loading account details...</p>
@@ -2015,7 +2014,6 @@ export function Dashboard() {
             <DialogContent className='sm:max-w-[560px]'>
               <DialogHeader>
                 <DialogTitle>Recent Job Details</DialogTitle>
-                <DialogDescription>Fetched from `/api/v1/opportunities/{'{id}'}`.</DialogDescription>
               </DialogHeader>
               {selectedOpportunityQuery.isLoading ? (
                 <p className='text-sm text-muted-foreground'>Loading job details...</p>
