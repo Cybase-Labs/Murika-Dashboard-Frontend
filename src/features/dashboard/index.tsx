@@ -61,7 +61,6 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -93,6 +92,7 @@ const route = getRouteApi('/_authenticated/')
 
 type Trend = 'up' | 'down'
 type MetricGroup = 'User Growth' | 'Marketplace Activity' | 'Content' | 'Trust'
+type DashboardSection = 'overview' | 'action-center' | 'activity-feed'
 
 type MetricCard = {
   title: string
@@ -305,7 +305,7 @@ const buildMetrics = (stats?: DashboardStatsDTO, prevStats?: DashboardStatsDTO):
       { title: 'Jobs Pending Approval', value: 0, trend: 'down', goodTrend: 'down', accent: PALETTE[5], icon: Clock3, drillDownTo: '/jobs-marketplace', group: 'Marketplace Activity' as const },
       { title: 'New Portfolio Items', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[2], icon: BookOpen, drillDownTo: '/users', group: 'Content' as const },
       { title: 'Knowledge Hub Content', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[3], icon: BookOpen, drillDownTo: '/content/resources', group: 'Content' as const },
-      { title: 'Verified Accounts - Creatives', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[4], icon: ShieldCheck, drillDownTo: '/verification-center', group: 'Trust' as const },
+      { title: 'Verified Accounts - Creatives', value: 0, trend: 'up', goodTrend: 'up', accent: PALETTE[4], icon: ShieldCheck, drillDownTo: '/verification-center', group: 'Content' as const },
     ]
   }
 
@@ -356,7 +356,7 @@ const buildMetrics = (stats?: DashboardStatsDTO, prevStats?: DashboardStatsDTO):
     },
     { title: 'New Portfolio Items', value: portfolioItems, ...d(portfolioItems, prevStats?.content.new_portfolio_items), goodTrend: 'up', accent: PALETTE[2], icon: BookOpen, drillDownTo: '/users', group: 'Content' as const },
     { title: 'Knowledge Hub Content', value: knowledgeHub, ...d(knowledgeHub, prevStats?.content.knowledge_hub_content), goodTrend: 'up', accent: PALETTE[3], icon: BookOpen, drillDownTo: '/content/resources', group: 'Content' as const },
-    { title: 'Verified Accounts - Creatives', value: verifiedCreatives, ...d(verifiedCreatives, prevStats?.user_growth.verified_creatives), goodTrend: 'up', accent: PALETTE[4], icon: ShieldCheck, drillDownTo: '/verification-center', group: 'Trust' as const },
+    { title: 'Verified Accounts - Creatives', value: verifiedCreatives, ...d(verifiedCreatives, prevStats?.user_growth.verified_creatives), goodTrend: 'up', accent: PALETTE[4], icon: ShieldCheck, drillDownTo: '/verification-center', group: 'Content' as const },
   ]
 }
 
@@ -397,6 +397,11 @@ export function Dashboard() {
   const queryClient = useQueryClient()
   const search: Record<string, unknown> = route.useSearch()
   const selectedPeriod = typeof search.period === 'string' ? search.period : 'all'
+  const selectedSection: DashboardSection =
+    typeof search.section === 'string' &&
+      (search.section === 'overview' || search.section === 'action-center' || search.section === 'activity-feed')
+      ? search.section
+      : 'overview'
   const [customStartDate, setCustomStartDate] = useState<Date | undefined>()
   const [customEndDate, setCustomEndDate] = useState<Date | undefined>()
   const [selectedAccountUsername, setSelectedAccountUsername] = useState<string | null>(null)
@@ -441,13 +446,22 @@ export function Dashboard() {
 
   const topNav = useMemo(
     () => [
-      { title: 'All', href: '/?period=all', isActive: selectedPeriod === 'all' || !selectedPeriod, disabled: false },
-      { title: 'Today', href: '/?period=today', isActive: selectedPeriod === 'today', disabled: false },
-      { title: '7 days', href: '/?period=7d', isActive: selectedPeriod === '7d', disabled: false },
-      { title: '30 days', href: '/?period=30d', isActive: selectedPeriod === '30d', disabled: false },
-      { title: 'Custom', href: '/?period=custom', isActive: selectedPeriod === 'custom', disabled: false },
+      { title: 'All', href: `/?period=all&section=${selectedSection}`, isActive: selectedPeriod === 'all' || !selectedPeriod, disabled: false },
+      { title: 'Today', href: `/?period=today&section=${selectedSection}`, isActive: selectedPeriod === 'today', disabled: false },
+      { title: '7 days', href: `/?period=7d&section=${selectedSection}`, isActive: selectedPeriod === '7d', disabled: false },
+      { title: '30 days', href: `/?period=30d&section=${selectedSection}`, isActive: selectedPeriod === '30d', disabled: false },
+      { title: 'Custom', href: `/?period=custom&section=${selectedSection}`, isActive: selectedPeriod === 'custom', disabled: false },
     ],
-    [selectedPeriod]
+    [selectedPeriod, selectedSection]
+  )
+
+  const sectionNav = useMemo(
+    () => [
+      { title: 'Overview', href: `/?period=${selectedPeriod}&section=overview`, isActive: selectedSection === 'overview' },
+      { title: 'Action Center', href: `/?period=${selectedPeriod}&section=action-center`, isActive: selectedSection === 'action-center' },
+      { title: 'Activity Feed', href: `/?period=${selectedPeriod}&section=activity-feed`, isActive: selectedSection === 'activity-feed' },
+    ],
+    [selectedPeriod, selectedSection]
   )
 
   const dashboardStatsQuery = useQuery({
@@ -938,579 +952,588 @@ export function Dashboard() {
             </div>
           )}
         </div>
+        <div className='space-y-4'>
+          <div className='flex flex-wrap items-center gap-1 p-1'>
+            {sectionNav.map((item) => (
+              <Link
+                key={item.title}
+                to={item.href}
+                className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${item.isActive ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+              >
+                {item.title}
+              </Link>
+            ))}
+          </div>
 
-        <Tabs defaultValue='overview' className='space-y-4'>
-          <TabsList className='rounded-xl border bg-background/80 shadow-sm backdrop-blur w-full sm:w-auto'>
-            <TabsTrigger value='overview'>Overview</TabsTrigger>
-            <TabsTrigger value='action-center'>Action Center</TabsTrigger>
-            <TabsTrigger value='activity-feed'>Activity Feed</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value='overview' className='space-y-6'>
-            {/* ── Grouped Metric Cards ── */}
-            {(['User Growth', 'Marketplace Activity', 'Content', 'Trust'] as const).map((group) => {
-              const groupMetrics = metrics.filter((m) => m.group === group)
-              if (groupMetrics.length === 0) return null
-              const groupDescriptions: Record<string, string> = {
-                'User Growth': 'New registrations, active users, and profile completions. Each number reflects the selected period vs the one before it.',
-                'Marketplace Activity': 'Jobs posted, applications submitted, and pending approvals. A rising pending count means moderation attention is needed.',
-                'Content': 'Portfolio items and Knowledge Hub resources created during the selected period.',
-                'Trust': 'Verified creative accounts. Click to review pending verification requests.',
-              }
-              return (
-                <div key={group} className='space-y-3'>
-                  <div className='flex items-center gap-3'>
-                    <div>
-                      <h2 className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>{group}</h2>
-                      <p className='text-[11px] text-muted-foreground/70 mt-0.5'>{groupDescriptions[group]}</p>
+          {selectedSection === 'overview' && (
+            <div className='space-y-6'>
+              {/* ── Grouped Metric Cards ── */}
+              {(['User Growth', 'Marketplace Activity', 'Content', 'Trust'] as const).map((group) => {
+                const groupMetrics = metrics.filter((m) => m.group === group)
+                if (groupMetrics.length === 0) return null
+                const groupDescriptions: Record<string, string> = {
+                  'User Growth': 'New registrations, active users, and profile completions. Each number reflects the selected period vs the one before it.',
+                  'Marketplace Activity': 'Jobs posted, applications submitted, and pending approvals. A rising pending count means moderation attention is needed.',
+                  'Content': 'Portfolio items and Knowledge Hub resources created during the selected period.',
+                  'Trust': 'Verified creative accounts. Click to review pending verification requests.',
+                }
+                return (
+                  <div key={group} className='space-y-3'>
+                    <div className='flex items-center gap-3'>
+                      <div>
+                        <h2 className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>{group}</h2>
+                        <p className='text-[11px] text-muted-foreground/70 mt-0.5'>{groupDescriptions[group]}</p>
+                      </div>
+                      <div className='flex-1 border-t border-border/40 self-start mt-2' />
                     </div>
-                    <div className='flex-1 border-t border-border/40 self-start mt-2' />
+                    <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
+                      {groupMetrics.map((metric) => {
+                        const Icon = metric.icon
+                        const deltaIsGood = metric.trend === metric.goodTrend
+                        const trendColor = deltaIsGood ? '#22c55e' : PALETTE[0]
+                        return (
+                          <Link key={metric.title} to={metric.drillDownTo ?? '/'} className='block'>
+                            <Card className='group overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20 transition-all hover:-translate-y-0.5 hover:shadow-lg'>
+                              <CardContent className='relative flex items-start justify-between gap-3 pt-5'>
+                                <div>
+                                  <p className='text-muted-foreground text-xs'>{metric.title}</p>
+                                  <p className='mt-2 text-2xl font-semibold tracking-tight'>{formatMetricValue(metric.value)}</p>
+                                  {metric.delta && (
+                                    <p className='mt-1 text-xs font-medium' style={{ color: trendColor }}>
+                                      {metric.trend === 'up' ? '↑' : '↓'} {metric.delta} vs prev period
+                                    </p>
+                                  )}
+                                </div>
+                                <div className='rounded-xl p-2 text-white shadow-sm transition group-hover:scale-105' style={{ backgroundColor: metric.accent }}>
+                                  <Icon size={16} />
+                                </div>
+                              </CardContent>
+                            </Card>
+                          </Link>
+                        )
+                      })}
+                    </div>
                   </div>
-                  <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
-                    {groupMetrics.map((metric) => {
-                      const Icon = metric.icon
-                      const deltaIsGood = metric.trend === metric.goodTrend
-                      const trendColor = deltaIsGood ? '#22c55e' : PALETTE[0]
+                )
+              })}
+
+              {/* ── Account Creation Overview ── */}
+              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
+                <CardHeader className='border-b bg-background/60 pb-3'>
+                  <div className='flex items-start justify-between gap-2'>
+                    <div>
+                      <CardTitle className='text-base font-semibold'>Account Creation Overview</CardTitle>
+                      <CardDescription className='mt-0.5 text-xs'>Purpose: See growth by profile type over time.</CardDescription>
+                    </div>
+                  </div>
+                  <div className='mt-3 flex flex-wrap gap-2'>
+                    {([
+                      { key: 'creatives', label: 'Creatives', color: PALETTE[0] },
+                      { key: 'hubs', label: 'Hubs', color: PALETTE[4] },
+                      { key: 'supporters', label: 'Supporters', color: PALETTE[1] },
+                      { key: 'clients', label: 'Clients', color: PALETTE[5] },
+                    ] as const satisfies ReadonlyArray<{ key: AccountOverviewKey; label: string; color: string }>).map(({ key, label, color }) => {
+                      const total = accountCreationData.reduce(
+                        (sum: number, d: AccountCreationOverviewPointDTO) => sum + d[key],
+                        0
+                      )
                       return (
-                        <Link key={metric.title} to={metric.drillDownTo ?? '/'} className='block'>
-                          <Card className='group overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20 transition-all hover:-translate-y-0.5 hover:shadow-lg'>
-                            <CardContent className='relative flex items-start justify-between gap-3 pt-5'>
-                              <div>
-                                <p className='text-muted-foreground text-xs'>{metric.title}</p>
-                                <p className='mt-2 text-2xl font-semibold tracking-tight'>{formatMetricValue(metric.value)}</p>
-                                {metric.delta && (
-                                  <p className='mt-1 text-xs font-medium' style={{ color: trendColor }}>
-                                    {metric.trend === 'up' ? '↑' : '↓'} {metric.delta} vs prev period
-                                  </p>
-                                )}
-                              </div>
-                              <div className='rounded-xl p-2 text-white shadow-sm transition group-hover:scale-105' style={{ backgroundColor: metric.accent }}>
-                                <Icon size={16} />
-                              </div>
-                            </CardContent>
-                          </Card>
-                        </Link>
+                        <div key={key} className='flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-2.5 py-1 text-xs shadow-sm'>
+                          <span className='h-2 w-2 rounded-full flex-shrink-0' style={{ backgroundColor: color }} />
+                          <span className='text-muted-foreground'>{label}</span>
+                          <span className='font-semibold tabular-nums'>{new Intl.NumberFormat().format(total)}</span>
+                        </div>
                       )
                     })}
                   </div>
-                </div>
-              )
-            })}
+                </CardHeader>
+                <CardContent className='h-[200px] sm:h-[260px] pt-4 px-2'>
+                  {accountCreationData.length > 0 ? (
+                    <ResponsiveContainer width='100%' height='100%'>
+                      <LineChart data={accountCreationData} margin={{ top: 4, right: 12, left: -10, bottom: 0 }}>
+                        <XAxis dataKey='label' tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} width={28} />
+                        <Tooltip
+                          contentStyle={{ borderRadius: '10px', border: '1px solid var(--border)', backgroundColor: 'var(--background)', fontSize: '12px', boxShadow: '0 4px 20px rgba(0,0,0,0.12)' }}
+                          itemStyle={{ color: 'var(--foreground)' }}
+                          labelStyle={{ fontWeight: 600, marginBottom: 4 }}
+                        />
+                        <Line type='monotone' dataKey='creatives' stroke={PALETTE[0]} strokeWidth={2.5} name='Creatives' dot={false} activeDot={{ r: 4 }} />
+                        <Line type='monotone' dataKey='hubs' stroke={PALETTE[4]} strokeWidth={2.5} name='Hubs' dot={false} activeDot={{ r: 4 }} />
+                        <Line type='monotone' dataKey='supporters' stroke={PALETTE[1]} strokeWidth={2.5} name='Supporters' dot={false} activeDot={{ r: 4 }} />
+                        <Line type='monotone' dataKey='clients' stroke={PALETTE[5]} strokeWidth={2.5} name='Clients' dot={false} activeDot={{ r: 4 }} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className='flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground'>
+                      {accountCreationQuery.isLoading ? (
+                        <><div className='h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' /><span>Loading chart…</span></>
+                      ) : <span>No data for selected range.</span>}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
-            {/* ── Account Creation Overview ── */}
-            <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
-              <CardHeader className='border-b bg-background/60 pb-3'>
-                <div className='flex items-start justify-between gap-2'>
+              {/* ── Jobs & Applications Overview ── */}
+              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
+                <CardHeader className='border-b bg-background/60 pb-3'>
                   <div>
-                    <CardTitle className='text-base font-semibold'>Account Creation Overview</CardTitle>
-                    <CardDescription className='mt-0.5 text-xs'>Purpose: See growth by profile type over time.</CardDescription>
+                    <CardTitle className='text-base font-semibold'>Jobs & Applications Overview</CardTitle>
+                    <CardDescription className='mt-0.5 text-xs'>Purpose: Monitor marketplace health.</CardDescription>
                   </div>
+                  <div className='mt-3 flex flex-wrap gap-2'>
+                    {([
+                      { key: 'total_jobs', label: 'Total Jobs', color: PALETTE[3] },
+                      { key: 'approved_jobs', label: 'Approved', color: PALETTE[4] },
+                      { key: 'pending_jobs', label: 'Pending', color: PALETTE[2] },
+                      { key: 'applications', label: 'Applications', color: PALETTE[0] },
+                    ] as const satisfies ReadonlyArray<{ key: JobsOverviewKey; label: string; color: string }>).map(({ key, label, color }) => {
+                      const total = jobsApplicationsData.reduce(
+                        (sum: number, d: JobsApplicationsOverviewPointDTO) => sum + d[key],
+                        0
+                      )
+                      return (
+                        <div key={key} className='flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-2.5 py-1 text-xs shadow-sm'>
+                          <span className='h-2 w-2 rounded-full flex-shrink-0' style={{ backgroundColor: color }} />
+                          <span className='text-muted-foreground'>{label}</span>
+                          <span className='font-semibold tabular-nums'>{new Intl.NumberFormat().format(total)}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </CardHeader>
+                <CardContent className='h-[200px] sm:h-[260px] pt-4 px-2'>
+                  {jobsApplicationsData.length > 0 ? (
+                    <ResponsiveContainer width='100%' height='100%'>
+                      <ComposedChart data={jobsApplicationsData} margin={{ top: 4, right: 12, left: -10, bottom: 0 }} barCategoryGap='30%'>
+                        <XAxis dataKey='label' tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                        <YAxis
+                          tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                          axisLine={false}
+                          tickLine={false}
+                          width={28}
+                          allowDecimals={false}
+                        />
+                        <Tooltip
+                          contentStyle={{ borderRadius: '10px', border: '1px solid var(--border)', backgroundColor: 'var(--background)', fontSize: '12px', boxShadow: '0 4px 20px rgba(0,0,0,0.12)' }}
+                          itemStyle={{ color: 'var(--foreground)' }}
+                          labelStyle={{ fontWeight: 600, marginBottom: 4 }}
+                        />
+                        <Bar dataKey='approved_jobs' stackId='jobs' fill={PALETTE[4]} name='Approved Jobs' radius={[0, 0, 0, 0]} />
+                        <Bar dataKey='pending_jobs' stackId='jobs' fill={PALETTE[2]} name='Pending Jobs' radius={[4, 4, 0, 0]} />
+                        <Line
+                          type='monotone'
+                          dataKey='applications'
+                          stroke={PALETTE[0]}
+                          strokeWidth={2.5}
+                          name='Applications'
+                          dot={{ r: 3, fill: PALETTE[0], strokeWidth: 0 }}
+                          activeDot={{ r: 5, strokeWidth: 0 }}
+                          connectNulls={false}
+                        />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className='flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground'>
+                      {jobsApplicationsQuery.isLoading ? (
+                        <><div className='h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' /><span>Loading chart…</span></>
+                      ) : <span>No data for selected range.</span>}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+            </div>
+          )}
+
+          {selectedSection === 'action-center' && (
+            <div className='space-y-6'>
+              {/* ── Priority Work Queue ── */}
+              <div className='space-y-3'>
+                <div className='flex items-center gap-3'>
+                  <div>
+                    <h2 className='text-sm font-semibold'>Priority Work Queue</h2>
+                    <p className='text-[11px] text-muted-foreground mt-0.5'>Items that need attention now, sorted by priority. Click any card to go directly to the relevant section.</p>
+                  </div>
+                  <div className='flex-1 border-t border-border/40 self-start mt-2.5' />
                 </div>
-                <div className='mt-3 flex flex-wrap gap-2'>
+                <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
                   {([
-                    { key: 'creatives', label: 'Creatives', color: PALETTE[0] },
-                    { key: 'hubs', label: 'Hubs', color: PALETTE[4] },
-                    { key: 'supporters', label: 'Supporters', color: PALETTE[1] },
-                    { key: 'clients', label: 'Clients', color: PALETTE[5] },
-                  ] as const satisfies ReadonlyArray<{ key: AccountOverviewKey; label: string; color: string }>).map(({ key, label, color }) => {
-                    const total = accountCreationData.reduce(
-                      (sum: number, d: AccountCreationOverviewPointDTO) => sum + d[key],
-                      0
-                    )
+                    {
+                      label: 'Verifications Pending',
+                      icon: ShieldAlert,
+                      priority: 'high' as const,
+                      drillDownTo: '/verification-center',
+                      isLoading: pendingVerificationsQuery.isLoading,
+                      count: pendingVerificationsQuery.data?.data?.length ?? null,
+                      description: 'Creative accounts awaiting identity verification review. Each day delayed impacts creator trust.",',
+                      comingSoon: false,
+                    },
+                    {
+                      label: 'Jobs Pending Approval',
+                      icon: BriefcaseBusiness,
+                      priority: 'high' as const,
+                      drillDownTo: '/jobs-marketplace',
+                      isLoading: dashboardStatsQuery.isLoading,
+                      count: dashboardStatsQuery.data?.data?.marketplace_activity.jobs_pending_approval ?? null,
+                      description: 'Marketplace listings awaiting moderation before going live to creatives.',
+                      comingSoon: false,
+                    },
+                    {
+                      label: 'Events Pending Approval',
+                      icon: CalendarCheck2,
+                      priority: 'medium' as const,
+                      drillDownTo: '/events',
+                      isLoading: pendingEventsQuery.isLoading,
+                      count: pendingEventsQuery.data?.total ?? null,
+                      description: 'Submitted events awaiting review and approval before being published publicly.',
+                      comingSoon: false,
+                    },
+                    {
+                      label: 'Reports Pending Review',
+                      icon: AlertTriangle,
+                      priority: 'medium' as const,
+                      drillDownTo: '/moderation',
+                      isLoading: false,
+                      count: null,
+                      description: 'User-submitted content or account reports needing moderator action.',
+                      comingSoon: true,
+                    },
+                    {
+                      label: 'Flagged Accounts',
+                      icon: Flag,
+                      priority: 'low' as const,
+                      drillDownTo: '/moderation',
+                      isLoading: false,
+                      count: null,
+                      description: 'Accounts flagged for suspicious activity or policy violations.',
+                      comingSoon: true,
+                    },
+                  ] as const).map((item) => {
+                    const Icon = item.icon
+                    const priorityColor = item.priority === 'high' ? PALETTE[0] : item.priority === 'medium' ? PALETTE[1] : PALETTE[2]
+                    const hasWork = !item.comingSoon && (item.count ?? 0) > 0
                     return (
-                      <div key={key} className='flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-2.5 py-1 text-xs shadow-sm'>
-                        <span className='h-2 w-2 rounded-full flex-shrink-0' style={{ backgroundColor: color }} />
-                        <span className='text-muted-foreground'>{label}</span>
-                        <span className='font-semibold tabular-nums'>{new Intl.NumberFormat().format(total)}</span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </CardHeader>
-              <CardContent className='h-[200px] sm:h-[260px] pt-4 px-2'>
-                {accountCreationData.length > 0 ? (
-                  <ResponsiveContainer width='100%' height='100%'>
-                    <LineChart data={accountCreationData} margin={{ top: 4, right: 12, left: -10, bottom: 0 }}>
-                      <XAxis dataKey='label' tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} width={28} />
-                      <Tooltip
-                        contentStyle={{ borderRadius: '10px', border: '1px solid var(--border)', backgroundColor: 'var(--background)', fontSize: '12px', boxShadow: '0 4px 20px rgba(0,0,0,0.12)' }}
-                        itemStyle={{ color: 'var(--foreground)' }}
-                        labelStyle={{ fontWeight: 600, marginBottom: 4 }}
-                      />
-                      <Line type='monotone' dataKey='creatives' stroke={PALETTE[0]} strokeWidth={2.5} name='Creatives' dot={false} activeDot={{ r: 4 }} />
-                      <Line type='monotone' dataKey='hubs' stroke={PALETTE[4]} strokeWidth={2.5} name='Hubs' dot={false} activeDot={{ r: 4 }} />
-                      <Line type='monotone' dataKey='supporters' stroke={PALETTE[1]} strokeWidth={2.5} name='Supporters' dot={false} activeDot={{ r: 4 }} />
-                      <Line type='monotone' dataKey='clients' stroke={PALETTE[5]} strokeWidth={2.5} name='Clients' dot={false} activeDot={{ r: 4 }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className='flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground'>
-                    {accountCreationQuery.isLoading ? (
-                      <><div className='h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' /><span>Loading chart…</span></>
-                    ) : <span>No data for selected range.</span>}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* ── Jobs & Applications Overview ── */}
-            <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
-              <CardHeader className='border-b bg-background/60 pb-3'>
-                <div>
-                  <CardTitle className='text-base font-semibold'>Jobs & Applications Overview</CardTitle>
-                  <CardDescription className='mt-0.5 text-xs'>Purpose: Monitor marketplace health.</CardDescription>
-                </div>
-                <div className='mt-3 flex flex-wrap gap-2'>
-                  {([
-                    { key: 'total_jobs', label: 'Total Jobs', color: PALETTE[3] },
-                    { key: 'approved_jobs', label: 'Approved', color: PALETTE[4] },
-                    { key: 'pending_jobs', label: 'Pending', color: PALETTE[2] },
-                    { key: 'applications', label: 'Applications', color: PALETTE[0] },
-                  ] as const satisfies ReadonlyArray<{ key: JobsOverviewKey; label: string; color: string }>).map(({ key, label, color }) => {
-                    const total = jobsApplicationsData.reduce(
-                      (sum: number, d: JobsApplicationsOverviewPointDTO) => sum + d[key],
-                      0
-                    )
-                    return (
-                      <div key={key} className='flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-2.5 py-1 text-xs shadow-sm'>
-                        <span className='h-2 w-2 rounded-full flex-shrink-0' style={{ backgroundColor: color }} />
-                        <span className='text-muted-foreground'>{label}</span>
-                        <span className='font-semibold tabular-nums'>{new Intl.NumberFormat().format(total)}</span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </CardHeader>
-              <CardContent className='h-[200px] sm:h-[260px] pt-4 px-2'>
-                {jobsApplicationsData.length > 0 ? (
-                  <ResponsiveContainer width='100%' height='100%'>
-                    <ComposedChart data={jobsApplicationsData} margin={{ top: 4, right: 12, left: -10, bottom: 0 }} barCategoryGap='30%'>
-                      <XAxis dataKey='label' tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
-                      <YAxis
-                        tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                        axisLine={false}
-                        tickLine={false}
-                        width={28}
-                        allowDecimals={false}
-                      />
-                      <Tooltip
-                        contentStyle={{ borderRadius: '10px', border: '1px solid var(--border)', backgroundColor: 'var(--background)', fontSize: '12px', boxShadow: '0 4px 20px rgba(0,0,0,0.12)' }}
-                        itemStyle={{ color: 'var(--foreground)' }}
-                        labelStyle={{ fontWeight: 600, marginBottom: 4 }}
-                      />
-                      <Bar dataKey='approved_jobs' stackId='jobs' fill={PALETTE[4]} name='Approved Jobs' radius={[0, 0, 0, 0]} />
-                      <Bar dataKey='pending_jobs' stackId='jobs' fill={PALETTE[2]} name='Pending Jobs' radius={[4, 4, 0, 0]} />
-                      <Line
-                        type='monotone'
-                        dataKey='applications'
-                        stroke={PALETTE[0]}
-                        strokeWidth={2.5}
-                        name='Applications'
-                        dot={{ r: 3, fill: PALETTE[0], strokeWidth: 0 }}
-                        activeDot={{ r: 5, strokeWidth: 0 }}
-                        connectNulls={false}
-                      />
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className='flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground'>
-                    {jobsApplicationsQuery.isLoading ? (
-                      <><div className='h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' /><span>Loading chart…</span></>
-                    ) : <span>No data for selected range.</span>}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-          </TabsContent>
-
-          <TabsContent value='action-center' className='space-y-6'>
-            {/* ── Priority Work Queue ── */}
-            <div className='space-y-3'>
-              <div className='flex items-center gap-3'>
-                <div>
-                  <h2 className='text-sm font-semibold'>Priority Work Queue</h2>
-                  <p className='text-[11px] text-muted-foreground mt-0.5'>Items that need attention now, sorted by priority. Click any card to go directly to the relevant section.</p>
-                </div>
-                <div className='flex-1 border-t border-border/40 self-start mt-2.5' />
-              </div>
-              <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
-                {([
-                  {
-                    label: 'Verifications Pending',
-                    icon: ShieldAlert,
-                    priority: 'high' as const,
-                    drillDownTo: '/verification-center',
-                    isLoading: pendingVerificationsQuery.isLoading,
-                    count: pendingVerificationsQuery.data?.data?.length ?? null,
-                    description: 'Creative accounts awaiting identity verification review. Each day delayed impacts creator trust.",',
-                    comingSoon: false,
-                  },
-                  {
-                    label: 'Jobs Pending Approval',
-                    icon: BriefcaseBusiness,
-                    priority: 'high' as const,
-                    drillDownTo: '/jobs-marketplace',
-                    isLoading: dashboardStatsQuery.isLoading,
-                    count: dashboardStatsQuery.data?.data?.marketplace_activity.jobs_pending_approval ?? null,
-                    description: 'Marketplace listings awaiting moderation before going live to creatives.',
-                    comingSoon: false,
-                  },
-                  {
-                    label: 'Events Pending Approval',
-                    icon: CalendarCheck2,
-                    priority: 'medium' as const,
-                    drillDownTo: '/events',
-                    isLoading: pendingEventsQuery.isLoading,
-                    count: pendingEventsQuery.data?.total ?? null,
-                    description: 'Submitted events awaiting review and approval before being published publicly.',
-                    comingSoon: false,
-                  },
-                  {
-                    label: 'Reports Pending Review',
-                    icon: AlertTriangle,
-                    priority: 'medium' as const,
-                    drillDownTo: '/moderation',
-                    isLoading: false,
-                    count: null,
-                    description: 'User-submitted content or account reports needing moderator action.',
-                    comingSoon: true,
-                  },
-                  {
-                    label: 'Flagged Accounts',
-                    icon: Flag,
-                    priority: 'low' as const,
-                    drillDownTo: '/moderation',
-                    isLoading: false,
-                    count: null,
-                    description: 'Accounts flagged for suspicious activity or policy violations.',
-                    comingSoon: true,
-                  },
-                ] as const).map((item) => {
-                  const Icon = item.icon
-                  const priorityColor = item.priority === 'high' ? PALETTE[0] : item.priority === 'medium' ? PALETTE[1] : PALETTE[2]
-                  const hasWork = !item.comingSoon && (item.count ?? 0) > 0
-                  return (
-                    <Link key={item.label} to={item.comingSoon ? '/' : (item.drillDownTo as string)} className={item.comingSoon ? 'pointer-events-none block' : 'block'}>
-                      <Card
-                        className={`group overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm transition-all ${!item.comingSoon ? 'hover:-translate-y-0.5 hover:shadow-lg' : 'opacity-60'}`}
-                      >
-                        <CardContent className='flex items-start gap-3 pt-4 pb-4'>
-                          <div className='rounded-xl p-2 text-white shadow-sm flex-shrink-0 mt-0.5' style={{ backgroundColor: priorityColor }}>
-                            <Icon size={15} />
-                          </div>
-                          <div className='min-w-0 flex-1'>
-                            <div className='flex items-center justify-between gap-2'>
-                              <p className='text-sm font-semibold leading-tight'>{item.label}</p>
-                              {item.comingSoon ? (
-                                <span className='text-[10px] text-muted-foreground rounded-full bg-muted px-2 py-0.5 flex-shrink-0'>Soon</span>
-                              ) : item.isLoading ? (
-                                <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground flex-shrink-0' />
-                              ) : (
-                                <span className='text-xl font-bold tabular-nums flex-shrink-0' style={{ color: hasWork ? priorityColor : 'var(--muted-foreground)' }}>
-                                  {item.count ?? '—'}
-                                </span>
+                      <Link key={item.label} to={item.comingSoon ? '/' : (item.drillDownTo as string)} className={item.comingSoon ? 'pointer-events-none block' : 'block'}>
+                        <Card
+                          className={`group overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm transition-all ${!item.comingSoon ? 'hover:-translate-y-0.5 hover:shadow-lg' : 'opacity-60'}`}
+                        >
+                          <CardContent className='flex items-start gap-3 pt-4 pb-4'>
+                            <div className='rounded-xl p-2 text-white shadow-sm flex-shrink-0 mt-0.5' style={{ backgroundColor: priorityColor }}>
+                              <Icon size={15} />
+                            </div>
+                            <div className='min-w-0 flex-1'>
+                              <div className='flex items-center justify-between gap-2'>
+                                <p className='text-sm font-semibold leading-tight'>{item.label}</p>
+                                {item.comingSoon ? (
+                                  <span className='text-[10px] text-muted-foreground rounded-full bg-muted px-2 py-0.5 flex-shrink-0'>Soon</span>
+                                ) : item.isLoading ? (
+                                  <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground flex-shrink-0' />
+                                ) : (
+                                  <span className='text-xl font-bold tabular-nums flex-shrink-0' style={{ color: hasWork ? priorityColor : 'var(--muted-foreground)' }}>
+                                    {item.count ?? '—'}
+                                  </span>
+                                )}
+                              </div>
+                              <p className='mt-0.5 text-xs text-muted-foreground leading-snug'>{item.description}</p>
+                              {!item.comingSoon && (
+                                <div className='mt-2 flex items-center gap-1 text-xs font-medium transition-opacity opacity-70 group-hover:opacity-100' style={{ color: priorityColor }}>
+                                  <span>Review now</span>
+                                  <ChevronRight size={11} />
+                                </div>
                               )}
                             </div>
-                            <p className='mt-0.5 text-xs text-muted-foreground leading-snug'>{item.description}</p>
-                            {!item.comingSoon && (
-                              <div className='mt-2 flex items-center gap-1 text-xs font-medium transition-opacity opacity-70 group-hover:opacity-100' style={{ color: priorityColor }}>
-                                <span>Review now</span>
-                                <ChevronRight size={11} />
-                              </div>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* ── Community Ops ── */}
-            <div className='space-y-3'>
-              <div className='flex items-center gap-3'>
-                <div>
-                  <h2 className='text-sm font-semibold'>Community Ops</h2>
-                  <p className='text-[11px] text-muted-foreground mt-0.5'>
-                    Manage community groups and moderation reports directly from the dashboard.
-                  </p>
+                          </CardContent>
+                        </Card>
+                      </Link>
+                    )
+                  })}
                 </div>
-                <div className='flex-1 border-t border-border/40 self-start mt-2.5' />
               </div>
 
-              <div className='grid gap-4 lg:grid-cols-2'>
-                <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
-                  <CardHeader className='border-b bg-background/60 pb-3'>
-                    <div className='flex items-center justify-between gap-2'>
-                      <div className='flex items-center gap-2'>
-                        <div className='rounded-lg p-1.5 text-white shadow-sm' style={{ backgroundColor: PALETTE[4] }}>
-                          <UsersRound size={14} />
+              {/* ── Community Ops ── */}
+              <div className='space-y-3'>
+                <div className='flex items-center gap-3'>
+                  <div>
+                    <h2 className='text-sm font-semibold'>Community Ops</h2>
+                    <p className='text-[11px] text-muted-foreground mt-0.5'>
+                      Manage community groups and moderation reports directly from the dashboard.
+                    </p>
+                  </div>
+                  <div className='flex-1 border-t border-border/40 self-start mt-2.5' />
+                </div>
+
+                <div className='grid gap-4 lg:grid-cols-2'>
+                  <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
+                    <CardHeader className='border-b bg-background/60 pb-3'>
+                      <div className='flex items-center justify-between gap-2'>
+                        <div className='flex items-center gap-2'>
+                          <div className='rounded-lg p-1.5 text-white shadow-sm' style={{ backgroundColor: PALETTE[4] }}>
+                            <UsersRound size={14} />
+                          </div>
+                          <div>
+                            <CardTitle className='text-base'>Community Groups</CardTitle>
+                            <CardDescription className='text-xs'>Create, edit, and delete groups.</CardDescription>
+                          </div>
                         </div>
-                        <div>
-                          <CardTitle className='text-base'>Community Groups</CardTitle>
-                          <CardDescription className='text-xs'>Create, edit, and delete groups.</CardDescription>
+                        <Button size='sm' className='h-8 text-xs' style={{ backgroundColor: PALETTE[4], color: 'white' }} onClick={openCreateGroupDialog}>
+                          <PlusCircle size={12} className='mr-1' />
+                          Add Group
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className='p-0'>
+                      {communityGroupsQuery.isLoading ? (
+                        <div className='flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground'>
+                          <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' />
+                          Loading community groups...
                         </div>
-                      </div>
-                      <Button size='sm' className='h-8 text-xs' style={{ backgroundColor: PALETTE[4], color: 'white' }} onClick={openCreateGroupDialog}>
-                        <PlusCircle size={12} className='mr-1' />
-                        Add Group
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className='p-0'>
-                    {communityGroupsQuery.isLoading ? (
-                      <div className='flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground'>
-                        <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' />
-                        Loading community groups...
-                      </div>
-                    ) : communityGroups.length === 0 ? (
-                      <div className='px-4 py-6 text-sm text-muted-foreground'>No groups found.</div>
-                    ) : (
-                      <ul className='divide-y divide-border/40'>
-                        {communityGroups.slice(0, 8).map((group) => {
-                          const members = Number(group.members_count || group.member_count || 0)
-                          const groupImageSrc = getCommunityGroupImageSrc(group.profile_image_id || '', group.profile_url || '')
-                          return (
-                            <li key={group.id} className='px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-muted/30 transition-colors'>
-                              <div className='flex items-start justify-between gap-2'>
-                                <div className='min-w-0 flex items-start gap-3'>
-                                  <div
-                                    className='relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg border border-border/60 bg-muted/30'
-                                    style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.04)' }}
-                                  >
-                                    {groupImageSrc ? (
-                                      <img
-                                        src={groupImageSrc}
-                                        alt={group.name || 'Group image'}
-                                        className='h-full w-full object-cover'
-                                        loading='lazy'
-                                        onError={(event) => {
-                                          event.currentTarget.style.display = 'none'
-                                        }}
-                                      />
-                                    ) : (
-                                      <div className='flex h-full w-full items-center justify-center text-[10px] text-muted-foreground'>
-                                        IMG
-                                      </div>
-                                    )}
-                                  </div>
-                                  <div className='min-w-0'>
-                                    <p className='truncate text-sm font-medium'>{group.name || 'Unnamed group'}</p>
-                                    <p className='mt-0.5 line-clamp-2 text-xs text-muted-foreground'>{group.description || 'No description'}</p>
-                                    <div className='mt-1.5 flex items-center gap-2'>
-                                      <Badge
-                                        variant='outline'
-                                        className='border-transparent text-white text-[10px] px-2 py-0'
-                                        style={{ backgroundColor: group.is_active === false ? PALETTE[0] : PALETTE[3] }}
-                                      >
-                                        {group.is_active === false ? 'Inactive' : 'Active'}
-                                      </Badge>
-                                      <span className='text-[10px] text-muted-foreground'>{new Intl.NumberFormat().format(members)} members</span>
+                      ) : communityGroups.length === 0 ? (
+                        <div className='px-4 py-6 text-sm text-muted-foreground'>No groups found.</div>
+                      ) : (
+                        <ul className='divide-y divide-border/40'>
+                          {communityGroups.slice(0, 8).map((group) => {
+                            const members = Number(group.members_count || group.member_count || 0)
+                            const groupImageSrc = getCommunityGroupImageSrc(group.profile_image_id || '', group.profile_url || '')
+                            return (
+                              <li key={group.id} className='px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-muted/30 transition-colors'>
+                                <div className='flex items-start justify-between gap-2'>
+                                  <div className='min-w-0 flex items-start gap-3'>
+                                    <div
+                                      className='relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg border border-border/60 bg-muted/30'
+                                      style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.04)' }}
+                                    >
+                                      {groupImageSrc ? (
+                                        <img
+                                          src={groupImageSrc}
+                                          alt={group.name || 'Group image'}
+                                          className='h-full w-full object-cover'
+                                          loading='lazy'
+                                          onError={(event) => {
+                                            event.currentTarget.style.display = 'none'
+                                          }}
+                                        />
+                                      ) : (
+                                        <div className='flex h-full w-full items-center justify-center text-[10px] text-muted-foreground'>
+                                          IMG
+                                        </div>
+                                      )}
                                     </div>
+                                    <div className='min-w-0'>
+                                      <p className='truncate text-sm font-medium'>{group.name || 'Unnamed group'}</p>
+                                      <p className='mt-0.5 line-clamp-2 text-xs text-muted-foreground'>{group.description || 'No description'}</p>
+                                      <div className='mt-1.5 flex items-center gap-2'>
+                                        <Badge
+                                          variant='outline'
+                                          className='border-transparent text-white text-[10px] px-2 py-0'
+                                          style={{ backgroundColor: group.is_active === false ? PALETTE[0] : PALETTE[3] }}
+                                        >
+                                          {group.is_active === false ? 'Inactive' : 'Active'}
+                                        </Badge>
+                                        <span className='text-[10px] text-muted-foreground'>{new Intl.NumberFormat().format(members)} members</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className='flex gap-1'>
+                                    <Button
+                                      size='sm'
+                                      variant='ghost'
+                                      className='h-7 px-2 text-[10px]'
+                                      style={{ color: PALETTE[4] }}
+                                      onClick={() => openEditGroupDialog(group)}
+                                    >
+                                      <Pencil size={11} className='mr-1' />
+                                      Edit
+                                    </Button>
+                                    <Button
+                                      size='sm'
+                                      variant='ghost'
+                                      className='h-7 px-2 text-[10px]'
+                                      style={{ color: PALETTE[0] }}
+                                      disabled={deleteGroupMutation.isPending}
+                                      onClick={() => requestDeleteGroup(group)}
+                                    >
+                                      <Trash2 size={11} className='mr-1' />
+                                      Delete
+                                    </Button>
+                                  </div>
+                                </div>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
+                    <CardHeader className='border-b bg-background/60 pb-3'>
+                      <div className='flex items-center justify-between gap-2'>
+                        <div className='flex items-center gap-2'>
+                          <div className='rounded-lg p-1.5 text-white shadow-sm' style={{ backgroundColor: PALETTE[0] }}>
+                            <MessageSquareWarning size={14} />
+                          </div>
+                          <div>
+                            <CardTitle className='text-base'>Community Reports</CardTitle>
+                            <CardDescription className='text-xs'>Review reports and remove violating posts.</CardDescription>
+                          </div>
+                        </div>
+                        <div className='flex items-center gap-1 rounded-full border border-border/60 bg-background/70 p-1'>
+                          {(['ALL', 'PENDING', 'REVIEWED', 'RESOLVED'] as const).map((status) => (
+                            <Button
+                              key={status}
+                              size='sm'
+                              variant='ghost'
+                              className='h-7 px-2 text-[10px]'
+                              style={{
+                                color: reportsStatusFilter === status ? 'white' : 'var(--muted-foreground)',
+                                backgroundColor: reportsStatusFilter === status ? PALETTE[0] : 'transparent',
+                              }}
+                              onClick={() => setReportsStatusFilter(status)}
+                            >
+                              {status}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className='p-0'>
+                      {communityReportsQuery.isLoading ? (
+                        <div className='flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground'>
+                          <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' />
+                          Loading community reports...
+                        </div>
+                      ) : communityReports.length === 0 ? (
+                        <div className='px-4 py-6 text-sm text-muted-foreground'>No reports found for this filter.</div>
+                      ) : (
+                        <ul className='divide-y divide-border/40'>
+                          {communityReports.slice(0, 8).map((report) => (
+                            <li key={report.id} className='px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-muted/30 transition-colors'>
+                              <div className='flex items-start justify-between gap-2'>
+                                <div className='min-w-0'>
+                                  <p className='truncate text-sm font-medium'>
+                                    {report.post_title || report.reason || 'Reported post'}
+                                  </p>
+                                  <p className='mt-0.5 line-clamp-2 text-xs text-muted-foreground'>
+                                    {report.post_excerpt || report.reason || 'No details provided'}
+                                  </p>
+                                  <div className='mt-1.5 flex items-center gap-2'>
+                                    <Badge
+                                      variant='outline'
+                                      className='border-transparent text-white text-[10px] px-2 py-0'
+                                      style={{ backgroundColor: getCommunityReportStatusColor(report.status) }}
+                                    >
+                                      {report.status}
+                                    </Badge>
+                                    <span className='text-[10px] text-muted-foreground'>{formatShortDate(report.created_at)}</span>
                                   </div>
                                 </div>
                                 <div className='flex gap-1'>
-                                  <Button
-                                    size='sm'
-                                    variant='ghost'
-                                    className='h-7 px-2 text-[10px]'
-                                    style={{ color: PALETTE[4] }}
-                                    onClick={() => openEditGroupDialog(group)}
-                                  >
-                                    <Pencil size={11} className='mr-1' />
-                                    Edit
-                                  </Button>
+                                  {report.status !== 'RESOLVED' && (
+                                    <Button
+                                      size='sm'
+                                      variant='ghost'
+                                      className='h-7 px-2 text-[10px]'
+                                      style={{ color: PALETTE[4] }}
+                                      disabled={updateReportStatusMutation.isPending}
+                                      onClick={() => updateReportStatusMutation.mutate({ reportId: report.id, status: 'RESOLVED' })}
+                                    >
+                                      <CheckCircle2 size={11} className='mr-1' />
+                                      Resolve
+                                    </Button>
+                                  )}
                                   <Button
                                     size='sm'
                                     variant='ghost'
                                     className='h-7 px-2 text-[10px]'
                                     style={{ color: PALETTE[0] }}
-                                    disabled={deleteGroupMutation.isPending}
-                                    onClick={() => requestDeleteGroup(group)}
+                                    disabled={removeReportedPostMutation.isPending}
+                                    onClick={() => requestRemoveReportedPost(report)}
                                   >
                                     <Trash2 size={11} className='mr-1' />
-                                    Delete
+                                    Remove Post
                                   </Button>
                                 </div>
                               </div>
                             </li>
-                          )
-                        })}
-                      </ul>
-                    )}
-                  </CardContent>
-                </Card>
+                          ))}
+                        </ul>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
 
+              <div className='grid gap-4 lg:grid-cols-2'>
+
+                {/* ── Recent Accounts ── */}
                 <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
                   <CardHeader className='border-b bg-background/60 pb-3'>
-                    <div className='flex items-center justify-between gap-2'>
-                      <div className='flex items-center gap-2'>
-                        <div className='rounded-lg p-1.5 text-white shadow-sm' style={{ backgroundColor: PALETTE[0] }}>
-                          <MessageSquareWarning size={14} />
-                        </div>
-                        <div>
-                          <CardTitle className='text-base'>Community Reports</CardTitle>
-                          <CardDescription className='text-xs'>Review reports and remove violating posts.</CardDescription>
-                        </div>
+                    <div className='flex items-center justify-between'>
+                      <div>
+                        <CardTitle className='text-base font-semibold'>Recent Accounts</CardTitle>
+                        <CardDescription className='mt-0.5 text-xs'>Purpose: See who just joined and quickly act if needed.</CardDescription>
                       </div>
-                      <div className='flex items-center gap-1 rounded-full border border-border/60 bg-background/70 p-1'>
-                        {(['ALL', 'PENDING', 'REVIEWED', 'RESOLVED'] as const).map((status) => (
-                          <Button
-                            key={status}
-                            size='sm'
-                            variant='ghost'
-                            className='h-7 px-2 text-[10px]'
-                            style={{
-                              color: reportsStatusFilter === status ? 'white' : 'var(--muted-foreground)',
-                              backgroundColor: reportsStatusFilter === status ? PALETTE[0] : 'transparent',
-                            }}
-                            onClick={() => setReportsStatusFilter(status)}
-                          >
-                            {status}
-                          </Button>
-                        ))}
-                      </div>
+                      <Badge variant='outline' className='text-xs font-medium border-border/60'>
+                        {recentAccounts.length} new
+                      </Badge>
                     </div>
                   </CardHeader>
                   <CardContent className='p-0'>
-                    {communityReportsQuery.isLoading ? (
+                    {recentAccountsQuery.isLoading ? (
                       <div className='flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground'>
                         <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' />
-                        Loading community reports...
+                        Loading accounts…
                       </div>
-                    ) : communityReports.length === 0 ? (
-                      <div className='px-4 py-6 text-sm text-muted-foreground'>No reports found for this filter.</div>
+                    ) : recentAccounts.length === 0 ? (
+                      <div className='px-4 py-6 text-sm text-muted-foreground'>No recent accounts found.</div>
                     ) : (
                       <ul className='divide-y divide-border/40'>
-                        {communityReports.slice(0, 8).map((report) => (
-                          <li key={report.id} className='px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-muted/30 transition-colors'>
-                            <div className='flex items-start justify-between gap-2'>
-                              <div className='min-w-0'>
-                                <p className='truncate text-sm font-medium'>
-                                  {report.post_title || report.reason || 'Reported post'}
-                                </p>
-                                <p className='mt-0.5 line-clamp-2 text-xs text-muted-foreground'>
-                                  {report.post_excerpt || report.reason || 'No details provided'}
-                                </p>
-                                <div className='mt-1.5 flex items-center gap-2'>
-                                  <Badge
-                                    variant='outline'
-                                    className='border-transparent text-white text-[10px] px-2 py-0'
-                                    style={{ backgroundColor: getCommunityReportStatusColor(report.status) }}
-                                  >
-                                    {report.status}
-                                  </Badge>
-                                  <span className='text-[10px] text-muted-foreground'>{formatShortDate(report.created_at)}</span>
-                                </div>
-                              </div>
-                              <div className='flex gap-1'>
-                                {report.status !== 'RESOLVED' && (
-                                  <Button
-                                    size='sm'
-                                    variant='ghost'
-                                    className='h-7 px-2 text-[10px]'
-                                    style={{ color: PALETTE[4] }}
-                                    disabled={updateReportStatusMutation.isPending}
-                                    onClick={() => updateReportStatusMutation.mutate({ reportId: report.id, status: 'RESOLVED' })}
-                                  >
-                                    <CheckCircle2 size={11} className='mr-1' />
-                                    Resolve
-                                  </Button>
-                                )}
-                                <Button
-                                  size='sm'
-                                  variant='ghost'
-                                  className='h-7 px-2 text-[10px]'
-                                  style={{ color: PALETTE[0] }}
-                                  disabled={removeReportedPostMutation.isPending}
-                                  onClick={() => requestRemoveReportedPost(report)}
-                                >
-                                  <Trash2 size={11} className='mr-1' />
-                                  Remove Post
-                                </Button>
-                              </div>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-
-            <div className='grid gap-4 lg:grid-cols-2'>
-
-              {/* ── Recent Accounts ── */}
-              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
-                <CardHeader className='border-b bg-background/60 pb-3'>
-                  <div className='flex items-center justify-between'>
-                    <div>
-                      <CardTitle className='text-base font-semibold'>Recent Accounts</CardTitle>
-                      <CardDescription className='mt-0.5 text-xs'>Purpose: See who just joined and quickly act if needed.</CardDescription>
-                    </div>
-                    <Badge variant='outline' className='text-xs font-medium border-border/60'>
-                      {recentAccounts.length} new
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className='p-0'>
-                  {recentAccountsQuery.isLoading ? (
-                    <div className='flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground'>
-                      <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' />
-                      Loading accounts…
-                    </div>
-                  ) : recentAccounts.length === 0 ? (
-                    <div className='px-4 py-6 text-sm text-muted-foreground'>No recent accounts found.</div>
-                  ) : (
-                    <ul className='divide-y divide-border/40'>
-                      {recentAccounts.map((row) => {
-                        const initials = row.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
-                        const roleColor = row.userType.includes('ARTIST')
-                          ? PALETTE[0]
-                          : row.userType.includes('HUB')
-                            ? PALETTE[4]
-                            : row.userType.includes('CLIENT')
-                              ? PALETTE[5]
-                              : row.userType.includes('SUPPORTER')
-                                ? PALETTE[1]
-                                : PALETTE[4]
-                        const isPending = row.status.toLowerCase().includes('pending')
-                        return (
-                          <li key={`${row.email}-${row.createdAt}`} className='flex items-center gap-3 px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-muted/30 transition-colors'>
-                            <div
-                              className='relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white shadow-sm'
-                              style={{ backgroundColor: roleColor }}
-                            >
-                              <span>{initials}</span>
-                              {row.profileImage && (
-                                <img
-                                  src={row.profileImage}
-                                  alt={`${row.name} profile`}
-                                  className='absolute inset-0 h-full w-full object-cover'
-                                  loading='lazy'
-                                  onError={(event) => { event.currentTarget.style.display = 'none' }}
-                                />
-                              )}
-                            </div>
-                            <div className='min-w-0 flex-1'>
-                              <p className='truncate text-sm font-medium leading-tight'>{row.name}</p>
-                              <p className='truncate text-xs text-muted-foreground'>{row.email}</p>
-                              <span className='text-[10px] text-muted-foreground'>{row.role} · {row.createdAt}</span>
-                            </div>
-                            <div className='flex flex-col items-end gap-1.5 flex-shrink-0'>
-                              <Badge
-                                variant='outline'
-                                className='border-transparent text-white text-[10px] px-2 py-0'
-                                style={{ backgroundColor: isPending ? PALETTE[1] : PALETTE[3] }}
+                        {recentAccounts.map((row) => {
+                          const initials = row.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
+                          const roleColor = row.userType.includes('ARTIST')
+                            ? PALETTE[0]
+                            : row.userType.includes('HUB')
+                              ? PALETTE[4]
+                              : row.userType.includes('CLIENT')
+                                ? PALETTE[5]
+                                : row.userType.includes('SUPPORTER')
+                                  ? PALETTE[1]
+                                  : PALETTE[4]
+                          const isPending = row.status.toLowerCase().includes('pending')
+                          return (
+                            <li key={`${row.email}-${row.createdAt}`} className='flex items-center gap-3 px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-muted/30 transition-colors'>
+                              <div
+                                className='relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white shadow-sm'
+                                style={{ backgroundColor: roleColor }}
                               >
-                                {row.status}
-                              </Badge>
-                              <div className='flex gap-1'>
-                                {/* <Button
+                                <span>{initials}</span>
+                                {row.profileImage && (
+                                  <img
+                                    src={row.profileImage}
+                                    alt={`${row.name} profile`}
+                                    className='absolute inset-0 h-full w-full object-cover'
+                                    loading='lazy'
+                                    onError={(event) => { event.currentTarget.style.display = 'none' }}
+                                  />
+                                )}
+                              </div>
+                              <div className='min-w-0 flex-1'>
+                                <p className='truncate text-sm font-medium leading-tight'>{row.name}</p>
+                                <p className='truncate text-xs text-muted-foreground'>{row.email}</p>
+                                <span className='text-[10px] text-muted-foreground'>{row.role} · {row.createdAt}</span>
+                              </div>
+                              <div className='flex flex-col items-end gap-1.5 flex-shrink-0'>
+                                <Badge
+                                  variant='outline'
+                                  className='border-transparent text-white text-[10px] px-2 py-0'
+                                  style={{ backgroundColor: isPending ? PALETTE[1] : PALETTE[3] }}
+                                >
+                                  {row.status}
+                                </Badge>
+                                <div className='flex gap-1'>
+                                  {/* <Button
                                   size='sm'
                                   variant='ghost'
                                   className='h-6 px-2 text-[10px] text-muted-foreground hover:text-foreground'
@@ -1526,80 +1549,80 @@ export function Dashboard() {
                                   <Eye size={11} className='mr-1' />
                                   View
                                 </Button> */}
-                                {isPending && (
-                                  <Button
-                                    size='sm'
-                                    variant='ghost'
-                                    className='h-6 px-2 text-[10px] hover:text-foreground'
-                                    style={{ color: PALETTE[1] }}
-                                    onClick={(e) => { e.stopPropagation(); void navigate({ to: '/verification-center' }) }}
-                                  >
-                                    <ShieldAlert size={11} className='mr-1' />
-                                    Review
-                                  </Button>
-                                )}
+                                  {isPending && (
+                                    <Button
+                                      size='sm'
+                                      variant='ghost'
+                                      className='h-6 px-2 text-[10px] hover:text-foreground'
+                                      style={{ color: PALETTE[1] }}
+                                      onClick={(e) => { e.stopPropagation(); void navigate({ to: '/verification-center' }) }}
+                                    >
+                                      <ShieldAlert size={11} className='mr-1' />
+                                      Review
+                                    </Button>
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                  <div className='border-t border-border/40 px-4 py-2.5'>
-                    <Link to='/users' className='text-xs text-muted-foreground hover:text-foreground transition-colors'>
-                      View all accounts →
-                    </Link>
-                  </div>
-                </CardContent>
-              </Card>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    )}
+                    <div className='border-t border-border/40 px-4 py-2.5'>
+                      <Link to='/users' className='text-xs text-muted-foreground hover:text-foreground transition-colors'>
+                        View all accounts →
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
 
-              {/* ── Recent Jobs ── */}
-              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
-                <CardHeader className='border-b bg-background/60 pb-3'>
-                  <div className='flex items-center justify-between'>
-                    <div>
-                      <CardTitle className='text-base font-semibold'>Recent Jobs & Opportunities</CardTitle>
-                      <CardDescription className='mt-0.5 text-xs'>Purpose: Monitor marketplace activity and risk.</CardDescription>
+                {/* ── Recent Jobs ── */}
+                <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm overflow-hidden'>
+                  <CardHeader className='border-b bg-background/60 pb-3'>
+                    <div className='flex items-center justify-between'>
+                      <div>
+                        <CardTitle className='text-base font-semibold'>Recent Jobs & Opportunities</CardTitle>
+                        <CardDescription className='mt-0.5 text-xs'>Purpose: Monitor marketplace activity and risk.</CardDescription>
+                      </div>
+                      <Badge variant='outline' className='text-xs font-medium border-border/60'>
+                        {recentJobs.filter((j) => j.status !== 'PUBLISHED').length} pending
+                      </Badge>
                     </div>
-                    <Badge variant='outline' className='text-xs font-medium border-border/60'>
-                      {recentJobs.filter((j) => j.status !== 'PUBLISHED').length} pending
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className='p-0'>
-                  {recentOpportunitiesQuery.isLoading ? (
-                    <div className='flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground'>
-                      <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' />
-                      Loading opportunities…
-                    </div>
-                  ) : recentJobs.length === 0 ? (
-                    <div className='px-4 py-6 text-sm text-muted-foreground'>No recent opportunities found.</div>
-                  ) : (
-                    <ul className='divide-y divide-border/40'>
-                      {recentJobs.map((row) => {
-                        const isPending = row.status !== 'PUBLISHED'
-                        return (
-                          <li key={`${row.title}-${row.postedAt}`} className='flex items-stretch gap-0 hover:bg-muted/30 transition-colors'>
-                            <div
-                              className='w-1 flex-shrink-0 rounded-l-sm'
-                              style={{ backgroundColor: isPending ? PALETTE[2] : PALETTE[4] }}
-                            />
-                            <div className='flex flex-1 items-center gap-3 px-3 py-2.5 sm:py-3'>
-                              <div className='min-w-0 flex-1'>
-                                <p className='truncate text-sm font-medium leading-tight'>{row.title}</p>
-                                <p className='truncate text-xs text-muted-foreground'>{row.company} · {row.budget}</p>
-                                <span className='text-[10px] text-muted-foreground'>{row.postedAt}</span>
-                              </div>
-                              <div className='flex flex-col items-end gap-1.5 flex-shrink-0'>
-                                <Badge
-                                  variant='outline'
-                                  className='border-transparent text-white text-[10px] px-2 py-0'
-                                  style={{ backgroundColor: isPending ? PALETTE[2] : PALETTE[4] }}
-                                >
-                                  {formatEnumLabel(row.status)}
-                                </Badge>
-                                <div className='flex gap-1'>
-                                  {/* <Button
+                  </CardHeader>
+                  <CardContent className='p-0'>
+                    {recentOpportunitiesQuery.isLoading ? (
+                      <div className='flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground'>
+                        <div className='h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground' />
+                        Loading opportunities…
+                      </div>
+                    ) : recentJobs.length === 0 ? (
+                      <div className='px-4 py-6 text-sm text-muted-foreground'>No recent opportunities found.</div>
+                    ) : (
+                      <ul className='divide-y divide-border/40'>
+                        {recentJobs.map((row) => {
+                          const isPending = row.status !== 'PUBLISHED'
+                          return (
+                            <li key={`${row.title}-${row.postedAt}`} className='flex items-stretch gap-0 hover:bg-muted/30 transition-colors'>
+                              <div
+                                className='w-1 flex-shrink-0 rounded-l-sm'
+                                style={{ backgroundColor: isPending ? PALETTE[2] : PALETTE[4] }}
+                              />
+                              <div className='flex flex-1 items-center gap-3 px-3 py-2.5 sm:py-3'>
+                                <div className='min-w-0 flex-1'>
+                                  <p className='truncate text-sm font-medium leading-tight'>{row.title}</p>
+                                  <p className='truncate text-xs text-muted-foreground'>{row.company} · {row.budget}</p>
+                                  <span className='text-[10px] text-muted-foreground'>{row.postedAt}</span>
+                                </div>
+                                <div className='flex flex-col items-end gap-1.5 flex-shrink-0'>
+                                  <Badge
+                                    variant='outline'
+                                    className='border-transparent text-white text-[10px] px-2 py-0'
+                                    style={{ backgroundColor: isPending ? PALETTE[2] : PALETTE[4] }}
+                                  >
+                                    {formatEnumLabel(row.status)}
+                                  </Badge>
+                                  <div className='flex gap-1'>
+                                    {/* <Button
                                     size='sm'
                                     variant='ghost'
                                     className='h-6 px-2 text-[10px] text-muted-foreground hover:text-foreground'
@@ -1611,135 +1634,138 @@ export function Dashboard() {
                                     <Eye size={11} className='mr-1' />
                                     View
                                   </Button> */}
-                                  {isPending && (
-                                    <Button
-                                      size='sm'
-                                      variant='ghost'
-                                      className='h-6 px-2 text-[10px] hover:text-foreground'
-                                      style={{ color: PALETTE[2] }}
-                                      onClick={(e) => { e.stopPropagation(); void navigate({ to: '/jobs-marketplace' }) }}
-                                    >
-                                      <Clock3 size={11} className='mr-1' />
-                                      Review
-                                    </Button>
-                                  )}
+                                    {isPending && (
+                                      <Button
+                                        size='sm'
+                                        variant='ghost'
+                                        className='h-6 px-2 text-[10px] hover:text-foreground'
+                                        style={{ color: PALETTE[2] }}
+                                        onClick={(e) => { e.stopPropagation(); void navigate({ to: '/jobs-marketplace' }) }}
+                                      >
+                                        <Clock3 size={11} className='mr-1' />
+                                        Review
+                                      </Button>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                  <div className='border-t border-border/40 px-4 py-2.5'>
-                    <Link to='/jobs-marketplace' className='text-xs text-muted-foreground hover:text-foreground transition-colors'>
-                      View all jobs →
-                    </Link>
-                  </div>
-                </CardContent>
-              </Card>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    )}
+                    <div className='border-t border-border/40 px-4 py-2.5'>
+                      <Link to='/jobs-marketplace' className='text-xs text-muted-foreground hover:text-foreground transition-colors'>
+                        View all jobs →
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
 
+              </div>
             </div>
-          </TabsContent>
+          )}
 
-          <TabsContent value='activity-feed' className='space-y-4'>
-            <div className='grid gap-4 md:grid-cols-2'>
-              {/* ── Admin Actions ── */}
-              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
-                <CardHeader className='border-b bg-background/60 pb-3'>
-                  <div className='flex items-center gap-2'>
-                    <div className='rounded-lg p-1.5 text-white shadow-sm' style={{ backgroundColor: PALETTE[5] }}>
-                      <ShieldAlert size={14} />
+          {selectedSection === 'activity-feed' && (
+            <div className='space-y-4'>
+              <div className='grid gap-4 md:grid-cols-2'>
+                {/* ── Admin Actions ── */}
+                <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
+                  <CardHeader className='border-b bg-background/60 pb-3'>
+                    <div className='flex items-center gap-2'>
+                      <div className='rounded-lg p-1.5 text-white shadow-sm' style={{ backgroundColor: PALETTE[5] }}>
+                        <ShieldAlert size={14} />
+                      </div>
+                      <div>
+                        <CardTitle className='text-base'>Admin Actions</CardTitle>
+                        <CardDescription className='text-xs'>Recent verification reviews and moderation decisions.</CardDescription>
+                      </div>
                     </div>
-                    <div>
-                      <CardTitle className='text-base'>Admin Actions</CardTitle>
-                      <CardDescription className='text-xs'>Recent verification reviews and moderation decisions.</CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className='pt-3'>
-                  {approvedVerificationsQuery.isLoading || rejectedVerificationsQuery.isLoading ? (
-                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground'>Loading…</div>
-                  ) : adminFeedItems.length === 0 ? (
-                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground'>No admin actions found.</div>
-                  ) : (
-                    <div className='space-y-2'>
-                      {adminFeedItems.map((item) => {
-                        const isApproved = item.subtype === 'verification-approved'
-                        const Icon = isApproved ? ShieldCheck : ShieldAlert
-                        const color = isApproved ? '#22c55e' : PALETTE[0]
-                        return (
-                          <div key={item.id} className='flex items-start gap-3 rounded-xl border border-border/70 bg-background/70 px-3 py-2.5 shadow-sm'>
-                            <div className='mt-0.5 shrink-0 rounded-md p-1.5 text-white shadow-sm' style={{ backgroundColor: color }}>
-                              <Icon size={12} />
+                  </CardHeader>
+                  <CardContent className='pt-3'>
+                    {approvedVerificationsQuery.isLoading || rejectedVerificationsQuery.isLoading ? (
+                      <div className='flex items-center justify-center py-8 text-sm text-muted-foreground'>Loading…</div>
+                    ) : adminFeedItems.length === 0 ? (
+                      <div className='flex items-center justify-center py-8 text-sm text-muted-foreground'>No admin actions found.</div>
+                    ) : (
+                      <div className='space-y-2'>
+                        {adminFeedItems.map((item) => {
+                          const isApproved = item.subtype === 'verification-approved'
+                          const Icon = isApproved ? ShieldCheck : ShieldAlert
+                          const color = isApproved ? '#22c55e' : PALETTE[0]
+                          return (
+                            <div key={item.id} className='flex items-start gap-3 rounded-xl border border-border/70 bg-background/70 px-3 py-2.5 shadow-sm'>
+                              <div className='mt-0.5 shrink-0 rounded-md p-1.5 text-white shadow-sm' style={{ backgroundColor: color }}>
+                                <Icon size={12} />
+                              </div>
+                              <div className='min-w-0 flex-1'>
+                                <p className='text-sm'>{item.message}</p>
+                                <p className='mt-0.5 text-xs text-muted-foreground'>{formatRelativeTime(item.timestamp)}</p>
+                              </div>
+                              {item.href && (
+                                <Link to={item.href} className='mt-0.5 shrink-0 text-muted-foreground transition-colors hover:text-foreground'>
+                                  <ChevronRight size={14} />
+                                </Link>
+                              )}
                             </div>
-                            <div className='min-w-0 flex-1'>
-                              <p className='text-sm'>{item.message}</p>
-                              <p className='mt-0.5 text-xs text-muted-foreground'>{formatRelativeTime(item.timestamp)}</p>
-                            </div>
-                            {item.href && (
-                              <Link to={item.href} className='mt-0.5 shrink-0 text-muted-foreground transition-colors hover:text-foreground'>
-                                <ChevronRight size={14} />
-                              </Link>
-                            )}
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
 
-              {/* ── Platform Events ── */}
-              <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
-                <CardHeader className='border-b bg-background/60 pb-3'>
-                  <div className='flex items-center gap-2'>
-                    <div className='rounded-lg p-1.5 text-white shadow-sm' style={{ backgroundColor: PALETTE[4] }}>
-                      <Flag size={14} />
+                {/* ── Platform Events ── */}
+                <Card className='border-border/60 bg-gradient-to-b from-background to-muted/20 shadow-sm'>
+                  <CardHeader className='border-b bg-background/60 pb-3'>
+                    <div className='flex items-center gap-2'>
+                      <div className='rounded-lg p-1.5 text-white shadow-sm' style={{ backgroundColor: PALETTE[4] }}>
+                        <Flag size={14} />
+                      </div>
+                      <div>
+                        <CardTitle className='text-base'>Platform Events</CardTitle>
+                        <CardDescription className='text-xs'>Recently created jobs, events, and resources on the platform.</CardDescription>
+                      </div>
                     </div>
-                    <div>
-                      <CardTitle className='text-base'>Platform Events</CardTitle>
-                      <CardDescription className='text-xs'>Recently created jobs, events, and resources on the platform.</CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className='pt-3'>
-                  {recentEventsActivityQuery.isLoading || recentResourcesQuery.isLoading ? (
-                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground'>Loading…</div>
-                  ) : platformFeedItems.length === 0 ? (
-                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground'>No platform events found.</div>
-                  ) : (
-                    <div className='space-y-2'>
-                      {platformFeedItems.map((item) => {
-                        const subtypeConfig = {
-                          'event-created': { Icon: CalendarCheck2, color: PALETTE[4] },
-                          'resource-uploaded': { Icon: BookOpen, color: PALETTE[3] },
-                          'job-posted': { Icon: BriefcaseBusiness, color: PALETTE[1] },
-                        } as const
-                        const { Icon, color } = subtypeConfig[item.subtype as keyof typeof subtypeConfig] ?? { Icon: FileText, color: PALETTE[2] }
-                        return (
-                          <div key={item.id} className='flex items-start gap-3 rounded-xl border border-border/70 bg-background/70 px-3 py-2.5 shadow-sm'>
-                            <div className='mt-0.5 shrink-0 rounded-md p-1.5 text-white shadow-sm' style={{ backgroundColor: color }}>
-                              <Icon size={12} />
+                  </CardHeader>
+                  <CardContent className='pt-3'>
+                    {recentEventsActivityQuery.isLoading || recentResourcesQuery.isLoading ? (
+                      <div className='flex items-center justify-center py-8 text-sm text-muted-foreground'>Loading…</div>
+                    ) : platformFeedItems.length === 0 ? (
+                      <div className='flex items-center justify-center py-8 text-sm text-muted-foreground'>No platform events found.</div>
+                    ) : (
+                      <div className='space-y-2'>
+                        {platformFeedItems.map((item) => {
+                          const subtypeConfig = {
+                            'event-created': { Icon: CalendarCheck2, color: PALETTE[4] },
+                            'resource-uploaded': { Icon: BookOpen, color: PALETTE[3] },
+                            'job-posted': { Icon: BriefcaseBusiness, color: PALETTE[1] },
+                          } as const
+                          const { Icon, color } = subtypeConfig[item.subtype as keyof typeof subtypeConfig] ?? { Icon: FileText, color: PALETTE[2] }
+                          return (
+                            <div key={item.id} className='flex items-start gap-3 rounded-xl border border-border/70 bg-background/70 px-3 py-2.5 shadow-sm'>
+                              <div className='mt-0.5 shrink-0 rounded-md p-1.5 text-white shadow-sm' style={{ backgroundColor: color }}>
+                                <Icon size={12} />
+                              </div>
+                              <div className='min-w-0 flex-1'>
+                                <p className='text-sm'>{item.message}</p>
+                                <p className='mt-0.5 text-xs text-muted-foreground'>{formatRelativeTime(item.timestamp)}</p>
+                              </div>
+                              {item.href && (
+                                <Link to={item.href} className='mt-0.5 shrink-0 text-muted-foreground transition-colors hover:text-foreground'>
+                                  <ChevronRight size={14} />
+                                </Link>
+                              )}
                             </div>
-                            <div className='min-w-0 flex-1'>
-                              <p className='text-sm'>{item.message}</p>
-                              <p className='mt-0.5 text-xs text-muted-foreground'>{formatRelativeTime(item.timestamp)}</p>
-                            </div>
-                            {item.href && (
-                              <Link to={item.href} className='mt-0.5 shrink-0 text-muted-foreground transition-colors hover:text-foreground'>
-                                <ChevronRight size={14} />
-                              </Link>
-                            )}
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
             </div>
-          </TabsContent>
+          )}
 
           <ConfirmDialog
             open={Boolean(deleteGroupTarget)}
@@ -1907,8 +1933,8 @@ export function Dashboard() {
                         type='button'
                         onClick={() => setGroupForm((prev) => ({ ...prev, is_active: true }))}
                         className={`rounded-lg border p-3 text-left transition ${groupForm.is_active
-                            ? 'border-transparent text-white shadow-sm'
-                            : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
+                          ? 'border-transparent text-white shadow-sm'
+                          : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
                           }`}
                         style={groupForm.is_active ? { backgroundColor: PALETTE[3] } : undefined}
                       >
@@ -1924,8 +1950,8 @@ export function Dashboard() {
                         type='button'
                         onClick={() => setGroupForm((prev) => ({ ...prev, is_active: false }))}
                         className={`rounded-lg border p-3 text-left transition ${!groupForm.is_active
-                            ? 'border-transparent text-white shadow-sm'
-                            : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
+                          ? 'border-transparent text-white shadow-sm'
+                          : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
                           }`}
                         style={!groupForm.is_active ? { backgroundColor: PALETTE[0] } : undefined}
                       >
@@ -2041,7 +2067,7 @@ export function Dashboard() {
               </div>
             </DialogContent>
           </Dialog>
-        </Tabs>
+        </div>
       </Main>
     </>
   )
