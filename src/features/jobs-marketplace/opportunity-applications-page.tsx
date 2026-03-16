@@ -1,0 +1,730 @@
+import { useState } from 'react'
+import { Link, getRouteApi } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { getExternalOpportunityApplications, getOpportunityApplications } from '@/api/applications'
+import { filesBaseURL } from '@/api/client'
+import { getOpportunityById } from '@/api/opportunities'
+import type {
+  ApplicationEducationDTO,
+  ApplicationWorkExperienceDTO,
+  EApplicationStatus,
+  OpportunityApplicationDTO,
+} from '@/api/types/applications'
+import { ConfigDrawer } from '@/components/config-drawer'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { jsPDF } from 'jspdf'
+import autoTable from 'jspdf-autotable'
+import {
+  Download,
+  Eye,
+  FileSpreadsheet,
+  FileText,
+  ExternalLink,
+} from 'lucide-react'
+
+const route = getRouteApi('/_authenticated/jobs-marketplace/$opportunityId/applications')
+const PALETTE = ['#f71849', '#f98d21', '#fed41e', '#aee50b', '#9867f6', '#582898'] as const
+
+const asString = (value: unknown, fallback = 'N/A') =>
+  typeof value === 'string' && value.trim() ? value : fallback
+
+const asNumber = (value: unknown) => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim()) {
+    const parsed = Number(value)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return undefined
+}
+
+const formatDate = (value: unknown) => {
+  if (typeof value !== 'string' || value.length === 0) return 'N/A'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'N/A'
+  return new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(date)
+}
+
+const formatStatus = (value?: string) =>
+  value
+    ? value
+        .toLowerCase()
+        .split('_')
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' ')
+    : 'Unknown'
+
+const getApplicantName = (application: OpportunityApplicationDTO) =>
+  application.applicant_details?.official_name ||
+  application.applicant_details?.stage_name ||
+  application.applicant_name ||
+  application.creative_profile?.official_name ||
+  application.creative_profile?.username ||
+  'Unknown applicant'
+
+const getApplicantEmail = (application: OpportunityApplicationDTO) =>
+  application.applicant_details?.email ||
+  application.applicant_email ||
+  application.creative_profile?.email ||
+  'N/A'
+
+const getApplicantPhone = (application: OpportunityApplicationDTO) =>
+  application.applicant_details?.phone ||
+  application.applicant_phone ||
+  'N/A'
+
+const getProfileUrl = (application: OpportunityApplicationDTO) =>
+  application.profile_url || ''
+
+const getLinkedinUrl = (application: OpportunityApplicationDTO) =>
+  application.applicant_details?.linkedin_url || application.linkedin_url || ''
+
+const getResumeFileId = (application: OpportunityApplicationDTO) =>
+  application.applicant_details?.resume_file_id || application.resume_file_id || ''
+
+const getResumeStreamUrl = (application: OpportunityApplicationDTO) => {
+  const fileId = getResumeFileId(application)
+  if (fileId) return `${filesBaseURL}/v1/files/stream/id/${fileId}`
+  return application.applicant_details?.resume_url || application.resume_url || ''
+}
+
+const summarizeWorkExperience = (application: OpportunityApplicationDTO) => {
+  const detailsRows = application.applicant_details?.work_experience
+  const rows = (Array.isArray(detailsRows) && detailsRows.length
+    ? detailsRows
+    : application.work_experience ?? []) as ApplicationWorkExperienceDTO[]
+  if (!rows.length) return 'N/A'
+  const first = rows[0]
+  return `${asString(first.job_title, '')}${first.company ? ` @ ${first.company}` : ''}${rows.length > 1 ? ` +${rows.length - 1}` : ''}`.trim() || 'N/A'
+}
+
+const summarizeEducation = (application: OpportunityApplicationDTO) => {
+  const detailsRows = application.applicant_details?.education
+  const rows = (Array.isArray(detailsRows) && detailsRows.length
+    ? detailsRows
+    : application.education ?? []) as ApplicationEducationDTO[]
+  if (!rows.length) return 'N/A'
+  const first = rows[0]
+  return `${asString(first.degree, '')}${first.school ? ` - ${first.school}` : ''}${rows.length > 1 ? ` +${rows.length - 1}` : ''}`.trim() || 'N/A'
+}
+
+const getExportRows = (rows: OpportunityApplicationDTO[]) =>
+  rows.map((item) => ({
+    applicant: getApplicantName(item),
+    email: getApplicantEmail(item),
+    phone: getApplicantPhone(item),
+    status: asString(item.status, ''),
+    expected_budget: asNumber(item.expected_budget) ?? '',
+    availability_start_date: asString(item.availability_start_date, ''),
+    profile_url: asString(getProfileUrl(item), ''),
+    linkedin_url: asString(getLinkedinUrl(item), ''),
+    cover_note: asString(item.cover_note, ''),
+    work_experience: summarizeWorkExperience(item),
+    education: summarizeEducation(item),
+    submitted_on: formatDate(item.created_at),
+  }))
+
+const downloadBlob = (content: BlobPart, fileName: string, mimeType: string) => {
+  const blob = new Blob([content], { type: mimeType })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+const sanitizeFileName = (value: string) =>
+  value
+    .trim()
+    .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 120)
+
+export function OpportunityApplicationsPage() {
+  const { opportunityId } = route.useParams()
+  const [activeTab, setActiveTab] = useState<'internal' | 'external'>('internal')
+  const [internalPage, setInternalPage] = useState(1)
+  const [externalPage, setExternalPage] = useState(1)
+  const [limit, setLimit] = useState(20)
+  const [status, setStatus] = useState<'ALL' | EApplicationStatus>('ALL')
+  const [exportOpen, setExportOpen] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
+  const [exportFileName, setExportFileName] = useState('')
+  const [selectedApplication, setSelectedApplication] = useState<OpportunityApplicationDTO | null>(null)
+
+  const opportunityQuery = useQuery({
+    queryKey: ['opportunity', 'applications', opportunityId],
+    queryFn: () => getOpportunityById(opportunityId),
+  })
+
+  const internalQuery = useQuery({
+    queryKey: ['applications', 'internal', opportunityId, internalPage, limit, status],
+    queryFn: () =>
+      getOpportunityApplications(opportunityId, {
+        page: internalPage,
+        limit,
+        status: status === 'ALL' ? undefined : status,
+      }),
+    enabled: activeTab === 'internal',
+  })
+
+  const externalQuery = useQuery({
+    queryKey: ['applications', 'external', opportunityId, externalPage, limit],
+    queryFn: () =>
+      getExternalOpportunityApplications(opportunityId, {
+        page: externalPage,
+        limit,
+      }),
+    enabled: activeTab === 'external',
+  })
+
+  const currentQuery = activeTab === 'internal' ? internalQuery : externalQuery
+  const rows = (currentQuery.data?.data ?? []) as OpportunityApplicationDTO[]
+  const previewRows = rows.slice(0, 5)
+  const defaultExportBaseName = sanitizeFileName(
+    `${asString(opportunityQuery.data?.data?.title, 'opportunity')}-${activeTab}-applications`
+  )
+
+  const resolveExportBaseName = () =>
+    sanitizeFileName(exportFileName) || defaultExportBaseName || 'applications'
+  const fetchAllRowsForActiveTab = async () => {
+    const collected: OpportunityApplicationDTO[] = []
+    let page = 1
+    let hasNextPage = true
+    let totalPages = 1
+
+    while (hasNextPage || page <= totalPages) {
+      const response =
+        activeTab === 'internal'
+          ? await getOpportunityApplications(opportunityId, {
+              page,
+              limit: 100,
+              status: status === 'ALL' ? undefined : status,
+            })
+          : await getExternalOpportunityApplications(opportunityId, {
+              page,
+              limit: 100,
+            })
+
+      collected.push(...(response.data ?? []))
+      totalPages = Math.max(response.totalPages ?? totalPages, 1)
+      hasNextPage = Boolean(response.hasNextPage)
+      page += 1
+    }
+
+    return collected
+  }
+
+  const exportCsv = async () => {
+    setIsExporting(true)
+    try {
+      const allRows = await fetchAllRowsForActiveTab().catch(() => {
+        toast.error('Could not load all applications for export.')
+        return []
+      })
+      const exportRows = getExportRows(allRows)
+      if (!exportRows.length) return toast.error('No data to export.')
+      const headers = Object.keys(exportRows[0])
+      const escapeCsv = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`
+      const lines = [
+        headers.join(','),
+        ...exportRows.map((row) =>
+          headers.map((header) => escapeCsv(row[header as keyof typeof row])).join(',')
+        ),
+      ]
+      const fileName = `${resolveExportBaseName()}.csv`
+      downloadBlob(lines.join('\n'), fileName, 'text/csv;charset=utf-8;')
+      setExportOpen(false)
+      toast.success(`CSV exported as ${fileName}.`)
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
+  const exportExcel = async () => {
+    setIsExporting(true)
+    try {
+      const allRows = await fetchAllRowsForActiveTab().catch(() => {
+        toast.error('Could not load all applications for export.')
+        return []
+      })
+      const exportRows = getExportRows(allRows)
+      if (!exportRows.length) return toast.error('No data to export.')
+      const headers = Object.keys(exportRows[0])
+      const tableHtml = `
+      <table border="1">
+        <thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${exportRows
+            .map((row) => `<tr>${headers.map((h) => `<td>${String(row[h as keyof typeof row] ?? '')}</td>`).join('')}</tr>`)
+            .join('')}
+        </tbody>
+      </table>
+    `
+      const fileName = `${resolveExportBaseName()}.xls`
+      downloadBlob(tableHtml, fileName, 'application/vnd.ms-excel')
+      setExportOpen(false)
+      toast.success(`Excel file exported as ${fileName}.`)
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
+  const exportPdf = async () => {
+    setIsExporting(true)
+    try {
+      const allRows = await fetchAllRowsForActiveTab().catch(() => {
+        toast.error('Could not load all applications for export.')
+        return []
+      })
+      const exportRows = getExportRows(allRows)
+      if (!exportRows.length) return toast.error('No data to export.')
+      const fileName = `${resolveExportBaseName()}.pdf`
+      const headers = Object.keys(exportRows[0]).map((header) =>
+        header
+          .replace(/_/g, ' ')
+          .replace(/\b\w/g, (char) => char.toUpperCase())
+      )
+      const body = exportRows.map((row) =>
+        Object.values(row).map((value) => String(value ?? ''))
+      )
+
+      const doc = new jsPDF({
+        orientation: 'landscape',
+        unit: 'pt',
+        format: 'a3',
+      })
+      doc.setFontSize(14)
+      doc.text(
+        `${activeTab === 'internal' ? 'Internal' : 'External'} Applications`,
+        40,
+        36
+      )
+      autoTable(doc, {
+        startY: 52,
+        head: [headers],
+        body,
+        tableWidth: 'auto',
+        styles: { fontSize: 7, cellPadding: 3, overflow: 'linebreak' },
+        headStyles: { fillColor: [88, 40, 152] },
+        margin: { left: 20, right: 20 },
+        columnStyles: {
+          0: { cellWidth: 95 },
+          1: { cellWidth: 130 },
+          2: { cellWidth: 90 },
+          3: { cellWidth: 80 },
+          4: { cellWidth: 80 },
+          5: { cellWidth: 90 },
+          6: { cellWidth: 105 },
+          7: { cellWidth: 105 },
+          8: { cellWidth: 230 },
+          9: { cellWidth: 115 },
+          10: { cellWidth: 85 },
+          11: { cellWidth: 80 },
+        },
+      })
+      doc.save(fileName)
+      setExportOpen(false)
+      toast.success(`PDF exported as ${fileName}.`)
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
+  return (
+    <>
+      <Header fixed>
+        <Search />
+        <div className='ms-auto flex items-center space-x-4'>
+          <ThemeSwitch />
+          <ConfigDrawer />
+          <ProfileDropdown />
+        </div>
+      </Header>
+
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+        <div className='flex flex-wrap items-start justify-between gap-3'>
+          <div>
+            <h1 className='text-xl font-semibold tracking-tight'>Opportunity Applications</h1>
+            <p className='text-sm text-muted-foreground mt-1'>
+              {asString(opportunityQuery.data?.data?.title, 'Selected opportunity')} - review internal and external applicants.
+            </p>
+          </div>
+          <div className='flex items-center gap-2'>
+            <Link to='/jobs-marketplace'>
+              <Button variant='outline'>Back to Jobs</Button>
+            </Link>
+            <Button
+              style={{ backgroundColor: PALETTE[4], color: 'white' }}
+              onClick={() => {
+                setExportFileName(defaultExportBaseName)
+                setExportOpen(true)
+              }}
+            >
+              <Download className='h-4 w-4 mr-2' />
+              Export / Print
+            </Button>
+          </div>
+        </div>
+
+        <Card className='overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20'>
+          <CardHeader>
+            <div className='flex flex-wrap items-center justify-between gap-3'>
+              <div>
+                <CardTitle>Applications</CardTitle>
+                <CardDescription>
+                  View candidates and export data in CSV, Excel, or PDF.
+                </CardDescription>
+              </div>
+              <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'internal' | 'external')}>
+                <TabsList>
+                  <TabsTrigger value='internal'>Internal Applications</TabsTrigger>
+                  <TabsTrigger value='external'>External Applicants</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+          </CardHeader>
+
+          <CardContent className='space-y-4'>
+            <div className='grid gap-3 md:grid-cols-3'>
+              {activeTab === 'internal' && (
+                <div className='rounded-lg border bg-muted/25 p-3'>
+                  <p className='text-xs text-muted-foreground mb-1'>Filter by status</p>
+                  <Select value={status} onValueChange={(value) => setStatus(value as 'ALL' | EApplicationStatus)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='ALL'>All</SelectItem>
+                      {['SUBMITTED', 'SHORTLISTED', 'HIRED', 'REJECTED', 'WITHDRAWN'].map((item) => (
+                        <SelectItem key={item} value={item}>
+                          {formatStatus(item)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <div className='rounded-lg border bg-muted/25 p-3'>
+                <p className='text-xs text-muted-foreground mb-1'>Rows per page</p>
+                <Select value={String(limit)} onValueChange={(value) => setLimit(Number(value))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[10, 20, 30, 50].map((size) => (
+                      <SelectItem key={size} value={String(size)}>
+                        {size}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className='rounded-lg border bg-muted/25 p-3'>
+                <p className='text-xs text-muted-foreground'>Total</p>
+                <p className='mt-2 text-2xl font-semibold'>
+                  {new Intl.NumberFormat().format(currentQuery.data?.total ?? rows.length)}
+                </p>
+              </div>
+            </div>
+
+            <div className='rounded-md border'>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Applicant</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Phone</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Expected Budget</TableHead>
+                    <TableHead>Availability</TableHead>
+                    <TableHead>Submitted</TableHead>
+                    <TableHead className='text-right'>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {currentQuery.isLoading ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className='text-center'>
+                        Loading applications...
+                      </TableCell>
+                    </TableRow>
+                  ) : rows.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className='text-center'>
+                        No applications found.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    previewRows.map((application) => (
+                      <TableRow key={application.id}>
+                        <TableCell>
+                          <div className='space-y-0.5'>
+                            <p className='font-medium'>{getApplicantName(application)}</p>
+                            {application.applicant_details?.stage_name && (
+                              <p className='text-xs text-muted-foreground'>@{application.applicant_details.stage_name}</p>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className='text-xs'>{getApplicantEmail(application)}</TableCell>
+                        <TableCell className='text-xs'>{getApplicantPhone(application)}</TableCell>
+                        <TableCell>
+                          <Badge
+                            variant='outline'
+                            className='border-transparent text-white'
+                            style={{
+                              backgroundColor:
+                                application.status === 'HIRED'
+                                  ? PALETTE[3]
+                                  : application.status === 'SHORTLISTED'
+                                    ? PALETTE[4]
+                                    : application.status === 'REJECTED'
+                                      ? PALETTE[0]
+                                      : PALETTE[1],
+                            }}
+                          >
+                            {formatStatus(application.status)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>{asNumber(application.expected_budget)?.toLocaleString() ?? 'N/A'} RWF</TableCell>
+                        <TableCell>{formatDate(application.availability_start_date)}</TableCell>
+                        <TableCell>{formatDate(application.created_at)}</TableCell>
+                        <TableCell className='text-right'>
+                          <Button
+                            variant='outline'
+                            size='sm'
+                            onClick={() => setSelectedApplication(application)}
+                          >
+                            <Eye className='mr-1 h-3.5 w-3.5' />
+                            View all details
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+
+            {rows.length > previewRows.length && (
+              <p className='text-xs text-muted-foreground'>
+                Showing {previewRows.length} of {rows.length} applications on this page. Use pagination to browse more.
+              </p>
+            )}
+
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <p className='text-sm text-muted-foreground'>
+                Page {currentQuery.data?.page ?? (activeTab === 'internal' ? internalPage : externalPage)} of {currentQuery.data?.totalPages ?? 1}
+              </p>
+              <div className='flex items-center gap-2'>
+                <Button
+                  variant='outline'
+                  disabled={!currentQuery.data?.hasPrevPage || currentQuery.isFetching}
+                  onClick={() => {
+                    if (activeTab === 'internal') setInternalPage((page) => Math.max(page - 1, 1))
+                    else setExternalPage((page) => Math.max(page - 1, 1))
+                  }}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant='outline'
+                  disabled={!currentQuery.data?.hasNextPage || currentQuery.isFetching}
+                  onClick={() => {
+                    if (activeTab === 'internal') setInternalPage((page) => page + 1)
+                    else setExternalPage((page) => page + 1)
+                  }}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Dialog open={Boolean(selectedApplication)} onOpenChange={(open) => !open && setSelectedApplication(null)}>
+          <DialogContent className='w-[95vw] max-w-[95vw] sm:max-w-[760px] lg:max-w-[980px]'>
+            <DialogHeader>
+              <DialogTitle>Application Details</DialogTitle>
+              <DialogDescription>
+                Full applicant information and submission details.
+              </DialogDescription>
+            </DialogHeader>
+            {selectedApplication && (
+              <div className='max-h-[70vh] overflow-y-auto pe-1'>
+                <div className='grid gap-3 md:grid-cols-2'>
+                  <div className='rounded-lg border bg-muted/25 p-3'>
+                    <p className='text-xs text-muted-foreground'>Applicant</p>
+                    <p className='font-medium'>{getApplicantName(selectedApplication)}</p>
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3'>
+                    <p className='text-xs text-muted-foreground'>Status</p>
+                    <p className='font-medium'>{formatStatus(selectedApplication.status)}</p>
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3'>
+                    <p className='text-xs text-muted-foreground'>Email</p>
+                    <p className='font-medium break-all'>{getApplicantEmail(selectedApplication)}</p>
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3'>
+                    <p className='text-xs text-muted-foreground'>Phone</p>
+                    <p className='font-medium'>{getApplicantPhone(selectedApplication)}</p>
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3'>
+                    <p className='text-xs text-muted-foreground'>Expected Budget</p>
+                    <p className='font-medium'>
+                      {asNumber(selectedApplication.expected_budget)?.toLocaleString() ?? 'N/A'} RWF
+                    </p>
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3'>
+                    <p className='text-xs text-muted-foreground'>Availability Start</p>
+                    <p className='font-medium'>{formatDate(selectedApplication.availability_start_date)}</p>
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3'>
+                    <p className='text-xs text-muted-foreground'>Opportunity ID</p>
+                    <p className='font-medium break-all'>{asString(selectedApplication.opportunity_id, 'N/A')}</p>
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3'>
+                    <p className='text-xs text-muted-foreground'>Application ID</p>
+                    <p className='font-medium break-all'>{selectedApplication.id}</p>
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3 md:col-span-2'>
+                    <p className='text-xs text-muted-foreground'>Cover Note</p>
+                    <p className='font-medium whitespace-pre-wrap'>{asString(selectedApplication.cover_note, 'N/A')}</p>
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3'>
+                    <p className='text-xs text-muted-foreground'>Portfolio</p>
+                    {getProfileUrl(selectedApplication) ? (
+                      <a href={getProfileUrl(selectedApplication)} target='_blank' rel='noreferrer' className='inline-flex items-center gap-1 text-primary text-xs hover:underline'>
+                        Open Portfolio <ExternalLink size={12} />
+                      </a>
+                    ) : (
+                      <span className='text-sm text-muted-foreground'>N/A</span>
+                    )}
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3'>
+                    <p className='text-xs text-muted-foreground'>LinkedIn</p>
+                    {getLinkedinUrl(selectedApplication) ? (
+                      <a href={getLinkedinUrl(selectedApplication)} target='_blank' rel='noreferrer' className='inline-flex items-center gap-1 text-primary text-xs hover:underline'>
+                        Open LinkedIn <ExternalLink size={12} />
+                      </a>
+                    ) : (
+                      <span className='text-sm text-muted-foreground'>N/A</span>
+                    )}
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3'>
+                    <p className='text-xs text-muted-foreground'>Resume File ID</p>
+                    <p className='font-medium break-all'>{asString(getResumeFileId(selectedApplication), 'N/A')}</p>
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3'>
+                    <p className='text-xs text-muted-foreground'>Resume</p>
+                    {getResumeStreamUrl(selectedApplication) ? (
+                      <a href={getResumeStreamUrl(selectedApplication)} target='_blank' rel='noreferrer' className='inline-flex items-center gap-1 text-primary text-xs hover:underline'>
+                        Open Resume <ExternalLink size={12} />
+                      </a>
+                    ) : (
+                      <span className='text-sm text-muted-foreground'>N/A</span>
+                    )}
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3 md:col-span-2'>
+                    <p className='text-xs text-muted-foreground'>Work Experience</p>
+                    <p className='font-medium'>{summarizeWorkExperience(selectedApplication)}</p>
+                  </div>
+                  <div className='rounded-lg border bg-muted/25 p-3 md:col-span-2'>
+                    <p className='text-xs text-muted-foreground'>Education</p>
+                    <p className='font-medium'>{summarizeEducation(selectedApplication)}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={exportOpen} onOpenChange={setExportOpen}>
+          <DialogContent className='sm:max-w-[640px]'>
+            <DialogHeader>
+              <DialogTitle>Export Applications</DialogTitle>
+              <DialogDescription>
+                Download {activeTab === 'internal' ? 'internal' : 'external'} applications
+                directly to your device.
+              </DialogDescription>
+            </DialogHeader>
+            <div className='rounded-lg border bg-muted/30 p-4'>
+              <p className='text-xs text-muted-foreground mb-2'>File name</p>
+              <Input
+                value={exportFileName}
+                onChange={(event) => setExportFileName(event.target.value)}
+                placeholder='e.g. designers-shortlist-march'
+              />
+              <p className='mt-2 text-xs text-muted-foreground'>
+                Preview:{' '}
+                <span className='font-medium text-foreground'>
+                  {resolveExportBaseName()}.csv / .xls / .pdf
+                </span>
+              </p>
+            </div>
+
+            <div className='grid gap-3 sm:grid-cols-3'>
+              <Button
+                variant='outline'
+                className='h-auto min-h-[132px] flex-col items-start gap-2 rounded-xl border-border/70 p-4 text-left hover:border-primary/50 hover:bg-muted/40'
+                disabled={isExporting}
+                onClick={exportCsv}
+              >
+                <FileText size={18} style={{ color: PALETTE[1] }} />
+                <span className='text-sm font-medium'>CSV</span>
+                <span className='text-xs text-muted-foreground'>Good for spreadsheets and sharing data.</span>
+              </Button>
+              <Button
+                variant='outline'
+                className='h-auto min-h-[132px] flex-col items-start gap-2 rounded-xl border-border/70 p-4 text-left hover:border-primary/50 hover:bg-muted/40'
+                disabled={isExporting}
+                onClick={exportExcel}
+              >
+                <FileSpreadsheet size={18} style={{ color: PALETTE[4] }} />
+                <span className='text-sm font-medium'>Excel</span>
+                <span className='text-xs text-muted-foreground'>Creates an `.xls` file for Excel users.</span>
+              </Button>
+              <Button
+                variant='outline'
+                className='h-auto min-h-[132px] flex-col items-start gap-2 rounded-xl border-border/70 p-4 text-left hover:border-primary/50 hover:bg-muted/40'
+                disabled={isExporting}
+                onClick={exportPdf}
+              >
+                <Download size={18} style={{ color: PALETTE[0] }} />
+                <span className='text-sm font-medium'>PDF</span>
+                <span className='text-xs text-muted-foreground'>Downloads a PDF directly (no popup tab).</span>
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </Main>
+    </>
+  )
+}
