@@ -45,6 +45,7 @@ import { Route as AuthenticatedContentSkillsIndexRouteImport } from './routes/_a
 import { Route as AuthenticatedContentResourcesIndexRouteImport } from './routes/_authenticated/content/resources/index'
 import { Route as AuthenticatedContentFeaturedIndexRouteImport } from './routes/_authenticated/content/featured/index'
 import { Route as AuthenticatedContentCategoriesIndexRouteImport } from './routes/_authenticated/content/categories/index'
+import { Route as AuthenticatedJobsMarketplaceOpportunityIdApplicationsRouteImport } from './routes/_authenticated/jobs-marketplace/$opportunityId/applications'
 import { Route as AuthenticatedEventsEventIdEditRouteImport } from './routes/_authenticated/events/$eventId/edit'
 import { Route as AuthenticatedContentResourcesNewResourceRouteImport } from './routes/_authenticated/content/resources/new-resource'
 import { Route as AuthenticatedContentResourcesResourceIdIndexRouteImport } from './routes/_authenticated/content/resources/$resourceId/index'
@@ -250,6 +251,12 @@ const AuthenticatedContentCategoriesIndexRoute =
     path: '/content/categories/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute =
+  AuthenticatedJobsMarketplaceOpportunityIdApplicationsRouteImport.update({
+    id: '/jobs-marketplace/$opportunityId/applications',
+    path: '/jobs-marketplace/$opportunityId/applications',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedEventsEventIdEditRoute =
   AuthenticatedEventsEventIdEditRouteImport.update({
     id: '/events/$eventId/edit',
@@ -308,6 +315,7 @@ export interface FileRoutesByFullPath {
   '/verification-center': typeof AuthenticatedVerificationCenterIndexRoute
   '/content/resources/new-resource': typeof AuthenticatedContentResourcesNewResourceRoute
   '/events/$eventId/edit': typeof AuthenticatedEventsEventIdEditRoute
+  '/jobs-marketplace/$opportunityId/applications': typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
   '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
   '/content/resources': typeof AuthenticatedContentResourcesIndexRoute
@@ -348,6 +356,7 @@ export interface FileRoutesByTo {
   '/verification-center': typeof AuthenticatedVerificationCenterIndexRoute
   '/content/resources/new-resource': typeof AuthenticatedContentResourcesNewResourceRoute
   '/events/$eventId/edit': typeof AuthenticatedEventsEventIdEditRoute
+  '/jobs-marketplace/$opportunityId/applications': typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
   '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
   '/content/resources': typeof AuthenticatedContentResourcesIndexRoute
@@ -391,6 +400,7 @@ export interface FileRoutesById {
   '/_authenticated/verification-center/': typeof AuthenticatedVerificationCenterIndexRoute
   '/_authenticated/content/resources/new-resource': typeof AuthenticatedContentResourcesNewResourceRoute
   '/_authenticated/events/$eventId/edit': typeof AuthenticatedEventsEventIdEditRoute
+  '/_authenticated/jobs-marketplace/$opportunityId/applications': typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute
   '/_authenticated/content/categories/': typeof AuthenticatedContentCategoriesIndexRoute
   '/_authenticated/content/featured/': typeof AuthenticatedContentFeaturedIndexRoute
   '/_authenticated/content/resources/': typeof AuthenticatedContentResourcesIndexRoute
@@ -434,6 +444,7 @@ export interface FileRouteTypes {
     | '/verification-center'
     | '/content/resources/new-resource'
     | '/events/$eventId/edit'
+    | '/jobs-marketplace/$opportunityId/applications'
     | '/content/categories'
     | '/content/featured'
     | '/content/resources'
@@ -474,6 +485,7 @@ export interface FileRouteTypes {
     | '/verification-center'
     | '/content/resources/new-resource'
     | '/events/$eventId/edit'
+    | '/jobs-marketplace/$opportunityId/applications'
     | '/content/categories'
     | '/content/featured'
     | '/content/resources'
@@ -516,6 +528,7 @@ export interface FileRouteTypes {
     | '/_authenticated/verification-center/'
     | '/_authenticated/content/resources/new-resource'
     | '/_authenticated/events/$eventId/edit'
+    | '/_authenticated/jobs-marketplace/$opportunityId/applications'
     | '/_authenticated/content/categories/'
     | '/_authenticated/content/featured/'
     | '/_authenticated/content/resources/'
@@ -794,6 +807,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedContentCategoriesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/jobs-marketplace/$opportunityId/applications': {
+      id: '/_authenticated/jobs-marketplace/$opportunityId/applications'
+      path: '/jobs-marketplace/$opportunityId/applications'
+      fullPath: '/jobs-marketplace/$opportunityId/applications'
+      preLoaderRoute: typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/events/$eventId/edit': {
       id: '/_authenticated/events/$eventId/edit'
       path: '/events/$eventId/edit'
@@ -865,6 +885,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedVerificationCenterIndexRoute: typeof AuthenticatedVerificationCenterIndexRoute
   AuthenticatedContentResourcesNewResourceRoute: typeof AuthenticatedContentResourcesNewResourceRoute
   AuthenticatedEventsEventIdEditRoute: typeof AuthenticatedEventsEventIdEditRoute
+  AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute: typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute
   AuthenticatedContentCategoriesIndexRoute: typeof AuthenticatedContentCategoriesIndexRoute
   AuthenticatedContentFeaturedIndexRoute: typeof AuthenticatedContentFeaturedIndexRoute
   AuthenticatedContentResourcesIndexRoute: typeof AuthenticatedContentResourcesIndexRoute
@@ -894,6 +915,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContentResourcesNewResourceRoute:
     AuthenticatedContentResourcesNewResourceRoute,
   AuthenticatedEventsEventIdEditRoute: AuthenticatedEventsEventIdEditRoute,
+  AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute:
+    AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute,
   AuthenticatedContentCategoriesIndexRoute:
     AuthenticatedContentCategoriesIndexRoute,
   AuthenticatedContentFeaturedIndexRoute:
