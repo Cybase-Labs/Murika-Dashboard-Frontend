@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -15,8 +16,6 @@ import {
   EOpportunitySortBy,
   EOpportunityStatus,
   EOpportunityTargetAudience,
-  EOpportunityType,
-  EOpportunityWorkLocation,
   OpportunitiesFiltersDTO,
   OpportunityDTO,
 } from '@/api/types/opportunities'
@@ -83,6 +82,7 @@ import {
   PenBoxIcon,
   Plus,
   Trash2,
+  UsersRound,
   XCircle,
 } from 'lucide-react'
 import {
@@ -132,7 +132,7 @@ export function JobsMarketplacePage() {
 
   const [filters, setFilters] = useState<OpportunitiesFiltersDTO>({
     page: 1,
-    limit: 20,
+    limit: 100,
     sort_by: EOpportunitySortBy.NEWEST,
   })
   const [selectedOpportunity, setSelectedOpportunity] =
@@ -257,7 +257,7 @@ export function JobsMarketplacePage() {
   const resetFilters = () => {
     setFilters({
       page: 1,
-      limit: 20,
+      limit: 100,
       sort_by: EOpportunitySortBy.NEWEST,
     })
   }
@@ -379,60 +379,6 @@ export function JobsMarketplacePage() {
                       updateFilter('keyword', e.target.value || undefined)
                     }
                   />
-                </div>
-
-                <div className='rounded-lg border bg-muted/25 p-3'>
-                  <Label>Opportunity Type</Label>
-                  <Select
-                    value={filters.opportunity_type ?? 'all'}
-                    onValueChange={(value) =>
-                      updateFilter(
-                        'opportunity_type',
-                        value === 'all'
-                          ? undefined
-                          : (value as `${EOpportunityType}`)
-                      )
-                    }
-                  >
-                    <SelectTrigger className='mt-2'>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value='all'>All</SelectItem>
-                      {Object.values(EOpportunityType).map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {formatEnumLabel(value)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className='rounded-lg border bg-muted/25 p-3'>
-                  <Label>Work Location</Label>
-                  <Select
-                    value={filters.work_location ?? 'all'}
-                    onValueChange={(value) =>
-                      updateFilter(
-                        'work_location',
-                        value === 'all'
-                          ? undefined
-                          : (value as `${EOpportunityWorkLocation}`)
-                      )
-                    }
-                  >
-                    <SelectTrigger className='mt-2'>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value='all'>All</SelectItem>
-                      {Object.values(EOpportunityWorkLocation).map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {formatEnumLabel(value)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
                 </div>
 
                 <div className='rounded-lg border bg-muted/25 p-3'>
@@ -681,19 +627,6 @@ export function JobsMarketplacePage() {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
-
-                <div className='rounded-lg border bg-muted/25 p-3'>
-                  <Label>Country</Label>
-                  <Input
-                    className='mt-2'
-                    placeholder='Country'
-                    value={filters.country ?? ''}
-                    onChange={(e) =>
-                      updateFilter('country', e.target.value || undefined)
-                    }
-                  />
-                </div>
-
                 <div className='rounded-lg border bg-muted/25 p-3'>
                   <Label>City</Label>
                   <Input
@@ -752,15 +685,10 @@ export function JobsMarketplacePage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Title</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Posted By</TableHead>
                     <TableHead>Company Name</TableHead>
-                    <TableHead>Company Website</TableHead>
-                    <TableHead>Location</TableHead>
                     <TableHead>Budget</TableHead>
-                    <TableHead>Currency</TableHead>
                     <TableHead>Created</TableHead>
+                    <TableHead>Applications</TableHead>
                     <TableHead className='w-[60px]'>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -768,13 +696,13 @@ export function JobsMarketplacePage() {
                 <TableBody>
                   {opportunitiesQuery.isLoading ? (
                     <TableRow>
-                      <TableCell colSpan={11} className='text-center'>
+                      <TableCell colSpan={6} className='text-center'>
                         Loading opportunities...
                       </TableCell>
                     </TableRow>
                   ) : opportunities.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={11} className='text-center'>
+                      <TableCell colSpan={6} className='text-center'>
                         No opportunities found.
                       </TableCell>
                     </TableRow>
@@ -782,46 +710,38 @@ export function JobsMarketplacePage() {
                     opportunities.map((opportunity) => (
                       <TableRow key={opportunity.id}>
                         <TableCell className='font-medium'>
-                          {String(opportunity.title ?? 'Untitled')}
-                        </TableCell>
-                        <TableCell>
-                          {formatEnumLabel(String(opportunity.opportunity_type ?? 'N/A'))}
-                        </TableCell>
-                        <TableCell>
-                          <OpportunityStatusBadge status={asString(opportunity.status)} />
-                        </TableCell>
-                        <TableCell>
-                          {String(opportunity.hiring_company_name ?? 'Independent')}
+                          <div className='space-y-1'>
+                            <p>{String(opportunity.title ?? 'Untitled')}</p>
+                            <OpportunityStatusBadge status={asString(opportunity.status)} />
+                          </div>
                         </TableCell>
                         <TableCell>
                           {String(
                             opportunity.company_name ??
                               opportunity.hiring_company_name ??
-                              'N/A'
+                              '-'
                           )}
-                        </TableCell>
-                        <TableCell>
-                          {String(
-                            opportunity.company_website ??
-                              opportunity.hiring_company_website ??
-                              'N/A'
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {`${String(opportunity.city ?? '')}${
-                            opportunity.city && opportunity.country ? ', ' : ''
-                          }${String(opportunity.country ?? 'N/A')}`}
                         </TableCell>
                         <TableCell>
                           {formatBudgetRange(
                             opportunity.budget_min,
                             opportunity.budget_max
-                          )}
-                        </TableCell>
-                        <TableCell>
+                          )}{' '}
                           {String(opportunity.budget_currency ?? 'RWF')}
                         </TableCell>
                         <TableCell>{formatDate(opportunity.created_at)}</TableCell>
+                        <TableCell>
+                          <Link
+                            to='/jobs-marketplace/$opportunityId/applications'
+                            params={{ opportunityId: opportunity.id }}
+                            className='inline-flex'
+                          >
+                            <Button variant='outline' size='sm' className='gap-1.5'>
+                              <UsersRound size={14} />
+                              View Applications
+                            </Button>
+                          </Link>
+                        </TableCell>
                         <TableCell>
                           <DropdownMenu modal={false}>
                             <DropdownMenuTrigger asChild>
@@ -1015,26 +935,6 @@ export function JobsMarketplacePage() {
                             viewOpportunity.hiring_company_name,
                           'N/A'
                         )}
-                      </p>
-                    </div>
-                    <div className='rounded-lg border bg-muted/20 p-3'>
-                      <p className='text-xs text-muted-foreground'>Company Website</p>
-                      <p className='font-medium'>
-                        {asString(
-                          viewOpportunity.company_website ||
-                            viewOpportunity.hiring_company_website,
-                          'N/A'
-                        )}
-                      </p>
-                    </div>
-                    <div className='rounded-lg border bg-muted/20 p-3'>
-                      <p className='text-xs text-muted-foreground'>Location</p>
-                      <p className='font-medium'>
-                        {`${asString(viewOpportunity.city)}${
-                          viewOpportunity.city && viewOpportunity.country
-                            ? ', '
-                            : ''
-                        }${asString(viewOpportunity.country, 'N/A')}`}
                       </p>
                     </div>
                     <div className='rounded-lg border bg-muted/20 p-3'>
