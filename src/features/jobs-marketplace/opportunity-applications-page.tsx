@@ -699,7 +699,6 @@ export function OpportunityApplicationsPage() {
               >
                 <FileText size={18} style={{ color: PALETTE[1] }} />
                 <span className='text-sm font-medium'>CSV</span>
-                <span className='text-xs text-muted-foreground'>Good for spreadsheets and sharing data.</span>
               </Button>
               <Button
                 variant='outline'
@@ -709,7 +708,6 @@ export function OpportunityApplicationsPage() {
               >
                 <FileSpreadsheet size={18} style={{ color: PALETTE[4] }} />
                 <span className='text-sm font-medium'>Excel</span>
-                <span className='text-xs text-muted-foreground'>Creates an `.xls` file for Excel users.</span>
               </Button>
               <Button
                 variant='outline'
@@ -719,7 +717,6 @@ export function OpportunityApplicationsPage() {
               >
                 <Download size={18} style={{ color: PALETTE[0] }} />
                 <span className='text-sm font-medium'>PDF</span>
-                <span className='text-xs text-muted-foreground'>Downloads a PDF directly (no popup tab).</span>
               </Button>
             </div>
           </DialogContent>
