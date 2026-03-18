@@ -338,6 +338,16 @@ export function VerificationCenterPage() {
                                   <DropdownMenuContent align='end'>
                                     <DropdownMenuItem
                                       onClick={() => {
+                                        setSelectedRequestId(row.id)
+                                        setViewRequestOpen(true)
+                                      }}
+                                    >
+                                      View Request
+                                      <DropdownMenuShortcut><Eye size={16} /></DropdownMenuShortcut>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      onClick={() => {
                                         setReviewTarget({ id: row.id, status: 'APPROVED' })
                                         setReviewNotes(row.admin_notes ?? '')
                                         setReviewOpen(true)
@@ -436,15 +446,14 @@ export function VerificationCenterPage() {
                                         View Details
                                         <DropdownMenuShortcut><Eye size={16} /></DropdownMenuShortcut>
                                       </DropdownMenuItem>
-                                      <DropdownMenuSeparator />
-                                      <DropdownMenuItem className='text-red-500!' onClick={() => { setDeleteRequestId(row.id); setDeleteRequestOpen(true) }}>
+                                      {/* <DropdownMenuItem className='text-red-500!' onClick={() => { setDeleteRequestId(row.id); setDeleteRequestOpen(true) }}>
                                         Delete Request
                                         <DropdownMenuShortcut><Trash2 size={16} /></DropdownMenuShortcut>
                                       </DropdownMenuItem>
                                       <DropdownMenuItem className='text-red-500!' onClick={() => { setDeleteRequestByProfileId(String(row.creative_profile_id ?? '')); setDeleteRequestByProfileOpen(true) }}>
                                         Delete Profile Requests
                                         <DropdownMenuShortcut><Trash2 size={16} /></DropdownMenuShortcut>
-                                      </DropdownMenuItem>
+                                      </DropdownMenuItem> */}
                                     </DropdownMenuContent>
                                   </DropdownMenu>
                                 </TableCell>
@@ -646,15 +655,50 @@ export function VerificationCenterPage() {
               </div>
               <div className='rounded-lg border bg-muted/20 p-3'>
                 <p className='text-sm font-medium'>Profile request history</p>
-                <p className='text-sm text-muted-foreground'>
-                  {profileRequestHistoryQuery.isLoading
-                    ? 'Loading profile history...'
-                    : `${profileRequestHistoryQuery.data?.data?.length ?? 0} request(s) found for this profile.`}
-                </p>
+                {profileRequestHistoryQuery.isLoading ? (
+                  <p className='text-sm text-muted-foreground'>Loading profile history...</p>
+                ) : (profileRequestHistoryQuery.data?.data?.length ?? 0) === 0 ? (
+                  <p className='text-sm text-muted-foreground'>No prior requests for this profile.</p>
+                ) : (
+                  <div className='mt-2 space-y-1.5'>
+                    {(profileRequestHistoryQuery.data?.data ?? []).map((item) => (
+                      <div key={item.id} className='flex items-center justify-between rounded-md border bg-background/70 px-2.5 py-1.5'>
+                        <div className='min-w-0'>
+                          <p className='truncate text-xs font-medium'>#{item.id}</p>
+                          <p className='text-[11px] text-muted-foreground'>
+                            Requested: {fmt(item.requested_at || item.created_at)}
+                          </p>
+                        </div>
+                        <Badge variant='outline' className='ml-2 shrink-0'>
+                          {item.status || 'N/A'}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
-          <DialogFooter><Button variant='outline' onClick={() => setViewRequestOpen(false)}>Close</Button></DialogFooter>
+          <DialogFooter>
+            <Button
+              variant='secondary'
+              onClick={() => {
+                const profileId = String(
+                  requestDetailsQuery.data?.data?.creative_profile_id ||
+                  requestDetailsQuery.data?.data?.creative_profile?.id ||
+                  ''
+                )
+                if (!profileId) return toast.error('Profile ID not available for this request.')
+                setReqProfileId(profileId)
+                setReqPage(1)
+                setRequestsView('all')
+                setViewRequestOpen(false)
+              }}
+            >
+              View All Profile Requests
+            </Button>
+            <Button variant='outline' onClick={() => setViewRequestOpen(false)}>Close</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
