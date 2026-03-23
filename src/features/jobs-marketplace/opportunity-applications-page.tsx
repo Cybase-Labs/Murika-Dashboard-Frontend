@@ -33,6 +33,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import * as XLSX from 'xlsx'
 import {
   Download,
   Eye,
@@ -317,19 +318,37 @@ export function OpportunityApplicationsPage() {
       })
       const exportRows = getExportRows(allRows)
       if (!exportRows.length) return toast.error('No data to export.')
-      const headers = exportColumns.map((column) => column.label)
-      const tableHtml = `
-      <table border="1">
-        <thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
-        <tbody>
-          ${exportRows
-            .map((row) => `<tr>${exportColumns.map((column) => `<td>${String(row[column.key] ?? '')}</td>`).join('')}</tr>`)
-            .join('')}
-        </tbody>
-      </table>
-    `
-      const fileName = `${resolveExportBaseName()}.xls`
-      downloadBlob(tableHtml, fileName, 'application/vnd.ms-excel')
+      const worksheetRows = exportRows.map((row) =>
+        Object.fromEntries(
+          exportColumns.map((column) => [column.label, String(row[column.key] ?? '')])
+        )
+      )
+      const worksheet = XLSX.utils.json_to_sheet(worksheetRows)
+      // Set column widths (wch = approximate character width) for cleaner import in Sheets/Excel.
+      worksheet['!cols'] = [
+        { wch: 20 }, // Applicant
+        { wch: 14 }, // Status
+        { wch: 28 }, // Email
+        { wch: 16 }, // Phone
+        { wch: 14 }, // Budget
+        { wch: 14 }, // Avail Start
+        { wch: 60 }, // Resume
+        { wch: 42 }, // Portfolio
+        { wch: 36 }, // LinkedIn
+        { wch: 80 }, // Cover Note
+        { wch: 36 }, // Work Exp
+        { wch: 28 }, // Education
+        { wch: 18 }, // Submitted
+      ]
+      const workbook = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Applications')
+      const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' })
+      const fileName = `${resolveExportBaseName()}.xlsx`
+      downloadBlob(
+        excelBuffer,
+        fileName,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      )
       setExportOpen(false)
       toast.success(`Excel file exported as ${fileName}.`)
     } finally {
