@@ -106,8 +106,15 @@ const getResumeFileId = (application: OpportunityApplicationDTO) =>
 
 const getResumeStreamUrl = (application: OpportunityApplicationDTO) => {
   const fileId = getResumeFileId(application)
-  if (fileId) return `${filesBaseURL}/v1/files/stream/id/${fileId}`
-  return application.applicant_details?.resume_url || application.resume_url || ''
+  if (!fileId) return ''
+  try {
+    const origin = filesBaseURL ? new URL(filesBaseURL).origin : ''
+    return origin
+      ? `${origin}/api/v1/files/stream/id/${fileId}`
+      : `https://files-api.develop.murika.rw/api/v1/files/stream/id/${fileId}`
+  } catch {
+    return `https://files-api.develop.murika.rw/api/v1/files/stream/id/${fileId}`
+  }
 }
 
 const summarizeWorkExperience = (application: OpportunityApplicationDTO) => {
@@ -130,14 +137,47 @@ const summarizeEducation = (application: OpportunityApplicationDTO) => {
   return `${asString(first.degree, '')}${first.school ? ` - ${first.school}` : ''}${rows.length > 1 ? ` +${rows.length - 1}` : ''}`.trim() || 'N/A'
 }
 
-const getExportRows = (rows: OpportunityApplicationDTO[]) =>
+type ExportRow = {
+  applicant: string
+  application_status: string
+  email: string
+  phone: string
+  expected_budget: string
+  availability_start_date: string
+  resume: string
+  profile_url: string
+  linkedin_url: string
+  cover_note: string
+  work_experience: string
+  education: string
+  submitted_on: string
+}
+
+const exportColumns: Array<{ key: keyof ExportRow; label: string }> = [
+  { key: 'applicant', label: 'Applicant' },
+  { key: 'application_status', label: 'Status' },
+  { key: 'email', label: 'Email' },
+  { key: 'phone', label: 'Phone' },
+  { key: 'expected_budget', label: 'Budget' },
+  { key: 'availability_start_date', label: 'Avail Start' },
+  { key: 'resume', label: 'Resume' },
+  { key: 'profile_url', label: 'Portfolio' },
+  { key: 'linkedin_url', label: 'LinkedIn' },
+  { key: 'cover_note', label: 'Cover Note' },
+  { key: 'work_experience', label: 'Work Exp' },
+  { key: 'education', label: 'Education' },
+  { key: 'submitted_on', label: 'Submitted' },
+]
+
+const getExportRows = (rows: OpportunityApplicationDTO[]): ExportRow[] =>
   rows.map((item) => ({
     applicant: getApplicantName(item),
+    application_status: formatStatus(item.status),
     email: getApplicantEmail(item),
     phone: getApplicantPhone(item),
-    status: asString(item.status, ''),
-    expected_budget: asNumber(item.expected_budget) ?? '',
+    expected_budget: `${asNumber(item.expected_budget)?.toLocaleString() ?? 'N/A'} RWF`,
     availability_start_date: asString(item.availability_start_date, ''),
+    resume: asString(getResumeStreamUrl(item), ''),
     profile_url: asString(getProfileUrl(item), ''),
     linkedin_url: asString(getLinkedinUrl(item), ''),
     cover_note: asString(item.cover_note, ''),
@@ -251,12 +291,12 @@ export function OpportunityApplicationsPage() {
       })
       const exportRows = getExportRows(allRows)
       if (!exportRows.length) return toast.error('No data to export.')
-      const headers = Object.keys(exportRows[0])
+      const headers = exportColumns.map((column) => column.label)
       const escapeCsv = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`
       const lines = [
         headers.join(','),
         ...exportRows.map((row) =>
-          headers.map((header) => escapeCsv(row[header as keyof typeof row])).join(',')
+          exportColumns.map((column) => escapeCsv(row[column.key])).join(',')
         ),
       ]
       const fileName = `${resolveExportBaseName()}.csv`
@@ -277,13 +317,13 @@ export function OpportunityApplicationsPage() {
       })
       const exportRows = getExportRows(allRows)
       if (!exportRows.length) return toast.error('No data to export.')
-      const headers = Object.keys(exportRows[0])
+      const headers = exportColumns.map((column) => column.label)
       const tableHtml = `
       <table border="1">
         <thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
         <tbody>
           ${exportRows
-            .map((row) => `<tr>${headers.map((h) => `<td>${String(row[h as keyof typeof row] ?? '')}</td>`).join('')}</tr>`)
+            .map((row) => `<tr>${exportColumns.map((column) => `<td>${String(row[column.key] ?? '')}</td>`).join('')}</tr>`)
             .join('')}
         </tbody>
       </table>
@@ -307,13 +347,14 @@ export function OpportunityApplicationsPage() {
       const exportRows = getExportRows(allRows)
       if (!exportRows.length) return toast.error('No data to export.')
       const fileName = `${resolveExportBaseName()}.pdf`
-      const headers = Object.keys(exportRows[0]).map((header) =>
-        header
-          .replace(/_/g, ' ')
-          .replace(/\b\w/g, (char) => char.toUpperCase())
-      )
+      const headers = exportColumns.map((column) => column.label)
+      const resumeColumnIndex = exportColumns.findIndex((column) => column.key === 'resume')
       const body = exportRows.map((row) =>
-        Object.values(row).map((value) => String(value ?? ''))
+        exportColumns.map((column) =>
+          column.key === 'resume'
+            ? (row.resume ? '' : 'N/A')
+            : String(row[column.key] ?? '')
+        )
       )
 
       const doc = new jsPDF({
@@ -331,23 +372,40 @@ export function OpportunityApplicationsPage() {
         startY: 52,
         head: [headers],
         body,
-        tableWidth: 'auto',
-        styles: { fontSize: 7, cellPadding: 3, overflow: 'linebreak' },
+        tableWidth: 'wrap',
+        styles: { fontSize: 6, cellPadding: 2, overflow: 'linebreak', valign: 'top' },
         headStyles: { fillColor: [88, 40, 152] },
         margin: { left: 20, right: 20 },
+        horizontalPageBreak: true,
+        horizontalPageBreakRepeat: 0,
+        rowPageBreak: 'auto',
         columnStyles: {
-          0: { cellWidth: 95 },
-          1: { cellWidth: 130 },
-          2: { cellWidth: 90 },
-          3: { cellWidth: 80 },
-          4: { cellWidth: 80 },
-          5: { cellWidth: 90 },
-          6: { cellWidth: 105 },
-          7: { cellWidth: 105 },
-          8: { cellWidth: 230 },
-          9: { cellWidth: 115 },
-          10: { cellWidth: 85 },
-          11: { cellWidth: 80 },
+          0: { cellWidth: 65 }, // applicant
+          1: { cellWidth: 50 }, // status
+          2: { cellWidth: 80 }, // email
+          3: { cellWidth: 55 }, // phone
+          4: { cellWidth: 50 }, // budget
+          5: { cellWidth: 58 }, // availability
+          6: { cellWidth: 135 }, // resume
+          7: { cellWidth: 90 }, // profile
+          8: { cellWidth: 70 }, // linkedin
+          9: { cellWidth: 150 }, // cover note
+          10: { cellWidth: 70 }, // work
+          11: { cellWidth: 65 }, // education
+          12: { cellWidth: 55 }, // submitted
+        },
+        didDrawCell: (hookData) => {
+          if (hookData.section !== 'body') return
+          if (hookData.column.index !== resumeColumnIndex) return
+          const resumeUrl = exportRows[hookData.row.index]?.resume
+          if (!resumeUrl) return
+          doc.setTextColor(37, 99, 235)
+          doc.textWithLink('Open Resume', hookData.cell.x + 2, hookData.cell.y + 10, {
+            url: resumeUrl,
+            // Hint for viewers that support opening links in new window/tab.
+            newWindow: true,
+          } as never)
+          doc.setTextColor(0, 0, 0)
         },
       })
       doc.save(fileName)
