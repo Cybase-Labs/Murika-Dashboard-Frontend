@@ -143,7 +143,6 @@ const getExportRows = (rows: OpportunityApplicationDTO[]) =>
     cover_note: asString(item.cover_note, ''),
     profile_url: asString(getProfileUrl(item), ''),
     linkedin_url: asString(getLinkedinUrl(item), ''),
-    resume_file_id: asString(getResumeFileId(item), ''),
     resume: asString(getResumeStreamUrl(item), ''),
     work_experience: summarizeWorkExperience(item),
     education: summarizeEducation(item),
