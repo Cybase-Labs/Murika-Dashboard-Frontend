@@ -28,6 +28,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { DataPagination } from '@/components/pagination/pagination'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
@@ -65,7 +66,7 @@ export function VerificationCenterPage() {
   const queryClient = useQueryClient()
 
   const [typePage, setTypePage] = useState(1)
-  const [typeLimit, setTypeLimit] = useState(10)
+  const [typeLimit] = useState(10)
   const [typeSearch, setTypeSearch] = useState('')
   const [typeCategory, setTypeCategory] = useState('')
   const [typeIsActive, setTypeIsActive] = useState<'all' | 'true' | 'false'>('all')
@@ -75,7 +76,7 @@ export function VerificationCenterPage() {
   const [reviewNotes, setReviewNotes] = useState('')
   const [requestsView, setRequestsView] = useState<'pending' | 'all'>('pending')
   const [reqPage, setReqPage] = useState(1)
-  const [reqLimit, setReqLimit] = useState(10)
+  const [reqLimit] = useState(10)
   const [reqSearch, setReqSearch] = useState('')
   const [reqStatus, setReqStatus] = useState('')
   const [reqProfileId, setReqProfileId] = useState('')
@@ -221,6 +222,10 @@ export function VerificationCenterPage() {
   const allRequests = requestsQuery.data?.data ?? []
   const unverifiedDocs = docsQuery.data?.data ?? []
   const documentTypes = typesQuery.data?.data ?? []
+  const requestsCurrentPage = requestsQuery.data?.page ?? reqPage
+  const requestsTotalPages = Math.max(requestsQuery.data?.totalPages ?? 1, 1)
+  const typesCurrentPage = typesQuery.data?.page ?? typePage
+  const typesTotalPages = Math.max(typesQuery.data?.totalPages ?? 1, 1)
 
   const stats = useMemo(() => ([
     { label: 'Pending Requests', value: pendingRequests.length, icon: FileCheck2, accent: 'text-emerald-600' },
@@ -384,7 +389,7 @@ export function VerificationCenterPage() {
                     <CardDescription>Browse, filter, inspect, and delete verification requests.</CardDescription>
                   </CardHeader>
                   <CardContent className='space-y-4'>
-                    <div className='grid gap-3 md:grid-cols-2 lg:grid-cols-5'>
+                    <div className='grid gap-3 md:grid-cols-2 lg:grid-cols-4'>
                       <Input value={reqSearch} placeholder='Search by name, username, email' onChange={(e) => { setReqSearch(e.target.value); setReqPage(1) }} />
                       <Select value={reqStatus || 'all'} onValueChange={(value) => { setReqStatus(value === 'all' ? '' : value); setReqPage(1) }}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
@@ -406,11 +411,7 @@ export function VerificationCenterPage() {
                           ))}
                         </SelectContent>
                       </Select>
-                      <Select value={String(reqLimit)} onValueChange={(value) => { setReqLimit(Number(value)); setReqPage(1) }}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>{[10, 20, 30, 50].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
-                      </Select>
-                      <Button variant='outline' onClick={() => { setReqSearch(''); setReqStatus(''); setReqProfileId(''); setReqPage(1); setReqLimit(10) }}>Reset</Button>
+                      <Button variant='outline' onClick={() => { setReqSearch(''); setReqStatus(''); setReqProfileId(''); setReqPage(1) }}>Reset</Button>
                     </div>
                     <div className='rounded-md border overflow-x-auto'>
                       <Table>
@@ -463,13 +464,18 @@ export function VerificationCenterPage() {
                         </TableBody>
                       </Table>
                     </div>
-                    <div className='flex flex-wrap items-start justify-between gap-3'>
-                      <p className='text-sm text-muted-foreground'>Page {requestsQuery.data?.page ?? reqPage} of {requestsQuery.data?.totalPages ?? 1}</p>
-                      <div className='flex gap-2'>
-                        <Button variant='outline' disabled={!requestsQuery.data?.hasPrevPage} onClick={() => setReqPage((prev) => Math.max(prev - 1, 1))}>Previous</Button>
-                        <Button variant='outline' disabled={!requestsQuery.data?.hasNextPage} onClick={() => setReqPage((prev) => prev + 1)}>Next</Button>
-                      </div>
-                    </div>
+                    <DataPagination
+                      pagination={{
+                        currentPage: requestsCurrentPage,
+                        totalPages: requestsTotalPages,
+                        hasPreviousPage: Boolean(requestsQuery.data?.hasPrevPage),
+                        hasNextPage: Boolean(requestsQuery.data?.hasNextPage),
+                        setPageIndex: (index) => setReqPage(index + 1),
+                        previousPage: () => setReqPage((prev) => Math.max(prev - 1, 1)),
+                        nextPage: () => setReqPage((prev) => prev + 1),
+                        isLoading: requestsQuery.isFetching,
+                      }}
+                    />
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -556,12 +562,11 @@ export function VerificationCenterPage() {
                 <CardDescription>Filter, create, and update available verification document categories.</CardDescription>
               </CardHeader>
               <CardContent className='space-y-4'>
-                <div className='grid gap-3 md:grid-cols-2 lg:grid-cols-5'>
+                <div className='grid gap-3 md:grid-cols-2 lg:grid-cols-4'>
                   <Input placeholder='Search types' value={typeSearch} onChange={(e)=>{setTypeSearch(e.target.value); setTypePage(1)}} />
                   <Select value={typeCategory || 'all'} onValueChange={(v)=>{setTypeCategory(v==='all'?'':v); setTypePage(1)}}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value='all'>All categories</SelectItem>{Object.values(ELegalDocumentCategory).map((c)=><SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
                   <Select value={typeIsActive} onValueChange={(v)=>{setTypeIsActive(v as 'all'|'true'|'false'); setTypePage(1)}}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value='all'>All states</SelectItem><SelectItem value='true'>Active</SelectItem><SelectItem value='false'>Inactive</SelectItem></SelectContent></Select>
-                  <Select value={String(typeLimit)} onValueChange={(v)=>{setTypeLimit(Number(v)); setTypePage(1)}}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{[10,20,30,50].map((n)=><SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent></Select>
-                  <Button variant='outline' onClick={()=>{setTypePage(1); setTypeLimit(10); setTypeSearch(''); setTypeCategory(''); setTypeIsActive('all')}}>Reset</Button>
+                  <Button variant='outline' onClick={()=>{setTypePage(1); setTypeSearch(''); setTypeCategory(''); setTypeIsActive('all')}}>Reset</Button>
                 </div>
 
                 <div className='rounded-md border overflow-x-auto'>
@@ -575,7 +580,18 @@ export function VerificationCenterPage() {
                   </TableBody></Table>
                 </div>
 
-                <div className='flex flex-wrap items-center justify-between gap-2'><p className='text-sm text-muted-foreground'>Page {typesQuery.data?.page ?? typePage} of {typesQuery.data?.totalPages ?? 1}</p><div className='flex gap-2'><Button variant='outline' disabled={!typesQuery.data?.hasPrevPage} onClick={()=>setTypePage((p)=>Math.max(p-1,1))}>Previous</Button><Button variant='outline' disabled={!typesQuery.data?.hasNextPage} onClick={()=>setTypePage((p)=>p+1)}>Next</Button></div></div>
+                <DataPagination
+                  pagination={{
+                    currentPage: typesCurrentPage,
+                    totalPages: typesTotalPages,
+                    hasPreviousPage: Boolean(typesQuery.data?.hasPrevPage),
+                    hasNextPage: Boolean(typesQuery.data?.hasNextPage),
+                    setPageIndex: (index) => setTypePage(index + 1),
+                    previousPage: () => setTypePage((p) => Math.max(p - 1, 1)),
+                    nextPage: () => setTypePage((p) => p + 1),
+                    isLoading: typesQuery.isFetching,
+                  }}
+                />
               </CardContent>
             </Card>
           </TabsContent>
