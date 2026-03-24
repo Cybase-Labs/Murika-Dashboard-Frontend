@@ -48,6 +48,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Calendar } from '@/components/ui/calendar'
 import {
   Dialog,
   DialogContent,
@@ -78,7 +79,9 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  CalendarDays,
   Eye,
+  List,
   PenBoxIcon,
   Plus,
   Trash2,
@@ -142,6 +145,8 @@ export function JobsMarketplacePage() {
 
   const [viewOpen, setViewOpen] = useState(false)
   const [viewOpportunityId, setViewOpportunityId] = useState('')
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list')
+  const [calendarDate, setCalendarDate] = useState<Date | undefined>(new Date())
 
   const [editOpen, setEditOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
@@ -309,6 +314,27 @@ export function JobsMarketplacePage() {
   }
 
   const viewOpportunity = viewOpportunityQuery.data?.data
+  const toDateKey = (value?: string) => {
+    if (!value) return ''
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return ''
+    const y = date.getFullYear()
+    const m = `${date.getMonth() + 1}`.padStart(2, '0')
+    const d = `${date.getDate()}`.padStart(2, '0')
+    return `${y}-${m}-${d}`
+  }
+  const selectedCalendarKey = calendarDate ? toDateKey(calendarDate.toISOString()) : ''
+  const opportunitiesOnSelectedDate = opportunities.filter(
+    (item) => toDateKey(asString(item.created_at)) === selectedCalendarKey
+  )
+  const opportunitiesCurrentPage = filters.page ?? 1
+  const opportunitiesTotalPages = Math.max(opportunitiesQuery.data?.totalPages ?? 1, 1)
+  const opportunitiesPageStart = Math.max(1, opportunitiesCurrentPage - 2)
+  const opportunitiesPageEnd = Math.min(opportunitiesTotalPages, opportunitiesPageStart + 4)
+  const opportunitiesVisiblePages = Array.from(
+    { length: opportunitiesPageEnd - opportunitiesPageStart + 1 },
+    (_, index) => opportunitiesPageStart + index
+  )
 
   return (
     <>
@@ -363,6 +389,28 @@ export function JobsMarketplacePage() {
               <span className='rounded-full border bg-background px-2 py-1'>
                 Total opportunities: {opportunities.length}
               </span>
+            </div>
+            <div className='mt-3 flex flex-wrap items-center justify-between gap-2'>
+              <div className='flex items-center gap-1 rounded-lg border border-border/60 bg-background/70 p-1'>
+                <Button
+                  variant={viewMode === 'list' ? 'default' : 'ghost'}
+                  size='sm'
+                  className='gap-1.5'
+                  onClick={() => setViewMode('list')}
+                >
+                  <List size={14} />
+                  List
+                </Button>
+                <Button
+                  variant={viewMode === 'calendar' ? 'default' : 'ghost'}
+                  size='sm'
+                  className='gap-1.5'
+                  onClick={() => setViewMode('calendar')}
+                >
+                  <CalendarDays size={14} />
+                  Calendar
+                </Button>
+              </div>
             </div>
           </CardHeader>
 
@@ -675,195 +723,248 @@ export function JobsMarketplacePage() {
           <CardHeader>
             <CardTitle>Opportunities</CardTitle>
             <CardDescription>
-              Showing live data from marketplace opportunities API.
+              {viewMode === 'list'
+                ? 'Showing live data from marketplace opportunities API.'
+                : 'Calendar view groups opportunities by created date.'}
             </CardDescription>
           </CardHeader>
 
           <CardContent className='space-y-4'>
-            <div className='rounded-md border'>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Company Name</TableHead>
-                    <TableHead>Budget</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead>Applications</TableHead>
-                    <TableHead className='w-[60px]'>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
+            {viewMode === 'list' ? (
+              <>
+                <div className='rounded-md border'>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Title</TableHead>
+                        <TableHead>Company Name</TableHead>
+                        <TableHead>Budget</TableHead>
+                        <TableHead>Created</TableHead>
+                        <TableHead>Applications</TableHead>
+                        <TableHead className='w-[60px]'>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
 
-                <TableBody>
-                  {opportunitiesQuery.isLoading ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className='text-center'>
-                        Loading opportunities...
-                      </TableCell>
-                    </TableRow>
-                  ) : opportunities.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className='text-center'>
-                        No opportunities found.
-                      </TableCell>
-                    </TableRow>
+                    <TableBody>
+                      {opportunitiesQuery.isLoading ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className='text-center'>
+                            Loading opportunities...
+                          </TableCell>
+                        </TableRow>
+                      ) : opportunities.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className='text-center'>
+                            No opportunities found.
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        opportunities.map((opportunity) => (
+                          <TableRow key={opportunity.id}>
+                            <TableCell className='font-medium'>
+                              <div className='space-y-1'>
+                                <p>{String(opportunity.title ?? 'Untitled')}</p>
+                                <OpportunityStatusBadge status={asString(opportunity.status)} />
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {String(
+                                opportunity.company_name ??
+                                opportunity.hiring_company_name ??
+                                '-'
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {formatBudgetRange(
+                                opportunity.budget_min,
+                                opportunity.budget_max
+                              )}{' '}
+                              {String(opportunity.budget_currency ?? 'RWF')}
+                            </TableCell>
+                            <TableCell>{formatDate(opportunity.created_at)}</TableCell>
+                            <TableCell>
+                              <Link
+                                to='/jobs-marketplace/$opportunityId/applications'
+                                params={{ opportunityId: opportunity.id }}
+                                className='inline-flex'
+                              >
+                                <Button variant='outline' size='sm' className='gap-1.5'>
+                                  <UsersRound size={14} />
+                                  View Applications
+                                </Button>
+                              </Link>
+                            </TableCell>
+                            <TableCell>
+                              <DropdownMenu modal={false}>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant='ghost'
+                                    className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'
+                                  >
+                                    <DotsHorizontalIcon className='h-4 w-4' />
+                                    <span className='sr-only'>Open menu</span>
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align='end' className='w-52'>
+                                  <DropdownMenuItem onClick={() => openView(opportunity)}>
+                                    View
+                                    <DropdownMenuShortcut>
+                                      <Eye size={16} />
+                                    </DropdownMenuShortcut>
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => openEdit(opportunity)}>
+                                    Edit
+                                    <DropdownMenuShortcut>
+                                      <PenBoxIcon size={16} />
+                                    </DropdownMenuShortcut>
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    className='text-emerald-600 focus:text-emerald-700'
+                                    disabled={publishMutation.isPending}
+                                    onClick={() => publishMutation.mutate(opportunity.id)}
+                                  >
+                                    Publish
+                                    <DropdownMenuShortcut>
+                                      <CheckCircle2 size={16} />
+                                    </DropdownMenuShortcut>
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    className='text-amber-600 focus:text-amber-700'
+                                    disabled={closeMutation.isPending}
+                                    onClick={() => closeMutation.mutate(opportunity.id)}
+                                  >
+                                    Close
+                                    <DropdownMenuShortcut>
+                                      <XCircle size={16} />
+                                    </DropdownMenuShortcut>
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    className='text-red-600 focus:text-red-700'
+                                    onClick={() => openDelete(opportunity)}
+                                  >
+                                    Remove (Soft Delete)
+                                    <DropdownMenuShortcut>
+                                      <Trash2 size={16} />
+                                    </DropdownMenuShortcut>
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <div className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
+                  <div className='flex flex-col gap-1 text-sm text-muted-foreground'>
+                    <p>
+                      Page {opportunitiesCurrentPage} of {opportunitiesTotalPages}
+                    </p>
+                    <p>
+                      Showing {opportunities.length} of{' '}
+                      {opportunitiesQuery.data?.total ?? opportunities.length} items
+                    </p>
+                  </div>
+
+                  <div className='flex flex-wrap items-center gap-2'>
+                    <Label className='text-muted-foreground text-xs'>Items to show</Label>
+                    <Select
+                      value={String(filters.limit ?? 20)}
+                      onValueChange={(value) => updateFilter('limit', Number(value))}
+                    >
+                      <SelectTrigger className='w-[110px]'>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {[10, 20, 30, 50].map((size) => (
+                          <SelectItem key={size} value={String(size)}>
+                            {size} per page
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    <Button
+                      variant='outline'
+                      disabled={!opportunitiesQuery.data?.hasPrevPage || opportunitiesQuery.isFetching}
+                      onClick={() => updateFilter('page', Math.max(opportunitiesCurrentPage - 1, 1))}
+                    >
+                      Previous
+                    </Button>
+                    {opportunitiesVisiblePages.map((page) => (
+                      <Button
+                        key={page}
+                        variant={page === opportunitiesCurrentPage ? 'default' : 'outline'}
+                        className='h-9 w-9 p-0'
+                        disabled={opportunitiesQuery.isFetching}
+                        onClick={() => updateFilter('page', page)}
+                      >
+                        {page}
+                      </Button>
+                    ))}
+                    <Button
+                      variant='outline'
+                      disabled={!opportunitiesQuery.data?.hasNextPage || opportunitiesQuery.isFetching}
+                      onClick={() => updateFilter('page', opportunitiesCurrentPage + 1)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className='grid gap-4 lg:grid-cols-[380px_minmax(0,1fr)]'>
+                <div className='rounded-xl border bg-muted/20 p-3'>
+                  <Calendar
+                    mode='single'
+                    selected={calendarDate}
+                    onSelect={setCalendarDate}
+                    className='w-full'
+                  />
+                </div>
+                <div className='space-y-3 rounded-xl border bg-muted/20 p-4'>
+                  <div>
+                    <p className='text-sm font-medium'>
+                      Jobs on {calendarDate ? formatDate(calendarDate.toISOString()) : 'selected date'}
+                    </p>
+                    <p className='text-xs text-muted-foreground'>
+                      Found {opportunitiesOnSelectedDate.length} opportunity(ies).
+                    </p>
+                  </div>
+                  {opportunitiesOnSelectedDate.length === 0 ? (
+                    <p className='text-sm text-muted-foreground'>No opportunities were created on this date.</p>
                   ) : (
-                    opportunities.map((opportunity) => (
-                      <TableRow key={opportunity.id}>
-                        <TableCell className='font-medium'>
-                          <div className='space-y-1'>
-                            <p>{String(opportunity.title ?? 'Untitled')}</p>
-                            <OpportunityStatusBadge status={asString(opportunity.status)} />
+                    <div className='space-y-2'>
+                      {opportunitiesOnSelectedDate.map((opportunity) => (
+                        <div
+                          key={opportunity.id}
+                          className='flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background/70 p-3'
+                        >
+                          <div className='min-w-0'>
+                            <p className='truncate text-sm font-medium'>{opportunity.title || 'Untitled'}</p>
+                            <p className='text-xs text-muted-foreground'>
+                              {String(opportunity.company_name || opportunity.hiring_company_name || 'Unknown company')}
+                              {' · '}
+                              {formatDate(opportunity.created_at)}
+                            </p>
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          {String(
-                            opportunity.company_name ??
-                              opportunity.hiring_company_name ??
-                              '-'
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {formatBudgetRange(
-                            opportunity.budget_min,
-                            opportunity.budget_max
-                          )}{' '}
-                          {String(opportunity.budget_currency ?? 'RWF')}
-                        </TableCell>
-                        <TableCell>{formatDate(opportunity.created_at)}</TableCell>
-                        <TableCell>
                           <Link
                             to='/jobs-marketplace/$opportunityId/applications'
                             params={{ opportunityId: opportunity.id }}
-                            className='inline-flex'
                           >
-                            <Button variant='outline' size='sm' className='gap-1.5'>
-                              <UsersRound size={14} />
-                              View Applications
-                            </Button>
+                            <Button size='sm' variant='outline'>View applications</Button>
                           </Link>
-                        </TableCell>
-                        <TableCell>
-                          <DropdownMenu modal={false}>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                variant='ghost'
-                                className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'
-                              >
-                                <DotsHorizontalIcon className='h-4 w-4' />
-                                <span className='sr-only'>Open menu</span>
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align='end' className='w-52'>
-                              <DropdownMenuItem onClick={() => openView(opportunity)}>
-                                View
-                                <DropdownMenuShortcut>
-                                  <Eye size={16} />
-                                </DropdownMenuShortcut>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => openEdit(opportunity)}>
-                                Edit
-                                <DropdownMenuShortcut>
-                                  <PenBoxIcon size={16} />
-                                </DropdownMenuShortcut>
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                className='text-emerald-600 focus:text-emerald-700'
-                                disabled={publishMutation.isPending}
-                                onClick={() => publishMutation.mutate(opportunity.id)}
-                              >
-                                Publish
-                                <DropdownMenuShortcut>
-                                  <CheckCircle2 size={16} />
-                                </DropdownMenuShortcut>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className='text-amber-600 focus:text-amber-700'
-                                disabled={closeMutation.isPending}
-                                onClick={() => closeMutation.mutate(opportunity.id)}
-                              >
-                                Close
-                                <DropdownMenuShortcut>
-                                  <XCircle size={16} />
-                                </DropdownMenuShortcut>
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                className='text-red-600 focus:text-red-700'
-                                onClick={() => openDelete(opportunity)}
-                              >
-                                Remove (Soft Delete)
-                                <DropdownMenuShortcut>
-                                  <Trash2 size={16} />
-                                </DropdownMenuShortcut>
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))
+                        </div>
+                      ))}
+                    </div>
                   )}
-                </TableBody>
-              </Table>
-            </div>
-
-            <div className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
-              <div className='flex flex-col gap-1 text-sm text-muted-foreground'>
-                <p>
-                  Page {opportunitiesQuery.data?.page ?? (filters.page ?? 1)} of{' '}
-                  {opportunitiesQuery.data?.totalPages ?? 1}
-                </p>
-                <p>
-                  Showing {opportunities.length} of{' '}
-                  {opportunitiesQuery.data?.total ?? opportunities.length} items
-                </p>
+                </div>
               </div>
-
-              <div className='flex flex-wrap items-center gap-2'>
-                <Label className='text-muted-foreground text-xs'>Items to show</Label>
-                <Select
-                  value={String(filters.limit ?? 20)}
-                  onValueChange={(value) =>
-                    updateFilter('limit', Number(value))
-                  }
-                >
-                  <SelectTrigger className='w-[96px]'>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[10, 20, 30, 50].map((size) => (
-                      <SelectItem key={size} value={String(size)}>
-                        {size}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Button
-                  variant='outline'
-                  disabled={
-                    !opportunitiesQuery.data?.hasPrevPage ||
-                    opportunitiesQuery.isFetching
-                  }
-                  onClick={() =>
-                    updateFilter('page', Math.max((filters.page ?? 1) - 1, 1))
-                  }
-                >
-                  Previous
-                </Button>
-
-                <Button
-                  variant='outline'
-                  disabled={
-                    !opportunitiesQuery.data?.hasNextPage ||
-                    opportunitiesQuery.isFetching
-                  }
-                  onClick={() => updateFilter('page', (filters.page ?? 1) + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 
