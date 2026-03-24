@@ -248,7 +248,14 @@ export function OpportunityApplicationsPage() {
 
   const currentQuery = activeTab === 'internal' ? internalQuery : externalQuery
   const rows = (currentQuery.data?.data ?? []) as OpportunityApplicationDTO[]
-  const previewRows = rows.slice(0, 5)
+  const currentPage = currentQuery.data?.page ?? (activeTab === 'internal' ? internalPage : externalPage)
+  const totalPages = Math.max(currentQuery.data?.totalPages ?? 1, 1)
+  const pageWindowStart = Math.max(1, currentPage - 2)
+  const pageWindowEnd = Math.min(totalPages, pageWindowStart + 4)
+  const visiblePages = Array.from(
+    { length: pageWindowEnd - pageWindowStart + 1 },
+    (_, index) => pageWindowStart + index
+  )
   const defaultExportBaseName = sanitizeFileName(
     `${asString(opportunityQuery.data?.data?.title, 'opportunity')}-${activeTab}-applications`
   )
@@ -480,7 +487,14 @@ export function OpportunityApplicationsPage() {
                   View candidates and export data in CSV, Excel, or PDF.
                 </CardDescription>
               </div>
-              <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'internal' | 'external')}>
+              <Tabs
+                value={activeTab}
+                onValueChange={(value) => {
+                  setActiveTab(value as 'internal' | 'external')
+                  setInternalPage(1)
+                  setExternalPage(1)
+                }}
+              >
                 <TabsList>
                   <TabsTrigger value='internal'>Internal Applications</TabsTrigger>
                   <TabsTrigger value='external'>External Applicants</TabsTrigger>
@@ -494,7 +508,13 @@ export function OpportunityApplicationsPage() {
               {activeTab === 'internal' && (
                 <div className='rounded-lg border bg-muted/25 p-3'>
                   <p className='text-xs text-muted-foreground mb-1'>Filter by status</p>
-                  <Select value={status} onValueChange={(value) => setStatus(value as 'ALL' | EApplicationStatus)}>
+                  <Select
+                    value={status}
+                    onValueChange={(value) => {
+                      setStatus(value as 'ALL' | EApplicationStatus)
+                      setInternalPage(1)
+                    }}
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -511,7 +531,14 @@ export function OpportunityApplicationsPage() {
               )}
               <div className='rounded-lg border bg-muted/25 p-3'>
                 <p className='text-xs text-muted-foreground mb-1'>Rows per page</p>
-                <Select value={String(limit)} onValueChange={(value) => setLimit(Number(value))}>
+                <Select
+                  value={String(limit)}
+                  onValueChange={(value) => {
+                    setLimit(Number(value))
+                    setInternalPage(1)
+                    setExternalPage(1)
+                  }}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -560,7 +587,7 @@ export function OpportunityApplicationsPage() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    previewRows.map((application) => (
+                    rows.map((application) => (
                       <TableRow key={application.id}>
                         <TableCell>
                           <div className='space-y-0.5'>
@@ -610,15 +637,9 @@ export function OpportunityApplicationsPage() {
               </Table>
             </div>
 
-            {rows.length > previewRows.length && (
-              <p className='text-xs text-muted-foreground'>
-                Showing {previewRows.length} of {rows.length} applications on this page. Use pagination to browse more.
-              </p>
-            )}
-
             <div className='flex flex-wrap items-center justify-between gap-2'>
               <p className='text-sm text-muted-foreground'>
-                Page {currentQuery.data?.page ?? (activeTab === 'internal' ? internalPage : externalPage)} of {currentQuery.data?.totalPages ?? 1}
+                Page {currentPage} of {totalPages}
               </p>
               <div className='flex items-center gap-2'>
                 <Button
@@ -631,6 +652,20 @@ export function OpportunityApplicationsPage() {
                 >
                   Previous
                 </Button>
+                {visiblePages.map((page) => (
+                  <Button
+                    key={page}
+                    variant={page === currentPage ? 'default' : 'outline'}
+                    className='h-9 w-9 p-0'
+                    disabled={currentQuery.isFetching}
+                    onClick={() => {
+                      if (activeTab === 'internal') setInternalPage(page)
+                      else setExternalPage(page)
+                    }}
+                  >
+                    {page}
+                  </Button>
+                ))}
                 <Button
                   variant='outline'
                   disabled={!currentQuery.data?.hasNextPage || currentQuery.isFetching}
