@@ -35,6 +35,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { DataPagination } from '@/components/pagination/pagination'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -53,12 +54,12 @@ export function EventsManagementPage() {
   const queryClient = useQueryClient()
 
   const [eventPage, setEventPage] = useState(1)
-  const [eventLimit, setEventLimit] = useState(10)
+  const [eventLimit] = useState(10)
   const [eventSearch, setEventSearch] = useState('')
   const [eventStatus, setEventStatus] = useState('')
 
   const [typesPage, setTypesPage] = useState(1)
-  const [typesLimit, setTypesLimit] = useState(20)
+  const [typesLimit] = useState(20)
   const [typesSearch, setTypesSearch] = useState('')
   const [typeDialogOpen, setTypeDialogOpen] = useState(false)
   const [typeDialogMode, setTypeDialogMode] = useState<'create' | 'edit'>('create')
@@ -101,6 +102,10 @@ export function EventsManagementPage() {
     queryKey: ['events', 'external-registrations', 'all'],
     queryFn: getAllExternalRegistrations,
   })
+  const eventsCurrentPage = eventsQuery.data?.page ?? eventPage
+  const eventsTotalPages = Math.max(eventsQuery.data?.totalPages ?? 1, 1)
+  const typesCurrentPage = typesQuery.data?.page ?? typesPage
+  const typesTotalPages = Math.max(typesQuery.data?.totalPages ?? 1, 1)
 
   const createTypeMutation = useMutation({
     mutationFn: createEventType,
@@ -262,7 +267,7 @@ export function EventsManagementPage() {
                 <CardDescription>Manage publish, reject, cancel, feature, and delete actions.</CardDescription>
               </CardHeader>
               <CardContent className='space-y-4'>
-                <div className='grid gap-3 md:grid-cols-2 lg:grid-cols-5'>
+                <div className='grid gap-3 md:grid-cols-2 lg:grid-cols-4'>
                   <Input value={eventSearch} onChange={(e) => { setEventSearch(e.target.value); setEventPage(1) }} placeholder='Search events...' />
                   <Select value={eventStatus || 'all'} onValueChange={(value) => { setEventStatus(value === 'all' ? '' : value); setEventPage(1) }}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
@@ -273,11 +278,7 @@ export function EventsManagementPage() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <Select value={String(eventLimit)} onValueChange={(value) => { setEventLimit(Number(value)); setEventPage(1) }}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{[10, 20, 30, 50].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <Button variant='outline' onClick={() => { setEventSearch(''); setEventStatus(''); setEventPage(1); setEventLimit(10) }}>Reset</Button>
+                  <Button variant='outline' onClick={() => { setEventSearch(''); setEventStatus(''); setEventPage(1) }}>Reset</Button>
                 </div>
                 <div className='rounded-md border'>
                   <Table>
@@ -356,13 +357,18 @@ export function EventsManagementPage() {
                     </TableBody>
                   </Table>
                 </div>
-                <div className='flex items-center justify-between'>
-                  <p className='text-sm text-muted-foreground'>Page {eventsQuery.data?.page ?? eventPage} of {eventsQuery.data?.totalPages ?? 1}</p>
-                  <div className='flex gap-2'>
-                    <Button variant='outline' disabled={!eventsQuery.data?.hasPrevPage} onClick={() => setEventPage((p) => Math.max(p - 1, 1))}>Previous</Button>
-                    <Button variant='outline' disabled={!eventsQuery.data?.hasNextPage} onClick={() => setEventPage((p) => p + 1)}>Next</Button>
-                  </div>
-                </div>
+                <DataPagination
+                  pagination={{
+                    currentPage: eventsCurrentPage,
+                    totalPages: eventsTotalPages,
+                    hasPreviousPage: Boolean(eventsQuery.data?.hasPrevPage),
+                    hasNextPage: Boolean(eventsQuery.data?.hasNextPage),
+                    setPageIndex: (index) => setEventPage(index + 1),
+                    previousPage: () => setEventPage((p) => Math.max(p - 1, 1)),
+                    nextPage: () => setEventPage((p) => p + 1),
+                    isLoading: eventsQuery.isFetching,
+                  }}
+                />
               </CardContent>
             </Card>
           </TabsContent>
@@ -374,13 +380,9 @@ export function EventsManagementPage() {
                 <CardDescription>Create, edit, and delete event types.</CardDescription>
               </CardHeader>
               <CardContent className='space-y-4'>
-                <div className='grid gap-3 md:grid-cols-4'>
+                <div className='grid gap-3 md:grid-cols-3'>
                   <Input value={typesSearch} onChange={(e) => { setTypesSearch(e.target.value); setTypesPage(1) }} placeholder='Search types...' />
-                  <Select value={String(typesLimit)} onValueChange={(value) => { setTypesLimit(Number(value)); setTypesPage(1) }}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{[10, 20, 30, 50].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <Button variant='outline' onClick={() => { setTypesSearch(''); setTypesLimit(20); setTypesPage(1) }}>Reset</Button>
+                  <Button variant='outline' onClick={() => { setTypesSearch(''); setTypesPage(1) }}>Reset</Button>
                 </div>
                 <div className='rounded-md border'>
                   <Table>
@@ -421,6 +423,18 @@ export function EventsManagementPage() {
                     </TableBody>
                   </Table>
                 </div>
+                <DataPagination
+                  pagination={{
+                    currentPage: typesCurrentPage,
+                    totalPages: typesTotalPages,
+                    hasPreviousPage: Boolean(typesQuery.data?.hasPrevPage),
+                    hasNextPage: Boolean(typesQuery.data?.hasNextPage),
+                    setPageIndex: (index) => setTypesPage(index + 1),
+                    previousPage: () => setTypesPage((p) => Math.max(p - 1, 1)),
+                    nextPage: () => setTypesPage((p) => p + 1),
+                    isLoading: typesQuery.isFetching,
+                  }}
+                />
               </CardContent>
             </Card>
           </TabsContent>
