@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -19,7 +19,6 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -28,6 +27,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { DataPagination } from '@/components/pagination/pagination'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -213,8 +214,9 @@ export function OpportunityApplicationsPage() {
   const [activeTab, setActiveTab] = useState<'internal' | 'external'>('internal')
   const [internalPage, setInternalPage] = useState(1)
   const [externalPage, setExternalPage] = useState(1)
-  const [limit, setLimit] = useState(20)
+  const limit = 20
   const [status, setStatus] = useState<'ALL' | EApplicationStatus>('ALL')
+  const [rowSearch, setRowSearch] = useState('')
   const [exportOpen, setExportOpen] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [exportFileName, setExportFileName] = useState('')
@@ -248,14 +250,24 @@ export function OpportunityApplicationsPage() {
 
   const currentQuery = activeTab === 'internal' ? internalQuery : externalQuery
   const rows = (currentQuery.data?.data ?? []) as OpportunityApplicationDTO[]
+  const filteredRows = useMemo(() => {
+    const q = rowSearch.trim().toLowerCase()
+    if (!q) return rows
+    return rows.filter((application) => {
+      const name = getApplicantName(application).toLowerCase()
+      const email = getApplicantEmail(application).toLowerCase()
+      const phone = getApplicantPhone(application).toLowerCase()
+      const statusLabel = formatStatus(application.status).toLowerCase()
+      return (
+        name.includes(q) ||
+        email.includes(q) ||
+        phone.includes(q) ||
+        statusLabel.includes(q)
+      )
+    })
+  }, [rowSearch, rows])
   const currentPage = currentQuery.data?.page ?? (activeTab === 'internal' ? internalPage : externalPage)
   const totalPages = Math.max(currentQuery.data?.totalPages ?? 1, 1)
-  const pageWindowStart = Math.max(1, currentPage - 2)
-  const pageWindowEnd = Math.min(totalPages, pageWindowStart + 4)
-  const visiblePages = Array.from(
-    { length: pageWindowEnd - pageWindowStart + 1 },
-    (_, index) => pageWindowStart + index
-  )
   const defaultExportBaseName = sanitizeFileName(
     `${asString(opportunityQuery.data?.data?.title, 'opportunity')}-${activeTab}-applications`
   )
@@ -478,33 +490,39 @@ export function OpportunityApplicationsPage() {
           </div>
         </div>
 
-        <Card className='overflow-hidden border-border/60 bg-gradient-to-b from-background to-muted/20'>
-          <CardHeader>
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <div>
-                <CardTitle>Applications</CardTitle>
-                <CardDescription>
-                  View candidates and export data in CSV, Excel, or PDF.
-                </CardDescription>
-              </div>
-              <Tabs
-                value={activeTab}
-                onValueChange={(value) => {
-                  setActiveTab(value as 'internal' | 'external')
-                  setInternalPage(1)
-                  setExternalPage(1)
-                }}
-              >
-                <TabsList>
-                  <TabsTrigger value='internal'>Internal Applications</TabsTrigger>
-                  <TabsTrigger value='external'>External Applicants</TabsTrigger>
-                </TabsList>
-              </Tabs>
+        <section className='space-y-4'>
+          <div className='flex flex-wrap items-center justify-between gap-3'>
+            <div>
+              <h2 className='text-lg font-semibold tracking-tight'>Applications</h2>
+              <p className='text-sm text-muted-foreground'>
+                View candidates and export data in CSV, Excel, or PDF.
+              </p>
             </div>
-          </CardHeader>
+            <Tabs
+              value={activeTab}
+              onValueChange={(value) => {
+                setActiveTab(value as 'internal' | 'external')
+                setInternalPage(1)
+                setExternalPage(1)
+              }}
+            >
+              <TabsList>
+                <TabsTrigger value='internal'>Internal Applications</TabsTrigger>
+                <TabsTrigger value='external'>External Applicants</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
 
-          <CardContent className='space-y-4'>
+          <div className='space-y-4'>
             <div className='grid gap-3 md:grid-cols-3'>
+              <div className='rounded-lg border bg-muted/25 p-3'>
+                <p className='mb-1 text-xs text-muted-foreground'>Search</p>
+                <Input
+                  value={rowSearch}
+                  onChange={(event) => setRowSearch(event.target.value)}
+                  placeholder='Search applicant, email, phone...'
+                />
+              </div>
               {activeTab === 'internal' && (
                 <div className='rounded-lg border bg-muted/25 p-3'>
                   <p className='text-xs text-muted-foreground mb-1'>Filter by status</p>
@@ -530,28 +548,6 @@ export function OpportunityApplicationsPage() {
                 </div>
               )}
               <div className='rounded-lg border bg-muted/25 p-3'>
-                <p className='text-xs text-muted-foreground mb-1'>Rows per page</p>
-                <Select
-                  value={String(limit)}
-                  onValueChange={(value) => {
-                    setLimit(Number(value))
-                    setInternalPage(1)
-                    setExternalPage(1)
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[10, 20, 30, 50].map((size) => (
-                      <SelectItem key={size} value={String(size)}>
-                        {size}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className='rounded-lg border bg-muted/25 p-3'>
                 <p className='text-xs text-muted-foreground'>Total</p>
                 <p className='mt-2 text-2xl font-semibold'>
                   {new Intl.NumberFormat().format(currentQuery.data?.total ?? rows.length)}
@@ -559,75 +555,98 @@ export function OpportunityApplicationsPage() {
               </div>
             </div>
 
-            <div className='rounded-md border'>
+            <div className='rounded-lg border border-border/70 bg-background'>
               <Table>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className='bg-muted/25 hover:bg-muted/25'>
+                    <TableHead className='w-[48px]'>
+                      <Checkbox aria-label='Select all applications' />
+                    </TableHead>
                     <TableHead>Applicant</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Phone</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Expected Budget</TableHead>
-                    <TableHead>Availability</TableHead>
-                    <TableHead>Submitted</TableHead>
+                    <TableHead>Audience</TableHead>
+                    <TableHead>Analytics</TableHead>
                     <TableHead className='text-right'>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {currentQuery.isLoading ? (
                     <TableRow>
-                      <TableCell colSpan={8} className='text-center'>
+                      <TableCell colSpan={6} className='text-center'>
                         Loading applications...
                       </TableCell>
                     </TableRow>
-                  ) : rows.length === 0 ? (
+                  ) : filteredRows.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className='text-center'>
+                      <TableCell colSpan={6} className='text-center'>
                         No applications found.
                       </TableCell>
                     </TableRow>
                   ) : (
-                    rows.map((application) => (
-                      <TableRow key={application.id}>
+                    filteredRows.map((application) => (
+                      <TableRow key={application.id} className='h-16 hover:bg-muted/20'>
                         <TableCell>
-                          <div className='space-y-0.5'>
-                            <p className='font-medium'>{getApplicantName(application)}</p>
+                          <Checkbox aria-label={`Select ${getApplicantName(application)}`} />
+                        </TableCell>
+                        <TableCell>
+                          <div className='space-y-1'>
+                            <p className='text-[15px] font-semibold text-primary'>
+                              {getApplicantName(application)}
+                            </p>
                             {application.applicant_details?.stage_name && (
-                              <p className='text-xs text-muted-foreground'>@{application.applicant_details.stage_name}</p>
+                              <p className='text-xs text-muted-foreground'>
+                                @{application.applicant_details.stage_name}
+                              </p>
                             )}
+                            <p className='text-xs text-muted-foreground'>
+                              Submitted {formatDate(application.created_at)}
+                            </p>
                           </div>
                         </TableCell>
-                        <TableCell className='text-xs'>{getApplicantEmail(application)}</TableCell>
-                        <TableCell className='text-xs'>{getApplicantPhone(application)}</TableCell>
                         <TableCell>
-                          <Badge
-                            variant='outline'
-                            className='border-transparent text-white'
-                            style={{
-                              backgroundColor:
-                                application.status === 'HIRED'
-                                  ? PALETTE[3]
-                                  : application.status === 'SHORTLISTED'
-                                    ? PALETTE[4]
-                                    : application.status === 'REJECTED'
-                                      ? PALETTE[0]
-                                      : PALETTE[1],
-                            }}
-                          >
-                            {formatStatus(application.status)}
-                          </Badge>
+                          <div className='space-y-1'>
+                            <Badge
+                              variant='outline'
+                              className='border-transparent text-white'
+                              style={{
+                                backgroundColor:
+                                  application.status === 'HIRED'
+                                    ? PALETTE[3]
+                                    : application.status === 'SHORTLISTED'
+                                      ? PALETTE[4]
+                                      : application.status === 'REJECTED'
+                                        ? PALETTE[0]
+                                        : PALETTE[1],
+                              }}
+                            >
+                              {formatStatus(application.status)}
+                            </Badge>
+                            <p className='text-xs text-muted-foreground'>
+                              {formatDate(application.created_at)}
+                            </p>
+                          </div>
                         </TableCell>
-                        <TableCell>{asNumber(application.expected_budget)?.toLocaleString() ?? 'N/A'} RWF</TableCell>
-                        <TableCell>{formatDate(application.availability_start_date)}</TableCell>
-                        <TableCell>{formatDate(application.created_at)}</TableCell>
+                        <TableCell>
+                          <p className='font-medium text-primary'>{getApplicantEmail(application)}</p>
+                          <p className='text-xs text-muted-foreground'>{getApplicantPhone(application)}</p>
+                        </TableCell>
+                        <TableCell>
+                          <div className='space-y-1 text-sm'>
+                            <p>{asNumber(application.expected_budget)?.toLocaleString() ?? 'N/A'} RWF</p>
+                            <p className='text-xs text-muted-foreground'>
+                              Availability {formatDate(application.availability_start_date)}
+                            </p>
+                          </div>
+                        </TableCell>
                         <TableCell className='text-right'>
                           <Button
                             variant='outline'
                             size='sm'
+                            className='gap-1.5'
                             onClick={() => setSelectedApplication(application)}
                           >
                             <Eye className='mr-1 h-3.5 w-3.5' />
-                            View all details
+                            View report
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -637,49 +656,28 @@ export function OpportunityApplicationsPage() {
               </Table>
             </div>
 
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <p className='text-sm text-muted-foreground'>
-                Page {currentPage} of {totalPages}
-              </p>
-              <div className='flex items-center gap-2'>
-                <Button
-                  variant='outline'
-                  disabled={!currentQuery.data?.hasPrevPage || currentQuery.isFetching}
-                  onClick={() => {
-                    if (activeTab === 'internal') setInternalPage((page) => Math.max(page - 1, 1))
-                    else setExternalPage((page) => Math.max(page - 1, 1))
-                  }}
-                >
-                  Previous
-                </Button>
-                {visiblePages.map((page) => (
-                  <Button
-                    key={page}
-                    variant={page === currentPage ? 'default' : 'outline'}
-                    className='h-9 w-9 p-0'
-                    disabled={currentQuery.isFetching}
-                    onClick={() => {
-                      if (activeTab === 'internal') setInternalPage(page)
-                      else setExternalPage(page)
-                    }}
-                  >
-                    {page}
-                  </Button>
-                ))}
-                <Button
-                  variant='outline'
-                  disabled={!currentQuery.data?.hasNextPage || currentQuery.isFetching}
-                  onClick={() => {
-                    if (activeTab === 'internal') setInternalPage((page) => page + 1)
-                    else setExternalPage((page) => page + 1)
-                  }}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            <DataPagination
+              pagination={{
+                currentPage,
+                totalPages,
+                hasPreviousPage: Boolean(currentQuery.data?.hasPrevPage),
+                hasNextPage: Boolean(currentQuery.data?.hasNextPage),
+                setPageIndex: (index) => {
+                  if (activeTab === 'internal') setInternalPage(index + 1)
+                  else setExternalPage(index + 1)
+                },
+                previousPage: () => {
+                  if (activeTab === 'internal') setInternalPage((page) => Math.max(page - 1, 1))
+                  else setExternalPage((page) => Math.max(page - 1, 1))
+                },
+                nextPage: () => {
+                  if (activeTab === 'internal') setInternalPage((page) => page + 1)
+                  else setExternalPage((page) => page + 1)
+                },
+              }}
+            />
+          </div>
+        </section>
 
         <Dialog open={Boolean(selectedApplication)} onOpenChange={(open) => !open && setSelectedApplication(null)}>
           <DialogContent className='w-[95vw] max-w-[95vw] sm:max-w-[760px] lg:max-w-[980px]'>
