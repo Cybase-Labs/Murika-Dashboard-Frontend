@@ -38,13 +38,14 @@ import './style.css';
 
 export function RichTextEditor(props: IAllProps) {
   return (
-    <div className='main-editor-container h-full max-h-full min-h-50 overflow-clip'>
+    <div className='main-editor-container'>
       <TinyMCEditor
         licenseKey='gpl'
-        initialValue='<p>Type to edit...</p>'
+        value={typeof props.value === 'string' ? props.value : (typeof props.initialValue === 'string' ? props.initialValue : '')}
         init={{
           height: '100%',
           menubar: true,
+          placeholder: 'Type to edit...',
           plugins: [
             'advlist', 'autolink', 'lists', 'link', 'image', 'charmap',
             'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
@@ -54,7 +55,14 @@ export function RichTextEditor(props: IAllProps) {
             'bold italic forecolor | alignleft aligncenter ' +
             'alignright alignjustify | bullist numlist outdent indent | ' +
             'removeformat | help',
-          content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:14px }'
+          content_style: [
+            'body {',
+            '  font-family: Helvetica, Arial, sans-serif;',
+            '  font-size: 14px;',
+            '  color: #111827;',
+            '  background-color: #ffffff;',
+            '}',
+          ].join(' ')
         }}
         {...props}
       />
