@@ -51,6 +51,30 @@ const REV_TARGET_AUDIENCE_MAP: Record<string, HiringType> = {
   FIRMS: 'creative-hub',
 }
 
+const readIdsFromRelationArray = (value: unknown, key: string): string[] => {
+  if (!Array.isArray(value)) return []
+
+  return value
+    .map((item) => {
+      if (!item || typeof item !== 'object') return ''
+      const record = item as Record<string, unknown>
+      return String(record[key] || '')
+    })
+    .filter(Boolean)
+}
+
+const pickFirstString = (
+  record: Record<string, unknown>,
+  keys: string[],
+  fallback = ''
+) => {
+  for (const key of keys) {
+    const value = record[key]
+    if (typeof value === 'string' && value.trim()) return value
+  }
+  return fallback
+}
+
 export interface OpportunityWizardProps {
   mode: 'create' | 'edit'
   initialData?: OpportunityDTO
@@ -107,11 +131,23 @@ export function OpportunityWizard({
   // Populate form from initialData when editing
   useEffect(() => {
     if (!initialData) return
+    const initialDataRecord = initialData as Record<string, unknown>
+
+    const fallbackSkillIds = readIdsFromRelationArray(
+      initialDataRecord.opportunity_skills,
+      'skill_id'
+    )
+    const fallbackCategoryIds = readIdsFromRelationArray(
+      initialDataRecord.opportunity_categories,
+      'category_id'
+    )
     setJobCompanyName(
       String(initialData.hiring_company_name || initialData.company_name || '')
     )
     setJobTitle(String(initialData.title || ''))
-    setJobSubtitle(String((initialData as Record<string, unknown>).jobSubtitle || ''))
+    setJobSubtitle(
+      pickFirstString(initialDataRecord, ['jobSubtitle', 'job_subtitle', 'subtitle'])
+    )
     setEmploymentType(
       REV_EMPLOYMENT_MAP[initialData.employment_type as string] ?? 'full-time'
     )
@@ -122,76 +158,74 @@ export function OpportunityWizard({
       [initialData.city, initialData.country].filter(Boolean).join(', ')
     )
     setJobDescription(
-      String(
-        (initialData as Record<string, unknown>).job_description ||
-        initialData.description ||
-        ''
-      )
+      pickFirstString(initialDataRecord, ['job_description', 'description', 'jobDescription'])
     )
     setSelectedSkillIds(
       Array.isArray(initialData.skill_ids)
         ? initialData.skill_ids.map(String)
-        : []
+        : fallbackSkillIds
     )
     setSelectedCategoryIds(
-      Array.isArray((initialData as Record<string, unknown>).category_ids)
-        ? ((initialData as Record<string, unknown>).category_ids as string[]).map(String)
-        : []
+      Array.isArray(initialDataRecord.category_ids)
+        ? (initialDataRecord.category_ids as string[]).map(String)
+        : fallbackCategoryIds
     )
     setMinEducation(
       String(
-        (initialData as Record<string, unknown>).minimum_education_level ||
+        initialDataRecord.minimum_education_level ||
         "Bachelor's Degree"
       )
     )
     setYearsExperience(
-      (initialData as Record<string, unknown>).years_of_experience !== undefined
-        ? String((initialData as Record<string, unknown>).years_of_experience)
+      initialDataRecord.years_of_experience !== undefined
+        ? String(initialDataRecord.years_of_experience)
         : '3'
     )
     setResponsibilities(
-      String((initialData as Record<string, unknown>).responsibilities || '')
+      pickFirstString(initialDataRecord, ['responsibilities', 'responsibility'])
     )
     setQualifications(
-      String((initialData as Record<string, unknown>).qualifications || '')
+      pickFirstString(initialDataRecord, ['qualifications', 'qualification', 'requirements'])
     )
-    setBonusSkills(String((initialData as Record<string, unknown>).bonus_skills || ''))
+    setBonusSkills(
+      pickFirstString(initialDataRecord, ['bonus_skills', 'bonusSkills', 'preferred_skills'])
+    )
     setHiringType(
       REV_TARGET_AUDIENCE_MAP[initialData.target_audience as string] ?? 'individual'
     )
     setCurrency(String(initialData.budget_currency || 'RWF'))
     setBudgetMin(
-      (initialData as Record<string, unknown>).budget_min?.toString() ?? ''
+      initialDataRecord.budget_min?.toString() ?? ''
     )
     setBudgetMax(
-      (initialData as Record<string, unknown>).budget_max?.toString() ?? ''
+      initialDataRecord.budget_max?.toString() ?? ''
     )
     const rawDeadline = String(
-      (initialData as Record<string, unknown>).application_deadline ||
-      (initialData as Record<string, unknown>).deadline ||
+      initialDataRecord.application_deadline ||
+      initialDataRecord.deadline ||
       ''
     )
     setApplicationDeadline(rawDeadline ? rawDeadline.split('T')[0] : '')
     setApplicationExternalLink(
-      String(
-        (initialData as Record<string, unknown>).application_external_link || ''
-      )
+      pickFirstString(initialDataRecord, [
+        'application_external_link',
+        'applicationExternalLink',
+        'apply_link',
+      ])
     )
     setIsBudgetNegotiable(
-      Boolean((initialData as Record<string, unknown>).is_budget_negotiable)
+      Boolean(initialDataRecord.is_budget_negotiable)
     )
-    setHasBudget(Boolean((initialData as Record<string, unknown>).has_budget))
+    setHasBudget(Boolean(initialDataRecord.has_budget))
     setIsBudgetTaxInclusive(
-      Boolean((initialData as Record<string, unknown>).is_budget_tax_inclusive)
+      Boolean(initialDataRecord.is_budget_tax_inclusive)
     )
     setBudgetFrequency(
-      ((initialData as Record<string, unknown>).budget_frequency as BudgetFrequency) ||
+      (initialDataRecord.budget_frequency as BudgetFrequency) ||
       'MONTHLY'
     )
     setCustomBudgetFrequency(
-      String(
-        (initialData as Record<string, unknown>).custom_budget_frequency || ''
-      )
+      String(initialDataRecord.custom_budget_frequency || '')
     )
   }, [initialData])
 
@@ -313,7 +347,7 @@ export function OpportunityWizard({
         bonus_skills: bonusSkills || undefined,
         responsibilities,
         qualifications,
-        application_deadline: applicationDeadline || undefined,
+        application_deadline: applicationDeadline,
         application_external_link: applicationExternalLink || undefined,
         is_budget_negotiable: hasBudget ? isBudgetNegotiable : undefined,
         is_budget_tax_inclusive: hasBudget ? isBudgetTaxInclusive : undefined,
@@ -395,6 +429,10 @@ export function OpportunityWizard({
 
   const handleSubmit = () => {
     setError('')
+    if (!applicationDeadline.trim()) {
+      setError('Please provide an application deadline.')
+      return
+    }
     if (hasBudget && !budgetMin && !budgetMax) {
       setError('Please enter at least a minimum or maximum budget.')
       return
@@ -1162,13 +1200,16 @@ export function OpportunityWizard({
           <div className='rounded-lg pt-2 space-y-4'>
             <div>
               <label className='block text-sm font-semibold mb-2'>
-                Application Deadline{' '}
-                <span className='text-muted-foreground'>(optional)</span>
+                Application Deadline <span className='text-red-500'>*</span>
               </label>
               <input
                 type='date'
                 value={applicationDeadline}
-                onChange={(e) => setApplicationDeadline(e.target.value)}
+                onChange={(e) => {
+                  setApplicationDeadline(e.target.value)
+                  if (error) setError('')
+                }}
+                required
                 className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
               />
             </div>
