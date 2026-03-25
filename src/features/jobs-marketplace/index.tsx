@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   closeOpportunity,
@@ -10,7 +10,7 @@ import {
   publishOpportunity,
   softDeleteOpportunity,
 } from '@/api/opportunities'
-import { getCreativeCategoriesList, getPaginatedSkills } from '@/api/portfolio'
+import { getCreativeCategoriesList, getPaginatedSkills, getProfileById } from '@/api/portfolio'
 import {
   EOpportunityEmploymentType,
   EOpportunitySortBy,
@@ -107,6 +107,9 @@ const formatEnumLabel = (value?: string) =>
 const asString = (value: unknown, fallback = '') =>
   typeof value === 'string' ? value : fallback
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
+
 const asNumber = (value: unknown) => {
   if (typeof value === 'number' && Number.isFinite(value)) return value
   if (typeof value === 'string' && value.trim().length > 0) {
@@ -114,6 +117,43 @@ const asNumber = (value: unknown) => {
     if (Number.isFinite(parsed)) return parsed
   }
   return undefined
+}
+
+const getPostedByAccountName = (
+  opportunity: OpportunityDTO,
+  profileNamesById: Record<string, string>
+) => {
+  const data = opportunity as Record<string, unknown>
+  const profileId = asString(data.client_profile_id)
+  if (profileId && profileNamesById[profileId]) return profileNamesById[profileId]
+
+  const directName =
+    asString(data.posted_by_name) ||
+    asString(data.created_by_name) ||
+    asString(data.creator_name) ||
+    asString(data.account_name) ||
+    asString(data.posted_by) ||
+    asString(data.created_by)
+
+  if (directName) return directName
+
+  const companyName =
+    asString(data.company_name) ||
+    asString(data.hiring_company_name)
+  if (companyName) return companyName
+
+  const candidateObjects = [data.created_by, data.posted_by, data.account, data.profile]
+
+  for (const candidate of candidateObjects) {
+    if (!isRecord(candidate)) continue
+    const nestedName =
+      asString(candidate.full_name) ||
+      asString(candidate.display_name) ||
+      asString(candidate.name)
+    if (nestedName) return nestedName
+  }
+
+  return 'Unknown account'
 }
 
 const SafeHtmlPreview = ({ html, fallback = 'N/A' }: { html?: string; fallback?: string }) => {
@@ -226,6 +266,50 @@ export function JobsMarketplacePage() {
   })
 
   const opportunities = opportunitiesQuery.data?.data ?? []
+
+  const clientProfileIds = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          opportunities
+            .map((opportunity) =>
+              asString((opportunity as Record<string, unknown>).client_profile_id)
+            )
+            .filter(Boolean)
+        )
+      ),
+    [opportunities]
+  )
+
+  const clientProfileQueries = useQueries({
+    queries: clientProfileIds.map((profileId) => ({
+      queryKey: ['profile', profileId],
+      queryFn: () => getProfileById(profileId),
+      enabled: !!profileId,
+      staleTime: 5 * 60 * 1000,
+    })),
+  })
+
+  const profileNamesById = useMemo(() => {
+    const map: Record<string, string> = {}
+
+    clientProfileQueries.forEach((query, index) => {
+      const profileId = clientProfileIds[index]
+      const profile = query.data?.data
+      if (!profileId || !profile) return
+
+      const displayName =
+        asString(profile.official_name) ||
+        asString(profile.stage_name) ||
+        asString(profile.username)
+
+      if (displayName) {
+        map[profileId] = displayName
+      }
+    })
+
+    return map
+  }, [clientProfileIds, clientProfileQueries])
 
   const availableSkills = useMemo(
     () =>
@@ -852,6 +936,11 @@ export function JobsMarketplacePage() {
                           <TableCell>
                             <div className='space-y-1'>
                               <OpportunityStatusBadge status={asString(opportunity.status)} />
+                              {getPostedByAccountName(opportunity, profileNamesById) !== 'Unknown account' && (
+                                <p className='text-xs text-muted-foreground'>
+                                  Posted by {getPostedByAccountName(opportunity, profileNamesById)}
+                                </p>
+                              )}
                               <p className='text-xs text-muted-foreground'>
                                 {formatDate(opportunity.created_at)}
                               </p>
