@@ -574,6 +574,14 @@ export function Dashboard() {
     queryFn: () => getCommunityGroupById(groupForm.id!),
     enabled: groupDialogOpen && groupDialogMode === 'edit' && Boolean(groupForm.id),
   })
+  const invalidateCommunityDashboardQueries = () => {
+    queryClient.invalidateQueries({
+      predicate: (query) =>
+        query.queryKey.some((part) => String(part).toLowerCase().includes('community')) ||
+        (query.queryKey[0] === 'dashboard' &&
+          query.queryKey.some((part) => String(part).toLowerCase().includes('stats'))),
+    })
+  }
 
   const createGroupMutation = useMutation({
     mutationFn: createCommunityGroup,
@@ -583,7 +591,7 @@ export function Dashboard() {
       setGroupDialogMode('create')
       setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
       setGroupImagePreview('')
-      queryClient.invalidateQueries({ queryKey: ['dashboard', 'community-groups'] })
+      invalidateCommunityDashboardQueries()
     },
   })
 
@@ -602,7 +610,7 @@ export function Dashboard() {
       setGroupDialogMode('create')
       setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
       setGroupImagePreview('')
-      queryClient.invalidateQueries({ queryKey: ['dashboard', 'community-groups'] })
+      invalidateCommunityDashboardQueries()
     },
   })
 
@@ -610,7 +618,7 @@ export function Dashboard() {
     mutationFn: deleteCommunityGroup,
     onSuccess: () => {
       toast.success('Community group deleted')
-      queryClient.invalidateQueries({ queryKey: ['dashboard', 'community-groups'] })
+      invalidateCommunityDashboardQueries()
     },
   })
 
@@ -619,7 +627,7 @@ export function Dashboard() {
       updateCommunityReportStatus(reportId, status),
     onSuccess: () => {
       toast.success('Report status updated')
-      queryClient.invalidateQueries({ queryKey: ['dashboard', 'community-reports'] })
+      invalidateCommunityDashboardQueries()
     },
   })
 
@@ -627,7 +635,7 @@ export function Dashboard() {
     mutationFn: removeCommunityReportedPost,
     onSuccess: () => {
       toast.success('Reported post removed')
-      queryClient.invalidateQueries({ queryKey: ['dashboard', 'community-reports'] })
+      invalidateCommunityDashboardQueries()
     },
   })
 

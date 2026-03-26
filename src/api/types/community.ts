@@ -4,6 +4,8 @@ export interface CommunityGroupDTO {
   id: string
   name: string
   description?: string | null
+  category_ids?: string[] | null
+  categories?: Array<{ id?: string; category_name?: string; name?: string }> | null
   profile_image_id?: string | null
   profile_url?: string | null
   is_active?: boolean
@@ -16,6 +18,7 @@ export interface CommunityGroupDTO {
 export interface CreateCommunityGroupDTO {
   name: string
   description: string
+  category_ids?: string[]
   profile_image_id?: string
   profile_url?: string
 }
@@ -23,6 +26,7 @@ export interface CreateCommunityGroupDTO {
 export interface UpdateCommunityGroupDTO {
   name?: string
   description?: string
+  category_ids?: string[]
   profile_image_id?: string
   profile_url?: string
   is_active?: boolean
