@@ -48,6 +48,14 @@ const getCommunityGroupImageSrc = (profileImageId?: string, profileUrl?: string)
 export function CommunityGroupsPage() {
   const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const invalidateCommunityQueries = () => {
+    queryClient.invalidateQueries({
+      predicate: (query) =>
+        query.queryKey.some((part) => String(part).toLowerCase().includes('community')) ||
+        (query.queryKey[0] === 'dashboard' &&
+          query.queryKey.some((part) => String(part).toLowerCase().includes('stats'))),
+    })
+  }
 
   const [groupDialogOpen, setGroupDialogOpen] = useState(false)
   const [groupDialogMode, setGroupDialogMode] = useState<'create' | 'edit'>('create')
@@ -82,7 +90,7 @@ export function CommunityGroupsPage() {
       setGroupDialogMode('create')
       setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
       setGroupImagePreview('')
-      queryClient.invalidateQueries({ queryKey: ['community-groups'] })
+      invalidateCommunityQueries()
     },
   })
 
@@ -101,7 +109,7 @@ export function CommunityGroupsPage() {
       setGroupDialogMode('create')
       setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
       setGroupImagePreview('')
-      queryClient.invalidateQueries({ queryKey: ['community-groups'] })
+      invalidateCommunityQueries()
     },
   })
 
@@ -110,7 +118,7 @@ export function CommunityGroupsPage() {
     onSuccess: () => {
       toast.success('Community group deleted')
       setDeleteTarget(null)
-      queryClient.invalidateQueries({ queryKey: ['community-groups'] })
+      invalidateCommunityQueries()
     },
   })
 
