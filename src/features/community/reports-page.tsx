@@ -33,6 +33,14 @@ const formatShortDate = (isoDate?: string) => {
 
 export function CommunityReportsPage() {
   const queryClient = useQueryClient()
+  const invalidateCommunityQueries = () => {
+    queryClient.invalidateQueries({
+      predicate: (query) =>
+        query.queryKey.some((part) => String(part).toLowerCase().includes('community')) ||
+        (query.queryKey[0] === 'dashboard' &&
+          query.queryKey.some((part) => String(part).toLowerCase().includes('stats'))),
+    })
+  }
   const [statusFilter, setStatusFilter] = useState<'ALL' | CommunityReportStatus>('PENDING')
   const [removeTarget, setRemoveTarget] = useState<CommunityReportDTO | null>(null)
   const [removeCountdown, setRemoveCountdown] = useState(0)
@@ -52,7 +60,7 @@ export function CommunityReportsPage() {
       updateCommunityReportStatus(reportId, status),
     onSuccess: () => {
       toast.success('Report status updated')
-      queryClient.invalidateQueries({ queryKey: ['community-reports'] })
+      invalidateCommunityQueries()
     },
   })
 
@@ -61,7 +69,7 @@ export function CommunityReportsPage() {
     onSuccess: () => {
       toast.success('Reported post removed')
       setRemoveTarget(null)
-      queryClient.invalidateQueries({ queryKey: ['community-reports'] })
+      invalidateCommunityQueries()
     },
   })
 
