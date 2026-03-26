@@ -9,8 +9,10 @@ import {
   getCommunityGroupById,
   updateCommunityGroup,
 } from '@/api/community'
+import { getCreativeCategoriesList } from '@/api/portfolio'
 import { uploadFile } from '@/api/files'
 import { EFileType } from '@/api/types/files'
+import type { CreativeCategoryDTO } from '@/api/types/portfolio'
 import type { CommunityGroupDTO } from '@/api/types/community'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ConfigDrawer } from '@/components/config-drawer'
@@ -23,6 +25,14 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Eye, EyeOff, ImagePlus, Loader2, Pencil, PlusCircle, Trash2, UsersRound, X } from 'lucide-react'
@@ -31,6 +41,7 @@ type CommunityGroupFormState = {
   id?: string
   name: string
   description: string
+  category_ids: string[]
   profile_image_id: string
   profile_url: string
   is_active: boolean
@@ -62,6 +73,7 @@ export function CommunityGroupsPage() {
   const [groupForm, setGroupForm] = useState<CommunityGroupFormState>({
     name: '',
     description: '',
+    category_ids: [],
     profile_image_id: '',
     profile_url: '',
     is_active: true,
@@ -81,6 +93,13 @@ export function CommunityGroupsPage() {
     queryFn: () => getCommunityGroupById(groupForm.id!),
     enabled: groupDialogOpen && groupDialogMode === 'edit' && Boolean(groupForm.id),
   })
+  const categoriesQuery = useQuery({
+    queryKey: ['community-group-categories'],
+    queryFn: async () => {
+      const response = await getCreativeCategoriesList()
+      return response.data ?? []
+    },
+  })
 
   const createMutation = useMutation({
     mutationFn: createCommunityGroup,
@@ -88,7 +107,14 @@ export function CommunityGroupsPage() {
       toast.success('Community group created')
       setGroupDialogOpen(false)
       setGroupDialogMode('create')
-      setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
+      setGroupForm({
+        name: '',
+        description: '',
+        category_ids: [],
+        profile_image_id: '',
+        profile_url: '',
+        is_active: true,
+      })
       setGroupImagePreview('')
       invalidateCommunityQueries()
     },
@@ -99,6 +125,7 @@ export function CommunityGroupsPage() {
       updateCommunityGroup(id, {
         name: payload.name,
         description: payload.description,
+        category_ids: payload.category_ids,
         profile_image_id: payload.profile_image_id || undefined,
         profile_url: payload.profile_url || undefined,
         is_active: payload.is_active,
@@ -107,7 +134,14 @@ export function CommunityGroupsPage() {
       toast.success('Community group updated')
       setGroupDialogOpen(false)
       setGroupDialogMode('create')
-      setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
+      setGroupForm({
+        name: '',
+        description: '',
+        category_ids: [],
+        profile_image_id: '',
+        profile_url: '',
+        is_active: true,
+      })
       setGroupImagePreview('')
       invalidateCommunityQueries()
     },
@@ -139,6 +173,7 @@ export function CommunityGroupsPage() {
       id: group.id,
       name: group.name || '',
       description: group.description || '',
+      category_ids: (group.category_ids ?? []).filter(Boolean),
       profile_image_id: group.profile_image_id || '',
       profile_url: group.profile_url || '',
       is_active: group.is_active ?? true,
@@ -164,10 +199,35 @@ export function CommunityGroupsPage() {
       .slice()
       .sort((a, b) => Number(b.members_count || b.member_count || 0) - Number(a.members_count || a.member_count || 0))
   }, [groupsQuery.data?.data])
+  const categories = useMemo(
+    () =>
+      (categoriesQuery.data ?? [])
+        .map((category: CreativeCategoryDTO) => ({
+          id: category.id,
+          name: category.category_name,
+        }))
+        .filter((category) => category.id && category.name)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [categoriesQuery.data]
+  )
+  const selectedCategoryNames = useMemo(
+    () =>
+      groupForm.category_ids
+        .map((id) => categories.find((category) => category.id === id)?.name ?? id)
+        .filter(Boolean),
+    [categories, groupForm.category_ids]
+  )
 
   const openCreateDialog = () => {
     setGroupDialogMode('create')
-    setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
+    setGroupForm({
+      name: '',
+      description: '',
+      category_ids: [],
+      profile_image_id: '',
+      profile_url: '',
+      is_active: true,
+    })
     setGroupImagePreview('')
     setGroupDialogOpen(true)
   }
@@ -178,6 +238,7 @@ export function CommunityGroupsPage() {
       id: group.id,
       name: group.name || '',
       description: group.description || '',
+      category_ids: (group.category_ids ?? []).filter(Boolean),
       profile_image_id: group.profile_image_id || '',
       profile_url: group.profile_url || '',
       is_active: group.is_active ?? true,
@@ -190,6 +251,14 @@ export function CommunityGroupsPage() {
     setGroupImagePreview('')
     setGroupForm((prev) => ({ ...prev, profile_image_id: '', profile_url: '' }))
     if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+  const toggleCategorySelection = (categoryId: string) => {
+    setGroupForm((prev) => ({
+      ...prev,
+      category_ids: prev.category_ids.includes(categoryId)
+        ? prev.category_ids.filter((id) => id !== categoryId)
+        : [...prev.category_ids, categoryId],
+    }))
   }
 
   const handleUploadImage = async (file: File) => {
@@ -228,6 +297,7 @@ export function CommunityGroupsPage() {
       createMutation.mutate({
         name: groupForm.name.trim(),
         description: groupForm.description.trim(),
+        category_ids: groupForm.category_ids,
         profile_image_id: groupForm.profile_image_id.trim() || undefined,
         profile_url: groupForm.profile_url.trim() || undefined,
       })
@@ -279,6 +349,11 @@ export function CommunityGroupsPage() {
                 {groups.map((group) => {
                   const members = Number(group.members_count || group.member_count || 0)
                   const imageSrc = getCommunityGroupImageSrc(group.profile_image_id || '', group.profile_url || '')
+                  const groupCategories = (
+                    group.categories?.map((category) => category.category_name || category.name).filter(Boolean) ??
+                    group.category_ids ??
+                    []
+                  ) as string[]
                   return (
                     <li key={group.id} className='px-4 py-3 hover:bg-muted/30'>
                       <div className='flex items-start justify-between gap-3'>
@@ -303,6 +378,20 @@ export function CommunityGroupsPage() {
                           <div className='min-w-0'>
                             <p className='truncate text-sm font-medium'>{group.name || 'Unnamed group'}</p>
                             <p className='mt-0.5 line-clamp-2 text-xs text-muted-foreground'>{group.description || 'No description'}</p>
+                            {groupCategories.length > 0 && (
+                              <div className='mt-1.5 flex flex-wrap gap-1'>
+                                {groupCategories.slice(0, 3).map((categoryName) => (
+                                  <Badge key={`${group.id}-${categoryName}`} variant='secondary' className='px-1.5 py-0 text-[10px]'>
+                                    {categoryName}
+                                  </Badge>
+                                ))}
+                                {groupCategories.length > 3 && (
+                                  <Badge variant='outline' className='px-1.5 py-0 text-[10px]'>
+                                    +{groupCategories.length - 3}
+                                  </Badge>
+                                )}
+                              </div>
+                            )}
                             <div className='mt-1.5 flex items-center gap-2'>
                               <Badge
                                 variant='outline'
@@ -342,7 +431,14 @@ export function CommunityGroupsPage() {
             setGroupDialogOpen(open)
             if (!open) {
               setGroupDialogMode('create')
-              setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true })
+              setGroupForm({
+                name: '',
+                description: '',
+                category_ids: [],
+                profile_image_id: '',
+                profile_url: '',
+                is_active: true,
+              })
               setGroupImagePreview('')
             }
           }}
@@ -362,6 +458,60 @@ export function CommunityGroupsPage() {
               <div>
                 <p className='mb-1 text-xs font-medium'>Description</p>
                 <Textarea value={groupForm.description} onChange={(event) => setGroupForm((prev) => ({ ...prev, description: event.target.value }))} />
+              </div>
+              <div>
+                <p className='mb-1 text-xs font-medium'>Categories</p>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type='button' variant='outline' className='w-full justify-between font-normal'>
+                      {groupForm.category_ids.length > 0
+                        ? `${groupForm.category_ids.length} selected`
+                        : 'Select categories'}
+                      <PlusCircle size={12} />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align='start' className='w-[280px]'>
+                    {categoriesQuery.isLoading ? (
+                      <DropdownMenuItem disabled>Loading categories...</DropdownMenuItem>
+                    ) : categoriesQuery.isError ? (
+                      <DropdownMenuItem disabled>Could not load categories</DropdownMenuItem>
+                    ) : categories.length === 0 ? (
+                      <DropdownMenuItem disabled>No categories available</DropdownMenuItem>
+                    ) : (
+                      categories.map((category) => (
+                        <DropdownMenuCheckboxItem
+                          key={category.id}
+                          checked={groupForm.category_ids.includes(category.id)}
+                          onCheckedChange={() => toggleCategorySelection(category.id)}
+                          onSelect={(event) => event.preventDefault()}
+                        >
+                          {category.name}
+                        </DropdownMenuCheckboxItem>
+                      ))
+                    )}
+                    {groupForm.category_ids.length > 0 && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() =>
+                            setGroupForm((prev) => ({ ...prev, category_ids: [] }))
+                          }
+                        >
+                          Clear selected categories
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                {selectedCategoryNames.length > 0 && (
+                  <div className='mt-2 flex flex-wrap gap-1'>
+                    {selectedCategoryNames.map((categoryName) => (
+                      <Badge key={categoryName} variant='secondary' className='text-[10px]'>
+                        {categoryName}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div>
