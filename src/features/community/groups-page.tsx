@@ -25,14 +25,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Eye, EyeOff, ImagePlus, Loader2, Pencil, PlusCircle, Trash2, UsersRound, X } from 'lucide-react'
@@ -82,6 +74,7 @@ export function CommunityGroupsPage() {
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<CommunityGroupDTO | null>(null)
   const [deleteCountdown, setDeleteCountdown] = useState(0)
+  const [categorySearch, setCategorySearch] = useState('')
 
   const groupsQuery = useQuery({
     queryKey: ['community-groups', 'page'],
@@ -210,13 +203,11 @@ export function CommunityGroupsPage() {
         .sort((a, b) => a.name.localeCompare(b.name)),
     [categoriesQuery.data]
   )
-  const selectedCategoryNames = useMemo(
-    () =>
-      groupForm.category_ids
-        .map((id) => categories.find((category) => category.id === id)?.name ?? id)
-        .filter(Boolean),
-    [categories, groupForm.category_ids]
-  )
+  const filteredCategories = useMemo(() => {
+    if (!categorySearch.trim()) return categories
+    const q = categorySearch.trim().toLowerCase()
+    return categories.filter((category) => category.name.toLowerCase().includes(q))
+  }, [categorySearch, categories])
 
   const openCreateDialog = () => {
     setGroupDialogMode('create')
@@ -443,14 +434,14 @@ export function CommunityGroupsPage() {
             }
           }}
         >
-          <DialogContent className='sm:max-w-[560px]'>
+          <DialogContent className='sm:max-w-[520px] max-h-[96vh] overflow-y-auto'>
             <DialogHeader>
               <DialogTitle>{groupDialogMode === 'create' ? 'Create Community Group' : 'Edit Community Group'}</DialogTitle>
               <DialogDescription>
                 Upload image from device and manage visibility status.
               </DialogDescription>
             </DialogHeader>
-            <div className='space-y-3'>
+            <div className='space-y-2'>
               <div>
                 <p className='mb-1 text-xs font-medium'>Name</p>
                 <Input value={groupForm.name} onChange={(event) => setGroupForm((prev) => ({ ...prev, name: event.target.value }))} />
@@ -461,64 +452,63 @@ export function CommunityGroupsPage() {
               </div>
               <div>
                 <p className='mb-1 text-xs font-medium'>Categories</p>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button type='button' variant='outline' className='w-full justify-between font-normal'>
-                      {groupForm.category_ids.length > 0
-                        ? `${groupForm.category_ids.length} selected`
-                        : 'Select categories'}
-                      <PlusCircle size={12} />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align='start' className='w-[280px]'>
-                    {categoriesQuery.isLoading ? (
-                      <DropdownMenuItem disabled>Loading categories...</DropdownMenuItem>
-                    ) : categoriesQuery.isError ? (
-                      <DropdownMenuItem disabled>Could not load categories</DropdownMenuItem>
-                    ) : categories.length === 0 ? (
-                      <DropdownMenuItem disabled>No categories available</DropdownMenuItem>
-                    ) : (
-                      categories.map((category) => (
-                        <DropdownMenuCheckboxItem
-                          key={category.id}
-                          checked={groupForm.category_ids.includes(category.id)}
-                          onCheckedChange={() => toggleCategorySelection(category.id)}
-                          onSelect={(event) => event.preventDefault()}
+                <Input
+                  className='mt-2'
+                  placeholder='Search and select categories...'
+                  value={categorySearch}
+                  onChange={(event) => setCategorySearch(event.target.value)}
+                />
+
+                {!!groupForm.category_ids?.length && (
+                  <div className='mt-2 flex flex-wrap gap-2'>
+                    {groupForm.category_ids.map((id) => {
+                      const category = categories.find((item) => item.id === id)
+                      return (
+                        <button
+                          key={id}
+                          type='button'
+                          className='inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary'
+                          onClick={() => toggleCategorySelection(id)}
                         >
-                          {category.name}
-                        </DropdownMenuCheckboxItem>
-                      ))
-                    )}
-                    {groupForm.category_ids.length > 0 && (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() =>
-                            setGroupForm((prev) => ({ ...prev, category_ids: [] }))
-                          }
-                        >
-                          Clear selected categories
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                {selectedCategoryNames.length > 0 && (
-                  <div className='mt-2 flex flex-wrap gap-1'>
-                    {selectedCategoryNames.map((categoryName) => (
-                      <Badge key={categoryName} variant='secondary' className='text-[10px]'>
-                        {categoryName}
-                      </Badge>
-                    ))}
+                          {category?.name || id}
+                          <X className='h-3 w-3' />
+                        </button>
+                      )
+                    })}
                   </div>
                 )}
+
+                <div className='mt-2 max-h-52 overflow-y-auto rounded-xl border p-2'>
+                  {categoriesQuery.isLoading ? (
+                    <p className='text-sm text-muted-foreground'>Loading categories...</p>
+                  ) : filteredCategories.length === 0 ? (
+                    <p className='text-sm text-muted-foreground'>No categories found.</p>
+                  ) : (
+                    filteredCategories.map((category) => {
+                      const checked = groupForm.category_ids.includes(category.id)
+                      return (
+                        <label
+                          key={category.id}
+                          className='flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 hover:bg-muted'
+                        >
+                          <input
+                            type='checkbox'
+                            checked={checked}
+                            onChange={() => toggleCategorySelection(category.id)}
+                          />
+                          <span className='text-sm'>{category.name}</span>
+                        </label>
+                      )
+                    })
+                  )}
+                </div>
               </div>
 
               <div>
                 <p className='mb-1 text-xs font-medium'>Profile Image</p>
                 {groupImagePreview ? (
                   <div className='relative mt-2 overflow-hidden rounded-xl border border-border/60 bg-background'>
-                    <img src={groupImagePreview} alt='Group profile' className='h-40 w-full object-cover' />
+                    <img src={groupImagePreview} alt='Group profile' className='h-28 w-full object-cover' />
                     <div className='absolute right-2 top-2 flex gap-1'>
                       <Button type='button' size='sm' variant='secondary' className='h-7 px-2 text-[10px]' onClick={() => fileInputRef.current?.click()} disabled={isUploadingImage}>
                         {isUploadingImage ? (
@@ -541,7 +531,7 @@ export function CommunityGroupsPage() {
                 ) : (
                   <button
                     type='button'
-                    className='mt-2 flex h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border/60 bg-background transition hover:border-primary/40 hover:bg-muted/30'
+                    className='mt-2 flex h-24 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border/60 bg-background transition hover:border-primary/40 hover:bg-muted/30'
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploadingImage}
                   >
