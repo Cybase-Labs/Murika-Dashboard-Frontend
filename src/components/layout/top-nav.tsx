@@ -20,22 +20,38 @@ type TopNavProps = React.HTMLAttributes<HTMLElement> & {
 
 export function TopNav({ className, links, ...props }: TopNavProps) {
   return (
-    <>
-      <div className='lg:hidden'>
-        <DropdownMenu modal={false}>
+    <nav className={cn('flex items-center', className)} {...props}>
+      {/* Mobile dropdown */}
+      <div className="md:hidden">
+        <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size='icon' variant='outline' className='md:size-7'>
-              <Menu />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative h-9 w-9 rounded-full hover:bg-accent"
+            >
+              <Menu className="h-5 w-5" />
+              <span className="sr-only">Toggle menu</span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side='bottom' align='start'>
+          <DropdownMenuContent
+            align="start"
+            sideOffset={8}
+            className="min-w-[180px] rounded-xl border border-border bg-popover p-1.5 shadow-lg"
+          >
             {links.map(({ title, href, isActive, disabled }) => (
-              <DropdownMenuItem key={`${title}-${href}`} asChild>
-                <Link
-                  to={href}
-                  className={!isActive ? 'text-muted-foreground' : ''}
-                  disabled={disabled}
-                >
+              <DropdownMenuItem
+                key={`${title}-${href}`}
+                asChild
+                disabled={disabled}
+                className={cn(
+                  'rounded-lg px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer',
+                  isActive
+                    ? 'bg-accent text-accent-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <Link to={href} disabled={disabled}>
                   {title}
                 </Link>
               </DropdownMenuItem>
@@ -44,24 +60,26 @@ export function TopNav({ className, links, ...props }: TopNavProps) {
         </DropdownMenu>
       </div>
 
-      <nav
-        className={cn(
-          'hidden items-center space-x-4 lg:flex lg:space-x-4 xl:space-x-6',
-          className
-        )}
-        {...props}
-      >
+      {/* Desktop nav */}
+      <div className="hidden md:flex items-center gap-4 ps-1">
         {links.map(({ title, href, isActive, disabled }) => (
           <Link
             key={`${title}-${href}`}
             to={href}
             disabled={disabled}
-            className={`text-sm font-medium transition-colors hover:text-primary ${isActive ? '' : 'text-muted-foreground'}`}
+            className={cn(
+              'relative px-0 py-1.5 text-[15px] font-medium transition-colors duration-200',
+              'focus-visible:outline-none',
+              isActive
+                ? 'text-white'
+                : 'text-neutral-400 hover:text-neutral-200',
+              disabled && 'pointer-events-none opacity-40'
+            )}
           >
             {title}
           </Link>
         ))}
-      </nav>
-    </>
+      </div>
+    </nav>
   )
 }
