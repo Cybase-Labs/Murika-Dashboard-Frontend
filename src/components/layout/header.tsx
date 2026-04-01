@@ -35,14 +35,14 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
     >
       <div
         className={cn(
-          'relative flex h-full items-center gap-3 p-4 sm:gap-4',
+          'relative flex h-full items-center gap-3 border-b border-neutral-800 bg-neutral-950 px-4 sm:gap-4',
           offset > 10 &&
             fixed &&
-            'after:absolute after:inset-0 after:-z-10 after:bg-background/20 after:backdrop-blur-lg'
+            'after:absolute after:inset-0 after:-z-10 after:bg-background/70 after:backdrop-blur-lg dark:after:bg-neutral-900/90'
         )}
       >
-        <SidebarTrigger variant='outline' className='max-md:scale-125' />
-        <Separator orientation='vertical' className='h-6' />
+        <SidebarTrigger variant='outline' className='max-md:scale-125 md:hidden rounded-full border-neutral-700 bg-neutral-800/80 text-neutral-200 hover:bg-neutral-800 hover:text-white' />
+        <Separator orientation='vertical' className='h-7 bg-neutral-700' />
         {children}
       </div>
     </header>
