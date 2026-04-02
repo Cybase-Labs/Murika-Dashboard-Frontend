@@ -24,11 +24,12 @@ import { Button } from "@/components/ui/button";
 import { EditIcon, ImageIcon, TextInitialIcon, Trash2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { UseNavigateResult } from "@tanstack/react-router";
+import type { NavigateFn } from '@/hooks/use-table-url-state'
 import { useResources } from "../data/resources-provider";
 
 type ResourcesProps = {
     search: Record<string, unknown>
-    navigate: UseNavigateResult<"/content/resources">
+    navigate: UseNavigateResult<'/content/resources'>
 }
 
 const columns: ColumnDef<ResourceDTO>[] = [
@@ -52,7 +53,7 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
         onGlobalFilterChange,
     } = useTableUrlState({
         search,
-        navigate,
+        navigate: navigate as NavigateFn,
         pagination: { defaultPage: 1, defaultPageSize: 10 },
         globalFilter: { enabled: true, key: 'search' },
         columnFilters: [
@@ -105,10 +106,22 @@ export function ResourcesTable({ search, navigate }: ResourcesProps) {
     }, [dataQuery.data?.totalPages, ensurePageInRange])
 
 
-    const navigateTo = (page: "edit" | "view", resource: ResourceDTO) => {
+    const navigateTo = (page: 'edit' | 'view', resource: ResourceDTO) => {
         setCurrentRow(resource);
         setOpen(page);
-        navigate({ href: `${resource.id}${page === "edit" ? "/edit" : ""}` });
+        if (page === 'view') {
+            navigate({
+                to: '/content/resources/$resourceId',
+                params: { resourceId: resource.id },
+                search: true,
+            })
+        } else {
+            navigate({
+                to: '/content/resources/$resourceId/edit',
+                params: { resourceId: resource.id },
+                search: true,
+            })
+        }
     }
 
     return (
