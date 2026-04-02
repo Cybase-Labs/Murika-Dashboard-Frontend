@@ -229,7 +229,6 @@ styleTag.textContent = `
     background: rgba(255,255,255,0.03);
   }
 
-  .instrument-serif { font-family: 'Instrument Serif', serif; }
   .dm-sans { font-family: 'DM Sans', sans-serif; }
 `
 if (!document.head.querySelector('[data-dash-styles]')) {
@@ -771,10 +770,10 @@ export function Dashboard() {
 
   return (
     <>
-      <Header fixed className='border-b border-neutral-700 bg-neutral-900/95 text-neutral-100'>
+      <Header fixed className='border-b border-border/70 bg-background/95 text-foreground dark:border-neutral-700 dark:bg-neutral-900/95 dark:text-neutral-100'>
         <TopNav links={topNav} />
         <div className='ms-auto flex items-center space-x-4'>
-          <Search className='border-neutral-700 bg-neutral-800/90 text-neutral-200 hover:bg-neutral-800' />
+          <Search className='sm:w-52 lg:w-72 xl:w-96' />
           <ThemeSwitch />
           <ConfigDrawer />
           <ProfileDropdown />
@@ -784,19 +783,20 @@ export function Dashboard() {
       <Main
         fluid
         fixed
-       className='flex flex-1 flex-col gap-10 overflow-y-auto bg-sidebar py-8 pe-6 sm:pe-10'
-  style={{ fontFamily: "'DM Sans', sans-serif", paddingLeft: '5rem' }}
+       className='flex flex-1 flex-col overflow-y-auto bg-background py-8 dark:bg-sidebar'
+  style={{ fontFamily: "'DM Sans', sans-serif" }}
       >
+        <div className='mx-auto flex w-full max-w-[88rem] flex-col gap-10 px-0 sm:px-3'>
           {/* ── Page header ── */}
 <div className='dash-animate-fadeUp flex flex-wrap items-start justify-between gap-4' style={{ animationDelay: '0ms' }}>
   <div>
     <h1
-      className='instrument-serif text-5xl sm:text-6xl font-normal tracking-tight text-white'
+      className='dm-sans text-4xl sm:text-5xl font-semibold tracking-tight text-foreground dark:text-white'
       style={{ lineHeight: 1.05, letterSpacing: '-0.02em' }}
     >
       Operations Dashboard
     </h1>
-    <p className='mt-3 max-w-xl text-sm leading-relaxed text-neutral-400 dm-sans font-light'>
+    <p className='mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground dm-sans font-light dark:text-neutral-400'>
       Action-focused overview for signups, marketplace, moderation, and trust.
       Use the period switcher above to filter all metrics and charts.
     </p>
@@ -807,7 +807,7 @@ export function Dashboard() {
         <DatePicker selected={customStartDate} onSelect={setCustomStartDate} placeholder='Start date' />
         <DatePicker selected={customEndDate} onSelect={setCustomEndDate} placeholder='End date' />
       </div>
-      {!isCustomRangeValid && <p className='text-xs text-neutral-500'>Select start and end dates to load custom stats.</p>}
+      {!isCustomRangeValid && <p className='text-xs text-muted-foreground dark:text-neutral-500'>Select start and end dates to load custom stats.</p>}
     </div>
   )}
 </div>
@@ -816,14 +816,14 @@ export function Dashboard() {
   className='dash-animate-fadeUp dm-sans'
   style={{ animationDelay: '60ms' }}
 >
-  <div className='flex items-center gap-1 border-b border-neutral-800'>
+  <div className='flex items-center gap-1 border-b border-border dark:border-neutral-800'>
     {sectionNav.map((item, i) => (
       <Link
         key={item.title}
         to={item.href}
         className='dm-sans relative px-5 py-3 text-sm font-medium transition-colors duration-200'
         style={{
-          color: item.isActive ? '#ffffff' : '#6b7280',
+          color: item.isActive ? 'var(--foreground)' : 'var(--muted-foreground)',
           animationDelay: `${i * 40}ms`,
         }}
       >
@@ -831,7 +831,7 @@ export function Dashboard() {
         {item.isActive && (
           <span
             className='absolute bottom-0 left-0 right-0 h-px'
-            style={{ backgroundColor: '#ffffff' }}
+            style={{ backgroundColor: 'currentColor' }}
           />
         )}
       </Link>
@@ -856,10 +856,10 @@ export function Dashboard() {
                         <GroupIcon size={14} style={{ color: meta.color }} />
                       </div>
                       <div>
-                        <h2 className='text-xs font-bold tracking-widest text-neutral-400 uppercase'>{group}</h2>
+                        <h2 className='text-xs font-bold tracking-widest text-muted-foreground uppercase dark:text-neutral-400'>{group}</h2>
                       </div>
                     </div>
-                    <div className='flex-1 border-t border-neutral-700' />
+                    <div className='flex-1 border-t border-border dark:border-neutral-700' />
                   </div>
 
                   {/* Metric cards */}
@@ -877,16 +877,16 @@ export function Dashboard() {
                           style={{ animationDelay: `${groupIdx * 80 + idx * 40}ms` }}
                         >
                           <div
-                            className='dash-metric-card group rounded-2xl border border-neutral-700 bg-neutral-900/75 shadow-sm'
+                            className='dash-metric-card group rounded-2xl border border-border bg-card shadow-sm dark:border-neutral-700 dark:bg-neutral-900/75'
                             style={{ borderTopWidth: 2, borderTopColor: metric.accent }}
                           >
                             <div className='flex items-start justify-between gap-4 p-5'>
                               <div className='flex-1 min-w-0'>
-                                <p className='mb-3 text-[11px] font-semibold tracking-widest text-neutral-500 uppercase dm-sans dark:text-neutral-400'>
+                                <p className='mb-3 text-[11px] font-semibold tracking-widest text-muted-foreground uppercase dm-sans dark:text-neutral-400'>
                                   {metric.title}
                                 </p>
                                 <p
-                                  className='text-4xl text-white instrument-serif'
+                                  className='text-4xl text-foreground dark:text-white dm-sans'
                                   style={{ lineHeight: 1 }}
                                 >
                                   <AnimatedNumber value={metric.value} />
@@ -900,7 +900,7 @@ export function Dashboard() {
                                       <TrendIcon size={10} />
                                       {metric.delta}
                                     </div>
-                                    <span className='text-[10px] font-medium text-neutral-400'>vs prev period</span>
+                                    <span className='text-[10px] font-medium text-muted-foreground dark:text-neutral-400'>vs prev period</span>
                                   </div>
                                 )}
                               </div>
@@ -921,16 +921,16 @@ export function Dashboard() {
             })}
 
             {/* ── Account Creation Chart ── */}
-            <div className='dash-animate-fadeUp dash-card-glow overflow-hidden rounded-2xl border border-neutral-700 bg-neutral-900/75 shadow-sm' style={{ animationDelay: '280ms' }}>
-              <div className='border-b border-neutral-700 bg-neutral-900/70 px-6 py-5'>
+            <div className='dash-animate-fadeUp dash-card-glow overflow-hidden rounded-2xl border border-border bg-card shadow-sm dark:border-neutral-700 dark:bg-neutral-900/75' style={{ animationDelay: '280ms' }}>
+              <div className='border-b border-border bg-muted/40 px-6 py-5 dark:border-neutral-700 dark:bg-neutral-900/70'>
                 <div className='flex items-start justify-between gap-4'>
                   <div>
-                    <h3 className='text-xl font-semibold text-white dm-sans'>Account Creation Over Time</h3>
-                    <p className='mt-1 text-xs text-neutral-300 dm-sans'>New registrations by profile type across the selected period</p>
+                    <h3 className='text-xl font-semibold text-foreground dark:text-white dm-sans'>Account Creation Over Time</h3>
+                    <p className='mt-1 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>New registrations by profile type across the selected period</p>
                   </div>
-                  <div className='flex items-center gap-1.5 rounded-full border border-neutral-700 bg-neutral-800 px-3 py-1.5'>
-                    <BarChart3 size={12} className='text-neutral-400' />
-                    <span className='text-[10px] font-semibold tracking-wide text-neutral-300 uppercase'>Trend</span>
+                  <div className='flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 dark:border-neutral-700 dark:bg-neutral-800'>
+                    <BarChart3 size={12} className='text-muted-foreground dark:text-neutral-400' />
+                    <span className='text-[10px] font-semibold tracking-wide text-muted-foreground uppercase dark:text-neutral-300'>Trend</span>
                   </div>
                 </div>
                 <div className='mt-4 flex flex-wrap gap-2'>
@@ -942,10 +942,10 @@ export function Dashboard() {
                   ] as const satisfies ReadonlyArray<{ key: AccountOverviewKey; label: string; color: string }>).map(({ key, label, color }) => {
                     const total = accountCreationData.reduce((sum: number, d: AccountCreationOverviewPointDTO) => sum + d[key], 0)
                     return (
-                      <div key={key} className='flex items-center gap-2 rounded-full border border-neutral-700 bg-neutral-800 px-3 py-1.5 text-xs shadow-sm'>
+                      <div key={key} className='flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5 text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-800'>
                         <span className='h-2 w-2 rounded-full flex-shrink-0' style={{ backgroundColor: color }} />
-                        <span className='font-medium text-neutral-300 dm-sans'>{label}</span>
-                        <span className='font-bold text-white tabular-nums dm-sans'>{new Intl.NumberFormat().format(total)}</span>
+                        <span className='font-medium text-muted-foreground dark:text-neutral-300 dm-sans'>{label}</span>
+                        <span className='font-bold text-foreground dark:text-white tabular-nums dm-sans'>{new Intl.NumberFormat().format(total)}</span>
                       </div>
                     )
                   })}
@@ -978,7 +978,7 @@ export function Dashboard() {
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className='flex h-full flex-col items-center justify-center gap-3 text-sm text-neutral-400'>
+                  <div className='flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground dark:text-neutral-400'>
                     {accountCreationQuery.isLoading ? (
                       <><div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' /><span className='dm-sans'>Loading chart…</span></>
                     ) : <span className='dm-sans'>No data for this period</span>}
@@ -988,11 +988,11 @@ export function Dashboard() {
             </div>
 
             {/* ── Jobs & Applications Chart ── */}
-            <div className='dash-animate-fadeUp dash-card-glow rounded-2xl border border-neutral-700 bg-neutral-900/75 shadow-sm overflow-hidden' style={{ animationDelay: '340ms' }}>
-              <div className='border-b border-neutral-700 bg-neutral-900/70 px-6 py-5'>
+            <div className='dash-animate-fadeUp dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75' style={{ animationDelay: '340ms' }}>
+              <div className='border-b border-border bg-muted/40 px-6 py-5 dark:border-neutral-700 dark:bg-neutral-900/70'>
                 <div>
-                  <h3 className='text-xl text-white instrument-serif'>Jobs & Applications</h3>
-                  <p className='mt-1 text-xs text-neutral-300 dm-sans'>Marketplace health — postings stacked by status, applications as a trend line</p>
+                  <h3 className='text-xl text-foreground dark:text-white dm-sans'>Jobs & Applications</h3>
+                  <p className='mt-1 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Marketplace health — postings stacked by status, applications as a trend line</p>
                 </div>
                 <div className='mt-4 flex flex-wrap gap-2'>
                   {([
@@ -1002,10 +1002,10 @@ export function Dashboard() {
                   ] as const satisfies ReadonlyArray<{ key: JobsOverviewKey; label: string; color: string }>).map(({ key, label, color }) => {
                     const total = jobsApplicationsData.reduce((sum: number, d: JobsApplicationsOverviewPointDTO) => sum + d[key], 0)
                     return (
-                      <div key={key} className='flex items-center gap-2 rounded-full border border-neutral-700 bg-neutral-800 px-3 py-1.5 text-xs shadow-sm'>
+                      <div key={key} className='flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5 text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-800'>
                         <span className='h-2 w-2 rounded-full flex-shrink-0' style={{ backgroundColor: color }} />
-                        <span className='font-medium text-neutral-300 dm-sans'>{label}</span>
-                        <span className='font-bold text-white tabular-nums dm-sans'>{new Intl.NumberFormat().format(total)}</span>
+                        <span className='font-medium text-muted-foreground dark:text-neutral-300 dm-sans'>{label}</span>
+                        <span className='font-bold text-foreground dark:text-white tabular-nums dm-sans'>{new Intl.NumberFormat().format(total)}</span>
                       </div>
                     )
                   })}
@@ -1024,7 +1024,7 @@ export function Dashboard() {
                     </ComposedChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className='flex h-full flex-col items-center justify-center gap-3 text-sm text-neutral-400'>
+                  <div className='flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground dark:text-neutral-400'>
                     {jobsApplicationsQuery.isLoading ? (
                       <><div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' /><span className='dm-sans'>Loading chart…</span></>
                     ) : <span className='dm-sans'>No data for this period</span>}
@@ -1046,7 +1046,7 @@ export function Dashboard() {
                   <div className='rounded-lg p-1.5' style={{ backgroundColor: `${PALETTE[0]}18` }}>
                     <Zap size={14} style={{ color: PALETTE[0] }} />
                   </div>
-                  <h2 className='text-xs font-bold uppercase tracking-widest text-neutral-400 dark:text-neutral-500'>Priority Work Queue</h2>
+                  <h2 className='text-xs font-bold uppercase tracking-widest text-muted-foreground dark:text-neutral-500'>Priority Work Queue</h2>
                 </div>
                 <div className='flex-1 border-t border-neutral-200 dark:border-neutral-800' />
               </div>
@@ -1065,7 +1065,7 @@ export function Dashboard() {
                   return (
                     <Link key={item.label} to={item.comingSoon ? '/' : (item.drillDownTo as string)} className={item.comingSoon ? 'pointer-events-none block' : 'block'}>
                       <div
-                        className={`dash-metric-card group rounded-2xl border bg-neutral-900/75 shadow-sm ${item.comingSoon ? 'opacity-40 border-neutral-700' : 'border-neutral-700'}`}
+                        className={`dash-metric-card group rounded-2xl border bg-card shadow-sm dark:bg-neutral-900/75 ${item.comingSoon ? 'opacity-40 border-border dark:border-neutral-700' : 'border-border dark:border-neutral-700'}`}
                         style={{ borderColor: hasWork ? `${priorityColor}44` : undefined, borderTopWidth: 2, borderTopColor: item.comingSoon ? '#d4d4d4' : priorityColor, animationDelay: `${idx * 40}ms` }}
                       >
                         <div className='flex items-start gap-4 p-5'>
@@ -1074,18 +1074,18 @@ export function Dashboard() {
                           </div>
                           <div className='min-w-0 flex-1'>
                             <div className='flex items-start justify-between gap-2'>
-                              <p className='text-sm font-semibold leading-tight text-white dm-sans'>{item.label}</p>
+                              <p className='text-sm font-semibold leading-tight text-foreground dark:text-white dm-sans'>{item.label}</p>
                               {item.comingSoon ? (
-                                <span className='text-[10px] font-bold text-neutral-300 rounded-full bg-neutral-800 px-2.5 py-1 flex-shrink-0 uppercase tracking-wide'>Soon</span>
+                                <span className='text-[10px] font-bold text-muted-foreground rounded-full bg-muted px-2.5 py-1 flex-shrink-0 uppercase tracking-wide dark:text-neutral-300 dark:bg-neutral-800'>Soon</span>
                               ) : item.isLoading ? (
                                 <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600 flex-shrink-0' />
                               ) : (
-                                <span className='instrument-serif text-3xl flex-shrink-0' style={{ color: hasWork ? priorityColor : '#9CA3AF', lineHeight: 1 }}>
+                                <span className='dm-sans text-3xl flex-shrink-0' style={{ color: hasWork ? priorityColor : '#9CA3AF', lineHeight: 1 }}>
                                   {item.count ?? '—'}
                                 </span>
                               )}
                             </div>
-                            <p className='mt-1.5 text-xs leading-relaxed text-neutral-300 dm-sans'>{item.description}</p>
+                            <p className='mt-1.5 text-xs leading-relaxed text-muted-foreground dark:text-neutral-300 dm-sans'>{item.description}</p>
                             {!item.comingSoon && (
                               <div className='mt-3 flex items-center gap-1 text-xs font-semibold opacity-0 group-hover:opacity-100 transition-opacity' style={{ color: priorityColor }}>
                                 <span>Review now</span>
@@ -1108,23 +1108,23 @@ export function Dashboard() {
                   <div className='rounded-lg p-1.5' style={{ backgroundColor: `${PALETTE[4]}18` }}>
                     <UsersRound size={14} style={{ color: PALETTE[4] }} />
                   </div>
-                  <h2 className='text-xs font-bold uppercase tracking-widest text-neutral-400 dark:text-neutral-500'>Community Ops</h2>
+                  <h2 className='text-xs font-bold uppercase tracking-widest text-muted-foreground dark:text-neutral-500'>Community Ops</h2>
                 </div>
                 <div className='flex-1 border-t border-neutral-200 dark:border-neutral-800' />
               </div>
 
               <div className='grid gap-5 lg:grid-cols-2'>
                 {/* Community Groups */}
-                <div className='dash-card-glow rounded-2xl border border-neutral-700 bg-neutral-900/75 shadow-sm overflow-hidden'>
-                  <div className='border-b border-neutral-700 bg-neutral-900/70 px-5 py-4'>
+                <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75'>
+                  <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
                     <div className='flex items-center justify-between gap-3'>
                       <div className='flex items-center gap-3'>
                         <div className='rounded-xl p-2 text-white shadow-md' style={{ backgroundColor: PALETTE[4] }}>
                           <UsersRound size={14} strokeWidth={1.75} />
                         </div>
                         <div>
-                          <h3 className='text-base font-semibold text-white dm-sans'>Community Groups</h3>
-                          <p className='text-xs text-neutral-300 dm-sans'>Create, edit, and manage groups</p>
+                          <h3 className='text-base font-semibold text-foreground dark:text-white dm-sans'>Community Groups</h3>
+                          <p className='text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Create, edit, and manage groups</p>
                         </div>
                       </div>
                       <Button
@@ -1140,12 +1140,12 @@ export function Dashboard() {
                   </div>
                   <div>
                     {communityGroupsQuery.isLoading ? (
-                      <div className='flex items-center gap-3 px-5 py-8 text-sm text-neutral-400'>
+                      <div className='flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400'>
                         <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' />
                         <span className='dm-sans'>Loading groups…</span>
                       </div>
                     ) : communityGroups.length === 0 ? (
-                      <div className='px-5 py-8 text-sm text-neutral-400 dm-sans'>No groups yet. Create one to get started.</div>
+                      <div className='px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No groups yet. Create one to get started.</div>
                     ) : (
                       <ul className='divide-y divide-neutral-100 dark:divide-neutral-800/60'>
                         {communityGroups.slice(0, 8).map((group) => {
@@ -1163,21 +1163,21 @@ export function Dashboard() {
                                     )}
                                   </div>
                                   <div className='min-w-0 flex-1'>
-                                    <p className='dm-sans truncate text-sm font-semibold text-white'>{group.name || 'Unnamed group'}</p>
+                                    <p className='dm-sans truncate text-sm font-semibold text-foreground dark:text-white'>{group.name || 'Unnamed group'}</p>
                                     <p className='dm-sans mt-0.5 line-clamp-1 text-xs text-neutral-500 dark:text-neutral-400'>{group.description || 'No description'}</p>
                                     <div className='mt-1.5 flex items-center gap-2'>
                                       <span className='text-[10px] font-bold rounded-full px-2 py-0.5 text-white' style={{ backgroundColor: group.is_active === false ? PALETTE[0] : PALETTE[3] }}>
                                         {group.is_active === false ? 'Inactive' : 'Active'}
                                       </span>
-                                      <span className='dm-sans text-xs text-neutral-400'>{new Intl.NumberFormat().format(members)} members</span>
+                                      <span className='dm-sans text-xs text-muted-foreground dark:text-neutral-400'>{new Intl.NumberFormat().format(members)} members</span>
                                     </div>
                                   </div>
                                 </div>
                                 <div className='flex gap-1.5 flex-shrink-0'>
-                                  <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg transition-colors hover:bg-neutral-800' style={{ color: PALETTE[4] }} onClick={() => openEditGroupDialog(group)}>
+                                  <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg transition-colors hover:bg-accent dark:hover:bg-neutral-800' style={{ color: PALETTE[4] }} onClick={() => openEditGroupDialog(group)}>
                                     <Pencil size={12} className='mr-1' />Edit
                                   </Button>
-                                  <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg transition-colors hover:bg-neutral-800' style={{ color: PALETTE[0] }} disabled={deleteGroupMutation.isPending} onClick={() => requestDeleteGroup(group)}>
+                                  <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg transition-colors hover:bg-accent dark:hover:bg-neutral-800' style={{ color: PALETTE[0] }} disabled={deleteGroupMutation.isPending} onClick={() => requestDeleteGroup(group)}>
                                     <Trash2 size={12} className='mr-1' />Delete
                                   </Button>
                                 </div>
@@ -1191,19 +1191,19 @@ export function Dashboard() {
                 </div>
 
                 {/* Community Reports */}
-                <div className='dash-card-glow rounded-2xl border border-neutral-700 bg-neutral-900/75 shadow-sm overflow-hidden'>
-                  <div className='border-b border-neutral-700 bg-neutral-900/70 px-5 py-4'>
+                <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75'>
+                  <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
                     <div className='flex items-center justify-between gap-3'>
                       <div className='flex items-center gap-3'>
                         <div className='rounded-xl p-2 text-white shadow-md' style={{ backgroundColor: PALETTE[0] }}>
                           <MessageSquareWarning size={14} strokeWidth={1.75} />
                         </div>
                         <div>
-                          <h3 className='text-base text-white instrument-serif'>Community Reports</h3>
-                          <p className='text-xs text-neutral-300 dm-sans'>Review and manage reported content</p>
+                          <h3 className='text-base text-foreground dark:text-white dm-sans'>Community Reports</h3>
+                          <p className='text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Review and manage reported content</p>
                         </div>
                       </div>
-                      <div className='flex items-center gap-0.5 rounded-xl border border-neutral-700 bg-neutral-800 p-1'>
+                      <div className='flex items-center gap-0.5 rounded-xl border border-border bg-muted p-1 dark:border-neutral-700 dark:bg-neutral-800'>
                         {(['ALL', 'PENDING', 'REVIEWED', 'RESOLVED'] as const).map((status) => (
                           <button
                             key={status}
@@ -1222,32 +1222,32 @@ export function Dashboard() {
                   </div>
                   <div>
                     {communityReportsQuery.isLoading ? (
-                      <div className='flex items-center gap-3 px-5 py-8 text-sm text-neutral-400'>
+                      <div className='flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400'>
                         <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' />
                         <span className='dm-sans'>Loading reports…</span>
                       </div>
                     ) : communityReports.length === 0 ? (
-                      <div className='px-5 py-8 text-sm text-neutral-400 dm-sans'>No reports found for this filter.</div>
+                      <div className='px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No reports found for this filter.</div>
                     ) : (
                       <ul className='divide-y divide-neutral-100 dark:divide-neutral-800/60'>
                         {communityReports.slice(0, 8).map((report) => (
                           <li key={report.id} className='dash-row-item px-4 py-3 sm:px-5 sm:py-3.5'>
                             <div className='flex items-start justify-between gap-3'>
                               <div className='min-w-0 flex-1'>
-                                <p className='dm-sans truncate text-sm font-semibold text-white'>{report.post_title || report.reason || 'Reported post'}</p>
+                                <p className='dm-sans truncate text-sm font-semibold text-foreground dark:text-white'>{report.post_title || report.reason || 'Reported post'}</p>
                                 <p className='dm-sans mt-0.5 line-clamp-1 text-xs text-neutral-500 dark:text-neutral-400'>{report.post_excerpt || report.reason || 'No details'}</p>
                                 <div className='mt-1.5 flex items-center gap-2'>
                                   <span className='text-[10px] font-bold rounded-full px-2 py-0.5 text-white' style={{ backgroundColor: getCommunityReportStatusColor(report.status) }}>{report.status}</span>
-                                  <span className='dm-sans text-xs text-neutral-400'>{formatShortDate(report.created_at)}</span>
+                                  <span className='dm-sans text-xs text-muted-foreground dark:text-neutral-400'>{formatShortDate(report.created_at)}</span>
                                 </div>
                               </div>
                               <div className='flex gap-1.5 flex-shrink-0'>
                                 {report.status !== 'RESOLVED' && (
-                                  <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg hover:bg-neutral-800' style={{ color: PALETTE[3] }} disabled={updateReportStatusMutation.isPending} onClick={() => updateReportStatusMutation.mutate({ reportId: report.id, status: 'RESOLVED' })}>
+                                  <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg hover:bg-accent dark:hover:bg-neutral-800' style={{ color: PALETTE[3] }} disabled={updateReportStatusMutation.isPending} onClick={() => updateReportStatusMutation.mutate({ reportId: report.id, status: 'RESOLVED' })}>
                                     <CheckCircle2 size={12} className='mr-1' />Resolve
                                   </Button>
                                 )}
-                                <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg hover:bg-neutral-800' style={{ color: PALETTE[0] }} disabled={removeReportedPostMutation.isPending} onClick={() => requestRemoveReportedPost(report)}>
+                                <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg hover:bg-accent dark:hover:bg-neutral-800' style={{ color: PALETTE[0] }} disabled={removeReportedPostMutation.isPending} onClick={() => requestRemoveReportedPost(report)}>
                                   <Trash2 size={12} className='mr-1' />Remove
                                 </Button>
                               </div>
@@ -1264,25 +1264,25 @@ export function Dashboard() {
             {/* Recent Accounts + Jobs */}
             <div className='grid gap-5 lg:grid-cols-2'>
               {/* Recent Accounts */}
-              <div className='dash-card-glow rounded-2xl border border-neutral-700 bg-neutral-900/75 shadow-sm overflow-hidden'>
-                <div className='border-b border-neutral-700 bg-neutral-900/70 px-5 py-4'>
+              <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75'>
+                <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
                   <div className='flex items-center justify-between'>
                     <div>
-                      <h3 className='text-base text-white instrument-serif'>Recent Accounts</h3>
-                      <p className='mt-0.5 text-xs text-neutral-300 dm-sans'>New signups and profile management</p>
+                      <h3 className='text-base text-foreground dark:text-white dm-sans'>Recent Accounts</h3>
+                      <p className='mt-0.5 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>New signups and profile management</p>
                     </div>
-                    <span className='dm-sans text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 border border-neutral-700 bg-neutral-800 text-neutral-300'>
+                    <span className='dm-sans text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 border border-border bg-muted text-muted-foreground dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'>
                       {recentAccounts.length} new
                     </span>
                   </div>
                 </div>
                 <div>
                   {recentAccountsQuery.isLoading ? (
-                    <div className='flex items-center gap-3 px-5 py-8 text-sm text-neutral-400 dm-sans'>
+                    <div className='flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>
                       <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' />Loading…
                     </div>
                   ) : recentAccounts.length === 0 ? (
-                    <div className='px-5 py-8 text-sm text-neutral-400 dm-sans'>No recent accounts found.</div>
+                    <div className='px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No recent accounts found.</div>
                   ) : (
                     <ul className='divide-y divide-neutral-100 dark:divide-neutral-800/60'>
                       {recentAccounts.map((row) => {
@@ -1298,7 +1298,7 @@ export function Dashboard() {
                               )}
                             </div>
                             <div className='min-w-0 flex-1'>
-                              <p className='dm-sans truncate text-sm font-semibold text-white'>{row.name}</p>
+                              <p className='dm-sans truncate text-sm font-semibold text-foreground dark:text-white'>{row.name}</p>
                               <p className='dm-sans text-xs text-neutral-400 dark:text-neutral-500'>{row.role} · {row.createdAt}</p>
                             </div>
                             <div className='flex flex-col items-end gap-1.5 flex-shrink-0'>
@@ -1314,32 +1314,32 @@ export function Dashboard() {
                       })}
                     </ul>
                   )}
-                  <div className='border-t border-neutral-100 px-5 py-3 dark:border-neutral-800/60'>
-                    <Link to='/users' className='text-xs font-semibold text-neutral-300 transition-colors dm-sans hover:text-white'>View all accounts →</Link>
+                  <div className='border-t border-border px-5 py-3 dark:border-neutral-800/60'>
+                    <Link to='/users' className='text-xs font-semibold text-muted-foreground transition-colors dm-sans hover:text-foreground dark:text-neutral-300 dark:hover:text-white'>View all accounts →</Link>
                   </div>
                 </div>
               </div>
 
               {/* Recent Jobs */}
-              <div className='dash-card-glow rounded-2xl border border-neutral-700 bg-neutral-900/75 shadow-sm overflow-hidden'>
-                <div className='border-b border-neutral-700 bg-neutral-900/70 px-5 py-4'>
+              <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75'>
+                <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
                   <div className='flex items-center justify-between'>
                     <div>
-                      <h3 className='text-base text-white instrument-serif'>Recent Jobs & Opportunities</h3>
-                      <p className='mt-0.5 text-xs text-neutral-300 dm-sans'>Monitor new postings and approvals</p>
+                      <h3 className='text-base text-foreground dark:text-white dm-sans'>Recent Jobs & Opportunities</h3>
+                      <p className='mt-0.5 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Monitor new postings and approvals</p>
                     </div>
-                    <span className='dm-sans text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 border border-neutral-700 bg-neutral-800 text-neutral-300'>
+                    <span className='dm-sans text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 border border-border bg-muted text-muted-foreground dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'>
                       {recentJobs.filter((j) => j.status !== 'PUBLISHED').length} pending
                     </span>
                   </div>
                 </div>
                 <div>
                   {recentOpportunitiesQuery.isLoading ? (
-                    <div className='flex items-center gap-3 px-5 py-8 text-sm text-neutral-400 dm-sans'>
+                    <div className='flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>
                       <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' />Loading…
                     </div>
                   ) : recentJobs.length === 0 ? (
-                    <div className='px-5 py-8 text-sm text-neutral-400 dm-sans'>No recent opportunities found.</div>
+                    <div className='px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No recent opportunities found.</div>
                   ) : (
                     <ul className='divide-y divide-neutral-100 dark:divide-neutral-800/60'>
                       {recentJobs.map((row) => {
@@ -1349,7 +1349,7 @@ export function Dashboard() {
                             <div className='w-0.5 flex-shrink-0 self-stretch' style={{ backgroundColor: isPending ? PALETTE[2] : PALETTE[3] }} />
                             <div className='flex flex-1 items-center gap-3 px-4 py-3 sm:px-5'>
                               <div className='min-w-0 flex-1'>
-                                <p className='dm-sans truncate text-sm font-semibold text-white'>{row.title}</p>
+                                <p className='dm-sans truncate text-sm font-semibold text-foreground dark:text-white'>{row.title}</p>
                                 <p className='dm-sans text-xs text-neutral-400 dark:text-neutral-500'>{row.company} · {row.budget}</p>
                                 <span className='dm-sans text-xs text-neutral-400'>{row.postedAt}</span>
                               </div>
@@ -1367,8 +1367,8 @@ export function Dashboard() {
                       })}
                     </ul>
                   )}
-                  <div className='border-t border-neutral-100 px-5 py-3 dark:border-neutral-800/60'>
-                    <Link to='/jobs-marketplace' className='text-xs font-semibold text-neutral-300 transition-colors dm-sans hover:text-white'>View all jobs →</Link>
+                  <div className='border-t border-border px-5 py-3 dark:border-neutral-800/60'>
+                    <Link to='/jobs-marketplace' className='text-xs font-semibold text-muted-foreground transition-colors dm-sans hover:text-foreground dark:text-neutral-300 dark:hover:text-white'>View all jobs →</Link>
                   </div>
                 </div>
               </div>
@@ -1381,23 +1381,23 @@ export function Dashboard() {
           <div className='space-y-6 dash-animate-fadeUp'>
             <div className='grid gap-5 md:grid-cols-2'>
               {/* Admin Actions */}
-              <div className='dash-card-glow rounded-2xl border border-neutral-700 bg-neutral-900/75 shadow-sm'>
-                <div className='border-b border-neutral-700 bg-neutral-900/70 px-5 py-4'>
+              <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm dark:border-neutral-700 dark:bg-neutral-900/75'>
+                <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
                   <div className='flex items-center gap-3'>
                     <div className='rounded-xl p-2 text-white shadow-md' style={{ backgroundColor: PALETTE[5] }}>
                       <ShieldAlert size={14} strokeWidth={1.75} />
                     </div>
                     <div>
-                      <h3 className='text-base text-white instrument-serif'>Admin Actions</h3>
-                      <p className='mt-0.5 text-xs text-neutral-300 dm-sans'>Recent verification reviews and approvals</p>
+                      <h3 className='text-base text-foreground dark:text-white dm-sans'>Admin Actions</h3>
+                      <p className='mt-0.5 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Recent verification reviews and approvals</p>
                     </div>
                   </div>
                 </div>
                 <div className='p-4 space-y-2'>
                   {approvedVerificationsQuery.isLoading || rejectedVerificationsQuery.isLoading ? (
-                    <div className='flex items-center justify-center py-8 text-sm text-neutral-400 dm-sans'>Loading…</div>
+                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>Loading…</div>
                   ) : adminFeedItems.length === 0 ? (
-                    <div className='flex items-center justify-center py-8 text-sm text-neutral-400 dm-sans'>No admin actions found.</div>
+                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No admin actions found.</div>
                   ) : (
                     adminFeedItems.map((item, idx) => {
                       const isApproved = item.subtype === 'verification-approved'
@@ -1409,8 +1409,8 @@ export function Dashboard() {
                             <Icon size={12} strokeWidth={1.75} />
                           </div>
                           <div className='min-w-0 flex-1'>
-                            <p className='dm-sans text-sm font-medium text-white'>{item.message}</p>
-                            <p className='dm-sans mt-0.5 text-xs text-neutral-400'>{formatRelativeTime(item.timestamp)}</p>
+                            <p className='dm-sans text-sm font-medium text-foreground dark:text-white'>{item.message}</p>
+                            <p className='dm-sans mt-0.5 text-xs text-muted-foreground dark:text-neutral-400'>{formatRelativeTime(item.timestamp)}</p>
                           </div>
                           {item.href && (
                             <Link to={item.href} className='mt-0.5 shrink-0 text-neutral-300 hover:text-neutral-600 dark:text-neutral-700 dark:hover:text-neutral-400 transition-colors'>
@@ -1425,23 +1425,23 @@ export function Dashboard() {
               </div>
 
               {/* Platform Events */}
-              <div className='dash-card-glow rounded-2xl border border-neutral-700 bg-neutral-900/75 shadow-sm'>
-                <div className='border-b border-neutral-700 bg-neutral-900/70 px-5 py-4'>
+              <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm dark:border-neutral-700 dark:bg-neutral-900/75'>
+                <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
                   <div className='flex items-center gap-3'>
                     <div className='rounded-xl p-2 text-white shadow-md' style={{ backgroundColor: PALETTE[4] }}>
                       <Activity size={14} strokeWidth={1.75} />
                     </div>
                     <div>
-                      <h3 className='text-base text-white instrument-serif'>Platform Events</h3>
-                      <p className='mt-0.5 text-xs text-neutral-300 dm-sans'>New jobs, events, and resources across the platform</p>
+                      <h3 className='text-base text-foreground dark:text-white dm-sans'>Platform Events</h3>
+                      <p className='mt-0.5 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>New jobs, events, and resources across the platform</p>
                     </div>
                   </div>
                 </div>
                 <div className='p-4 space-y-2'>
                   {recentEventsActivityQuery.isLoading || recentResourcesQuery.isLoading ? (
-                    <div className='flex items-center justify-center py-8 text-sm text-neutral-400 dm-sans'>Loading…</div>
+                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>Loading…</div>
                   ) : platformFeedItems.length === 0 ? (
-                    <div className='flex items-center justify-center py-8 text-sm text-neutral-400 dm-sans'>No platform events found.</div>
+                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No platform events found.</div>
                   ) : (
                     platformFeedItems.map((item, idx) => {
                       const subtypeConfig = {
@@ -1456,8 +1456,8 @@ export function Dashboard() {
                             <Icon size={12} strokeWidth={1.75} />
                           </div>
                           <div className='min-w-0 flex-1'>
-                            <p className='dm-sans text-sm font-medium text-white'>{item.message}</p>
-                            <p className='dm-sans mt-0.5 text-xs text-neutral-400'>{formatRelativeTime(item.timestamp)}</p>
+                            <p className='dm-sans text-sm font-medium text-foreground dark:text-white'>{item.message}</p>
+                            <p className='dm-sans mt-0.5 text-xs text-muted-foreground dark:text-neutral-400'>{formatRelativeTime(item.timestamp)}</p>
                           </div>
                           {item.href && (
                             <Link to={item.href} className='mt-0.5 shrink-0 text-neutral-300 hover:text-neutral-600 dark:text-neutral-700 dark:hover:text-neutral-400 transition-colors'>
@@ -1497,7 +1497,7 @@ export function Dashboard() {
         <Dialog open={groupDialogOpen} onOpenChange={(open) => { setGroupDialogOpen(open); if (!open) { setGroupDialogMode('create'); setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true }); setGroupImagePreview('') } }}>
           <DialogContent className='sm:max-w-[560px]'>
             <DialogHeader>
-              <DialogTitle className='instrument-serif text-xl'>{groupDialogMode === 'create' ? 'Create Community Group' : 'Edit Community Group'}</DialogTitle>
+              <DialogTitle className='dm-sans text-xl'>{groupDialogMode === 'create' ? 'Create Community Group' : 'Edit Community Group'}</DialogTitle>
               <DialogDescription className='dm-sans text-sm'>Manage group profile and activation from the dashboard.</DialogDescription>
             </DialogHeader>
             <div className='space-y-4'>
@@ -1549,7 +1549,7 @@ export function Dashboard() {
 
         <Dialog open={Boolean(selectedAccountUsername)} onOpenChange={(open) => { if (!open) setSelectedAccountUsername(null) }}>
           <DialogContent className='sm:max-w-[560px]'>
-            <DialogHeader><DialogTitle className='instrument-serif text-xl'>Account Details</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle className='dm-sans text-xl'>Account Details</DialogTitle></DialogHeader>
             {selectedAccountQuery.isLoading ? <p className='dm-sans text-sm text-neutral-400'>Loading…</p> : selectedAccountQuery.isError ? <p className='dm-sans text-sm text-red-500'>Could not load account details.</p> : (
               <div className='space-y-2 dm-sans text-sm'>
                 <p><span className='font-semibold'>Name:</span> {selectedAccountQuery.data?.data?.official_name || selectedAccountQuery.data?.data?.username || 'N/A'}</p>
@@ -1565,7 +1565,7 @@ export function Dashboard() {
 
         <Dialog open={Boolean(selectedOpportunityId)} onOpenChange={(open) => { if (!open) setSelectedOpportunityId(null) }}>
           <DialogContent className='sm:max-w-[560px]'>
-            <DialogHeader><DialogTitle className='instrument-serif text-xl'>Job Details</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle className='dm-sans text-xl'>Job Details</DialogTitle></DialogHeader>
             {selectedOpportunityQuery.isLoading ? <p className='dm-sans text-sm text-neutral-400'>Loading…</p> : selectedOpportunityQuery.isError ? <p className='dm-sans text-sm text-red-500'>Could not load job details.</p> : (
               <div className='space-y-2 dm-sans text-sm'>
                 <p><span className='font-semibold'>Title:</span> {selectedOpportunityQuery.data?.data?.title || 'N/A'}</p>
@@ -1578,6 +1578,7 @@ export function Dashboard() {
             <div className='flex justify-end'><Button size='sm' className='dm-sans' onClick={() => { setSelectedOpportunityId(null); void navigate({ to: '/jobs-marketplace' }) }}>Go to Jobs Marketplace</Button></div>
           </DialogContent>
         </Dialog>
+        </div>
       </Main>
     </>
   )

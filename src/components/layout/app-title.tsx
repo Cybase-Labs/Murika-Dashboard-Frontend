@@ -22,7 +22,7 @@ export function AppTitle() {
               onClick={() => setOpenMobile(false)}
               className='grid flex-1 text-start text-sm leading-tight px-2 py-2'
             >
-              <span className='truncate text-[2.3rem] leading-10 font-bold text-white'>murika</span>
+              <span className='truncate text-[2.3rem] leading-10 font-bold text-sidebar-foreground'>murika</span>
               <span className='truncate text-[11px] text-sidebar-foreground/45'>admin panel</span>
             </Link>
           </div>

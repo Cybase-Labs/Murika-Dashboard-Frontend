@@ -44,7 +44,7 @@ export function AppSidebar() {
       <Button
         type='button'
         onClick={toggleSidebar}
-        className='absolute right-0 top-24 z-40 hidden h-10 w-10 translate-x-[62%] rounded-full border border-neutral-500 bg-neutral-900 text-white shadow-[0_6px_18px_rgba(0,0,0,0.45)] ring-1 ring-neutral-700 md:inline-flex'
+        className='absolute right-0 top-24 z-40 hidden h-10 w-10 translate-x-[62%] rounded-full border border-border bg-background text-foreground shadow-[0_6px_18px_rgba(0,0,0,0.18)] ring-1 ring-border dark:border-neutral-500 dark:bg-neutral-900 dark:text-white dark:shadow-[0_6px_18px_rgba(0,0,0,0.45)] dark:ring-neutral-700 md:inline-flex'
         variant='ghost'
         size='icon'
       >
