@@ -82,7 +82,7 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
         tooltip={item.title}
       >
         <Link to={item.url} onClick={() => setOpenMobile(false)}>
-          {item.icon && <item.icon className='h-4.5! w-4.5! shrink-0 text-white' />}
+          {item.icon && <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
           <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85'>{item.title}</span>
           {item.badge && <NavBadge>{item.badge}</NavBadge>}
         </Link>
@@ -108,7 +108,7 @@ function SidebarMenuCollapsible({
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
           <SidebarMenuButton tooltip={item.title}>
-            {item.icon && <item.icon className='h-4.5! w-4.5! shrink-0 text-white' />}
+            {item.icon && <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
             <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85'>{item.title}</span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
             <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 rtl:rotate-180' />
@@ -123,7 +123,7 @@ function SidebarMenuCollapsible({
                   isActive={checkIsActive(href, subItem)}
                 >
                   <Link to={subItem.url} onClick={() => setOpenMobile(false)}>
-                    {subItem.icon && <subItem.icon className='h-4.5! w-4.5! shrink-0 text-white' />}
+                    {subItem.icon && <subItem.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
                     <span className='flex-1 truncate text-[15px] leading-6 font-normal text-sidebar-foreground/85'>{subItem.title}</span>
                     {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
                   </Link>
