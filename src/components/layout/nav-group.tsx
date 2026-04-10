@@ -32,13 +32,23 @@ import {
   type NavLink,
   type NavGroup as NavGroupProps,
 } from './types'
+import { cn } from '@/lib/utils'
 
 export function NavGroup({ title, items }: NavGroupProps) {
   const { state, isMobile } = useSidebar()
   const href = useLocation({ select: (location) => location.href })
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel>{title}</SidebarGroupLabel>
+    <SidebarGroup
+      className={cn(
+        'mt-4 border-t border-sidebar-border/90 pt-4',
+        title === 'General' && 'mt-0 border-none pt-1'
+      )}
+    >
+      {title !== 'General' && (
+        <SidebarGroupLabel className='px-4 text-[13px] font-normal tracking-[0.12em] uppercase text-sidebar-foreground/45 [font-family:-apple-system,system-ui,"Segoe_UI",Roboto,"Helvetica_Neue",Arial,"Apple_Color_Emoji","Segoe_UI_Emoji","Segoe_UI_Symbol",sans-serif] antialiased'>
+          {title}
+        </SidebarGroupLabel>
+      )}
       <SidebarMenu>
         {items.map((item) => {
           const key = `${item.title}-${item.url}`
@@ -70,10 +80,11 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
         asChild
         isActive={checkIsActive(href, item)}
         tooltip={item.title}
+        className='group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0'
       >
         <Link to={item.url} onClick={() => setOpenMobile(false)}>
-          {item.icon && <item.icon className='h-5! w-5!' />}
-          <span className='text-[0.94rem]'>{item.title}</span>
+          {item.icon && <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
+          <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85 group-data-[collapsible=icon]:hidden'>{item.title}</span>
           {item.badge && <NavBadge>{item.badge}</NavBadge>}
         </Link>
       </SidebarMenuButton>
@@ -97,11 +108,14 @@ function SidebarMenuCollapsible({
     >
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
-          <SidebarMenuButton tooltip={item.title}>
-            {item.icon && <item.icon className='h-5! w-5!' />}
-            <span className='text-[0.94rem]'>{item.title}</span>
+          <SidebarMenuButton
+            tooltip={item.title}
+            className='group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0'
+          >
+            {item.icon && <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
+            <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85 group-data-[collapsible=icon]:hidden'>{item.title}</span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
-            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 rtl:rotate-180' />
+            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 group-data-[collapsible=icon]:hidden rtl:rotate-180' />
           </SidebarMenuButton>
         </CollapsibleTrigger>
         <CollapsibleContent className='CollapsibleContent'>
@@ -113,8 +127,8 @@ function SidebarMenuCollapsible({
                   isActive={checkIsActive(href, subItem)}
                 >
                   <Link to={subItem.url} onClick={() => setOpenMobile(false)}>
-                    {subItem.icon && <subItem.icon className='h-5! w-5!' />}
-                    <span className='text-[0.94rem]'>{subItem.title}</span>
+                    {subItem.icon && <subItem.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
+                    <span className='flex-1 truncate text-[15px] leading-6 font-normal text-sidebar-foreground/85'>{subItem.title}</span>
                     {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
                   </Link>
                 </SidebarMenuSubButton>
@@ -141,11 +155,9 @@ function SidebarMenuCollapsedDropdown({
           <SidebarMenuButton
             tooltip={item.title}
             isActive={checkIsActive(href, item)}
+            className='justify-center gap-0'
           >
-            {item.icon && <item.icon className='h-4! w-4!' />}
-            <span className='text-[0.94rem]'>{item.title}</span>
-            {item.badge && <NavBadge>{item.badge}</NavBadge>}
-            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90' />
+            {item.icon && <item.icon className='h-4.5! w-4.5! text-sidebar-foreground' />}
           </SidebarMenuButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent side='right' align='start' sideOffset={4}>

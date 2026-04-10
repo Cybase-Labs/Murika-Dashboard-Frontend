@@ -82,7 +82,7 @@ export const sidebarData: SidebarData = {
           ],
         },
         {
-          title: 'Content Management',
+          title: 'Content',
           icon: FilesIcon,
           items: [
             {
@@ -118,7 +118,7 @@ export const sidebarData: SidebarData = {
           url: '/jobs-marketplace',
         },
         {
-          title: 'Events Management',
+          title: 'Events',
           icon: Calendar1Icon,
           items: [
             {
@@ -139,7 +139,7 @@ export const sidebarData: SidebarData = {
           ]
         },
         {
-          title: 'Support & Operations',
+          title: 'Support',
           icon: AppWindowMacIcon,
           items: [
             {
@@ -175,7 +175,7 @@ export const sidebarData: SidebarData = {
       title: 'Other',
       items: [
         {
-          title: 'Settings & Security',
+          title: 'Settings',
           icon: Settings,
           items: [
             {
