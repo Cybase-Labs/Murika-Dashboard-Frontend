@@ -45,3 +45,14 @@ export interface CommunityReportDTO {
   created_at?: string
   updated_at?: string
 }
+
+export interface CommunityGroupCreationSettingsDTO {
+  id?: string
+  allow_all_users_to_create_groups: boolean
+  created_at?: string
+  updated_at?: string
+}
+
+export interface UpsertCommunityGroupCreationSettingsDTO {
+  allow_all_users_to_create_groups: boolean
+}

@@ -1,7 +1,6 @@
 import { Logo } from '@/assets/logo'
 import { cn } from '@/lib/utils'
-import dashboardDark from './assets/murika-site-1.png'
-import dashboardLight from './assets/murika-site-1.png'
+import dashboardPreview from './assets/murika-site-1.png'
 import { EmailAuthForm } from './components/email-auth-form'
 
 export function EmailSignIn() {
@@ -44,24 +43,21 @@ export function EmailSignIn() {
 
       <div
         className={cn(
-          'relative h-full overflow-hidden bg-muted max-lg:hidden',
-          '[&>img]:absolute [&>img]:top-[15%] [&>img]:left-20 [&>img]:h-full [&>img]:w-full [&>img]:object-cover [&>img]:object-top-left [&>img]:select-none'
+          'relative hidden h-full overflow-hidden bg-muted lg:flex lg:items-center lg:justify-center dark:bg-neutral-950'
         )}
       >
-        <img
-          src={dashboardLight}
-          className='dark:hidden border'
-          width={1024}
-          height={1151}
-          alt='Shadcn-Admin'
-        />
-        <img
-          src={dashboardDark}
-          className='hidden dark:block border'
-          width={1024}
-          height={1138}
-          alt='Shadcn-Admin'
-        />
+        <div className='relative z-10 w-full max-w-2xl rounded-2xl border border-border/70 bg-background/70 p-3 shadow-2xl backdrop-blur-sm dark:border-white/10 dark:bg-white/5'>
+          <div className='overflow-y-auto rounded-xl border border-border/60 dark:border-white/10'>
+            <img
+              src={dashboardPreview}
+              className='h-auto w-full object-contain object-top dark:brightness-75 dark:contrast-110 dark:saturate-75'
+              width={1024}
+              height={1151}
+              alt='Murika dashboard preview'
+            />
+          </div>
+          <div className='pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-black/5 dark:ring-white/10' />
+        </div>
       </div>
     </div>
   )
