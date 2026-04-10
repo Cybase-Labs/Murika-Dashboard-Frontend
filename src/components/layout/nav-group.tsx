@@ -80,10 +80,11 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
         asChild
         isActive={checkIsActive(href, item)}
         tooltip={item.title}
+        className='group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0'
       >
         <Link to={item.url} onClick={() => setOpenMobile(false)}>
           {item.icon && <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
-          <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85'>{item.title}</span>
+          <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85 group-data-[collapsible=icon]:hidden'>{item.title}</span>
           {item.badge && <NavBadge>{item.badge}</NavBadge>}
         </Link>
       </SidebarMenuButton>
@@ -107,11 +108,14 @@ function SidebarMenuCollapsible({
     >
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
-          <SidebarMenuButton tooltip={item.title}>
+          <SidebarMenuButton
+            tooltip={item.title}
+            className='group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0'
+          >
             {item.icon && <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
-            <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85'>{item.title}</span>
+            <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85 group-data-[collapsible=icon]:hidden'>{item.title}</span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
-            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 rtl:rotate-180' />
+            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 group-data-[collapsible=icon]:hidden rtl:rotate-180' />
           </SidebarMenuButton>
         </CollapsibleTrigger>
         <CollapsibleContent className='CollapsibleContent'>
@@ -151,11 +155,9 @@ function SidebarMenuCollapsedDropdown({
           <SidebarMenuButton
             tooltip={item.title}
             isActive={checkIsActive(href, item)}
+            className='justify-center gap-0'
           >
-            {item.icon && <item.icon className='h-4! w-4!' />}
-            <span className='text-[0.94rem]'>{item.title}</span>
-            {item.badge && <NavBadge>{item.badge}</NavBadge>}
-            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90' />
+            {item.icon && <item.icon className='h-4.5! w-4.5! text-sidebar-foreground' />}
           </SidebarMenuButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent side='right' align='start' sideOffset={4}>
