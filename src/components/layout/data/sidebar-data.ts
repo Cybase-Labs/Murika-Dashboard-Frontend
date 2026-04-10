@@ -25,6 +25,7 @@ import {
   HammerIcon,
   UsersRound,
   MessageSquareWarning,
+  SlidersHorizontal,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -72,6 +73,11 @@ export const sidebarData: SidebarData = {
               title: 'Reports',
               url: '/community/reports',
               icon: MessageSquareWarning,
+            },
+            {
+              title: 'Settings',
+              url: '/community/settings',
+              icon: SlidersHorizontal,
             },
           ],
         },
