@@ -1,9 +1,11 @@
 import { apiClient } from './client'
 import type {
   CommunityGroupDTO,
+  CommunityGroupCreationSettingsDTO,
   CommunityReportDTO,
   CommunityReportStatus,
   CreateCommunityGroupDTO,
+  UpsertCommunityGroupCreationSettingsDTO,
   UpdateCommunityGroupDTO,
 } from './types/community'
 import type { PaginatedResBodyDTO, ResBodyDTO } from './types/response'
@@ -81,6 +83,46 @@ export async function updateCommunityReportStatus(
 export async function removeCommunityReportedPost(reportId: string): Promise<ResBodyDTO<{ success?: boolean }>> {
   return apiClient
     .delete(`/v1/community/reports/${reportId}/remove-post`)
+    .then((response) => response.data)
+    .catch((error) => {
+      throw error
+    })
+}
+
+export async function getCommunityGroupCreationSettings(): Promise<ResBodyDTO<CommunityGroupCreationSettingsDTO | null>> {
+  return apiClient
+    .get('/v1/community/settings/group-creation')
+    .then((response) => response.data)
+    .catch((error) => {
+      throw error
+    })
+}
+
+export async function createCommunityGroupCreationSettings(
+  dto: UpsertCommunityGroupCreationSettingsDTO
+): Promise<ResBodyDTO<CommunityGroupCreationSettingsDTO>> {
+  return apiClient
+    .post('/v1/community/settings/group-creation', dto)
+    .then((response) => response.data)
+    .catch((error) => {
+      throw error
+    })
+}
+
+export async function updateCommunityGroupCreationSettings(
+  dto: UpsertCommunityGroupCreationSettingsDTO
+): Promise<ResBodyDTO<CommunityGroupCreationSettingsDTO>> {
+  return apiClient
+    .put('/v1/community/settings/group-creation', dto)
+    .then((response) => response.data)
+    .catch((error) => {
+      throw error
+    })
+}
+
+export async function deleteCommunityGroupCreationSettings(): Promise<ResBodyDTO<{ success?: boolean }>> {
+  return apiClient
+    .delete('/v1/community/settings/group-creation')
     .then((response) => response.data)
     .catch((error) => {
       throw error
