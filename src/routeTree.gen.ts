@@ -38,6 +38,7 @@ import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_auth
 import { Route as AuthenticatedJobsMarketplacePostRouteImport } from './routes/_authenticated/jobs-marketplace/post'
 import { Route as AuthenticatedEventsNewRouteImport } from './routes/_authenticated/events/new'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
+import { Route as AuthenticatedCommunitySettingsRouteImport } from './routes/_authenticated/community/settings'
 import { Route as AuthenticatedCommunityReportsRouteImport } from './routes/_authenticated/community/reports'
 import { Route as AuthenticatedCommunityGroupsRouteImport } from './routes/_authenticated/community/groups'
 import { Route as AuthenticatedContentTagsIndexRouteImport } from './routes/_authenticated/content/tags/index'
@@ -209,6 +210,12 @@ const AuthenticatedErrorsErrorRoute =
     path: '/errors/$error',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedCommunitySettingsRoute =
+  AuthenticatedCommunitySettingsRouteImport.update({
+    id: '/community/settings',
+    path: '/community/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCommunityReportsRoute =
   AuthenticatedCommunityReportsRouteImport.update({
     id: '/community/reports',
@@ -298,6 +305,7 @@ export interface FileRoutesByFullPath {
   '/503': typeof errors503Route
   '/community/groups': typeof AuthenticatedCommunityGroupsRoute
   '/community/reports': typeof AuthenticatedCommunityReportsRoute
+  '/community/settings': typeof AuthenticatedCommunitySettingsRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/events/new': typeof AuthenticatedEventsNewRoute
   '/jobs-marketplace/post': typeof AuthenticatedJobsMarketplacePostRoute
@@ -339,6 +347,7 @@ export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute
   '/community/groups': typeof AuthenticatedCommunityGroupsRoute
   '/community/reports': typeof AuthenticatedCommunityReportsRoute
+  '/community/settings': typeof AuthenticatedCommunitySettingsRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/events/new': typeof AuthenticatedEventsNewRoute
   '/jobs-marketplace/post': typeof AuthenticatedJobsMarketplacePostRoute
@@ -383,6 +392,7 @@ export interface FileRoutesById {
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/community/groups': typeof AuthenticatedCommunityGroupsRoute
   '/_authenticated/community/reports': typeof AuthenticatedCommunityReportsRoute
+  '/_authenticated/community/settings': typeof AuthenticatedCommunitySettingsRoute
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/_authenticated/events/new': typeof AuthenticatedEventsNewRoute
   '/_authenticated/jobs-marketplace/post': typeof AuthenticatedJobsMarketplacePostRoute
@@ -427,6 +437,7 @@ export interface FileRouteTypes {
     | '/503'
     | '/community/groups'
     | '/community/reports'
+    | '/community/settings'
     | '/errors/$error'
     | '/events/new'
     | '/jobs-marketplace/post'
@@ -468,6 +479,7 @@ export interface FileRouteTypes {
     | '/'
     | '/community/groups'
     | '/community/reports'
+    | '/community/settings'
     | '/errors/$error'
     | '/events/new'
     | '/jobs-marketplace/post'
@@ -511,6 +523,7 @@ export interface FileRouteTypes {
     | '/_authenticated/'
     | '/_authenticated/community/groups'
     | '/_authenticated/community/reports'
+    | '/_authenticated/community/settings'
     | '/_authenticated/errors/$error'
     | '/_authenticated/events/new'
     | '/_authenticated/jobs-marketplace/post'
@@ -758,6 +771,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/community/settings': {
+      id: '/_authenticated/community/settings'
+      path: '/community/settings'
+      fullPath: '/community/settings'
+      preLoaderRoute: typeof AuthenticatedCommunitySettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/community/reports': {
       id: '/_authenticated/community/reports'
       path: '/community/reports'
@@ -873,6 +893,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedCommunityGroupsRoute: typeof AuthenticatedCommunityGroupsRoute
   AuthenticatedCommunityReportsRoute: typeof AuthenticatedCommunityReportsRoute
+  AuthenticatedCommunitySettingsRoute: typeof AuthenticatedCommunitySettingsRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
   AuthenticatedEventsNewRoute: typeof AuthenticatedEventsNewRoute
   AuthenticatedJobsMarketplacePostRoute: typeof AuthenticatedJobsMarketplacePostRoute
@@ -900,6 +921,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedCommunityGroupsRoute: AuthenticatedCommunityGroupsRoute,
   AuthenticatedCommunityReportsRoute: AuthenticatedCommunityReportsRoute,
+  AuthenticatedCommunitySettingsRoute: AuthenticatedCommunitySettingsRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
   AuthenticatedEventsNewRoute: AuthenticatedEventsNewRoute,
   AuthenticatedJobsMarketplacePostRoute: AuthenticatedJobsMarketplacePostRoute,
