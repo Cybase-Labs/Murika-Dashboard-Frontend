@@ -1,6 +1,6 @@
 import { apiClient } from "./client";
 import { EAIStatus, EStatus } from "./types/common";
-import { AddCreativeCategoryDTO, AddCreativeSupporterCategoryDTO, AddSkillDTO, CreativeCategoryDTO, CreativeSupporterCategoryDTO, ProfileDTO, SkillDTO, UpdateCreativeCategoryDTO, UpdateCreativeSupporterCategoryDTO, UpdateSkillDTO } from "./types/portfolio";
+import { AddCreativeCategoryDTO, AddCreativeSupporterCategoryDTO, AddSkillDTO, CreativeCategoryDTO, CreativeCategoryWithSkillsDTO, CreativeSupporterCategoryDTO, ProfileDTO, SkillDTO, UpdateCreativeCategoryDTO, UpdateCreativeSupporterCategoryDTO, UpdateSkillDTO } from "./types/portfolio";
 import { PaginatedResBodyDTO, ResBodyDTO } from "./types/response";
 
 export async function getPaginatedProfiles(page: number, limit: number, search?: string): Promise<PaginatedResBodyDTO<ProfileDTO>> {
@@ -65,6 +65,16 @@ export async function getPaginatedCreativeCategories(page: number, limit: number
 
 export async function getCreativeCategoriesList(search?: string): Promise<ResBodyDTO<CreativeCategoryDTO[]>> {
     return apiClient.get('/v1/categories', { params: { search } })
+        .then(response => {
+            return response.data;
+        })
+        .catch(error => {
+            throw error;
+        });
+}
+
+export async function getActiveCategoriesWithSkills(search?: string): Promise<ResBodyDTO<CreativeCategoryWithSkillsDTO[]>> {
+    return apiClient.get('/v1/categories/withSkills', { params: { search } })
         .then(response => {
             return response.data;
         })
