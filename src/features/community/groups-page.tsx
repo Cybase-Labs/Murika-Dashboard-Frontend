@@ -9,10 +9,10 @@ import {
   getCommunityGroupById,
   updateCommunityGroup,
 } from '@/api/community'
-import { getCreativeCategoriesList } from '@/api/portfolio'
+import { getActiveCategoriesWithSkills } from '@/api/portfolio'
 import { uploadFile } from '@/api/files'
 import { EFileType } from '@/api/types/files'
-import type { CreativeCategoryDTO } from '@/api/types/portfolio'
+import type { CreativeCategoryWithSkillsDTO } from '@/api/types/portfolio'
 import type { CommunityGroupDTO } from '@/api/types/community'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ConfigDrawer } from '@/components/config-drawer'
@@ -34,9 +34,16 @@ type CommunityGroupFormState = {
   name: string
   description: string
   category_ids: string[]
+  subcategory_ids: string[]
   profile_image_id: string
   profile_url: string
   is_active: boolean
+}
+
+type CommunityGroupCategoryOption = {
+  id: string
+  name: string
+  skills: Array<{ id: string; name: string; categoryId: string }>
 }
 
 const PALETTE = ['#f71849', '#f98d21', '#fed41e', '#aee50b', '#9867f6', '#582898'] as const
@@ -48,9 +55,19 @@ const getCommunityGroupImageSrc = (profileImageId?: string, profileUrl?: string)
   return profileUrl?.trim() || ''
 }
 
+const getGroupInitials = (name?: string) => {
+  const cleaned = (name || '').trim()
+  if (!cleaned) return 'CG'
+  const words = cleaned.split(/\s+/).filter(Boolean)
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase()
+  return `${words[0][0] || ''}${words[1][0] || ''}`.toUpperCase()
+}
+
 export function CommunityGroupsPage() {
   const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const [page, setPage] = useState(1)
+  const limit = 10
   const invalidateCommunityQueries = () => {
     queryClient.invalidateQueries({
       predicate: (query) =>
@@ -66,6 +83,7 @@ export function CommunityGroupsPage() {
     name: '',
     description: '',
     category_ids: [],
+    subcategory_ids: [],
     profile_image_id: '',
     profile_url: '',
     is_active: true,
@@ -75,10 +93,12 @@ export function CommunityGroupsPage() {
   const [deleteTarget, setDeleteTarget] = useState<CommunityGroupDTO | null>(null)
   const [deleteCountdown, setDeleteCountdown] = useState(0)
   const [categorySearch, setCategorySearch] = useState('')
+  const [subcategorySearch, setSubcategorySearch] = useState('')
+  const [imageLoadErrors, setImageLoadErrors] = useState<Record<string, boolean>>({})
 
   const groupsQuery = useQuery({
-    queryKey: ['community-groups', 'page'],
-    queryFn: getCommunityGroups,
+    queryKey: ['community-groups', page, limit],
+    queryFn: () => getCommunityGroups({ page, limit, is_active: true }),
   })
 
   const groupDetailsQuery = useQuery({
@@ -87,9 +107,9 @@ export function CommunityGroupsPage() {
     enabled: groupDialogOpen && groupDialogMode === 'edit' && Boolean(groupForm.id),
   })
   const categoriesQuery = useQuery({
-    queryKey: ['community-group-categories'],
+    queryKey: ['community-group-categories-with-skills'],
     queryFn: async () => {
-      const response = await getCreativeCategoriesList()
+      const response = await getActiveCategoriesWithSkills()
       return response.data ?? []
     },
   })
@@ -104,11 +124,14 @@ export function CommunityGroupsPage() {
         name: '',
         description: '',
         category_ids: [],
+        subcategory_ids: [],
         profile_image_id: '',
         profile_url: '',
         is_active: true,
       })
       setGroupImagePreview('')
+      setCategorySearch('')
+      setSubcategorySearch('')
       invalidateCommunityQueries()
     },
   })
@@ -119,6 +142,7 @@ export function CommunityGroupsPage() {
         name: payload.name,
         description: payload.description,
         category_ids: payload.category_ids,
+        subcategory_ids: payload.subcategory_ids,
         profile_image_id: payload.profile_image_id || undefined,
         profile_url: payload.profile_url || undefined,
         is_active: payload.is_active,
@@ -131,11 +155,14 @@ export function CommunityGroupsPage() {
         name: '',
         description: '',
         category_ids: [],
+        subcategory_ids: [],
         profile_image_id: '',
         profile_url: '',
         is_active: true,
       })
       setGroupImagePreview('')
+      setCategorySearch('')
+      setSubcategorySearch('')
       invalidateCommunityQueries()
     },
   })
@@ -167,6 +194,7 @@ export function CommunityGroupsPage() {
       name: group.name || '',
       description: group.description || '',
       category_ids: (group.category_ids ?? []).filter(Boolean),
+      subcategory_ids: (group.subcategory_ids ?? []).filter(Boolean),
       profile_image_id: group.profile_image_id || '',
       profile_url: group.profile_url || '',
       is_active: group.is_active ?? true,
@@ -187,27 +215,51 @@ export function CommunityGroupsPage() {
   }, [deleteTarget])
 
   const groups = useMemo(() => {
-    const data = groupsQuery.data?.data ?? []
-    return data
-      .slice()
-      .sort((a, b) => Number(b.members_count || b.member_count || 0) - Number(a.members_count || a.member_count || 0))
+    return groupsQuery.data?.data ?? []
   }, [groupsQuery.data?.data])
-  const categories = useMemo(
+  const categories = useMemo<CommunityGroupCategoryOption[]>(
     () =>
       (categoriesQuery.data ?? [])
-        .map((category: CreativeCategoryDTO) => ({
+        .map((category: CreativeCategoryWithSkillsDTO) => ({
           id: category.id,
           name: category.category_name,
+          skills: (category.skills ?? [])
+            .filter((skill) => Boolean(skill.id) && Boolean(skill.skill_name))
+            .map((skill) => ({
+              id: skill.id,
+              name: skill.skill_name,
+              categoryId: category.id,
+            })),
         }))
         .filter((category) => category.id && category.name)
         .sort((a, b) => a.name.localeCompare(b.name)),
     [categoriesQuery.data]
   )
+
+  const categoryById = useMemo(() => {
+    return new Map(categories.map((category) => [category.id, category]))
+  }, [categories])
+
   const filteredCategories = useMemo(() => {
     if (!categorySearch.trim()) return categories
     const q = categorySearch.trim().toLowerCase()
     return categories.filter((category) => category.name.toLowerCase().includes(q))
   }, [categorySearch, categories])
+
+  const availableSubcategories = useMemo(() => {
+    const subcategories = groupForm.category_ids.flatMap((categoryId) => categoryById.get(categoryId)?.skills ?? [])
+    const uniqueSubcategories = new Map<string, { id: string; name: string; categoryId: string }>()
+    subcategories.forEach((subcategory) => {
+      if (!uniqueSubcategories.has(subcategory.id)) uniqueSubcategories.set(subcategory.id, subcategory)
+    })
+    return Array.from(uniqueSubcategories.values()).sort((a, b) => a.name.localeCompare(b.name))
+  }, [groupForm.category_ids, categoryById])
+
+  const filteredSubcategories = useMemo(() => {
+    if (!subcategorySearch.trim()) return availableSubcategories
+    const q = subcategorySearch.trim().toLowerCase()
+    return availableSubcategories.filter((subcategory) => subcategory.name.toLowerCase().includes(q))
+  }, [subcategorySearch, availableSubcategories])
 
   const openCreateDialog = () => {
     setGroupDialogMode('create')
@@ -215,11 +267,14 @@ export function CommunityGroupsPage() {
       name: '',
       description: '',
       category_ids: [],
+      subcategory_ids: [],
       profile_image_id: '',
       profile_url: '',
       is_active: true,
     })
     setGroupImagePreview('')
+    setCategorySearch('')
+    setSubcategorySearch('')
     setGroupDialogOpen(true)
   }
 
@@ -230,11 +285,14 @@ export function CommunityGroupsPage() {
       name: group.name || '',
       description: group.description || '',
       category_ids: (group.category_ids ?? []).filter(Boolean),
+      subcategory_ids: (group.subcategory_ids ?? []).filter(Boolean),
       profile_image_id: group.profile_image_id || '',
       profile_url: group.profile_url || '',
       is_active: group.is_active ?? true,
     })
     setGroupImagePreview(getCommunityGroupImageSrc(group.profile_image_id || '', group.profile_url || ''))
+    setCategorySearch('')
+    setSubcategorySearch('')
     setGroupDialogOpen(true)
   }
 
@@ -244,11 +302,30 @@ export function CommunityGroupsPage() {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
   const toggleCategorySelection = (categoryId: string) => {
+    setGroupForm((prev) => {
+      const isSelected = prev.category_ids.includes(categoryId)
+      const nextCategoryIds = isSelected
+        ? prev.category_ids.filter((id) => id !== categoryId)
+        : [...prev.category_ids, categoryId]
+
+      const allowedSubcategoryIds = new Set(
+        nextCategoryIds.flatMap((id) => categoryById.get(id)?.skills.map((skill) => skill.id) ?? [])
+      )
+
+      return {
+        ...prev,
+        category_ids: nextCategoryIds,
+        subcategory_ids: prev.subcategory_ids.filter((id) => allowedSubcategoryIds.has(id)),
+      }
+    })
+  }
+
+  const toggleSubcategorySelection = (subcategoryId: string) => {
     setGroupForm((prev) => ({
       ...prev,
-      category_ids: prev.category_ids.includes(categoryId)
-        ? prev.category_ids.filter((id) => id !== categoryId)
-        : [...prev.category_ids, categoryId],
+      subcategory_ids: prev.subcategory_ids.includes(subcategoryId)
+        ? prev.subcategory_ids.filter((id) => id !== subcategoryId)
+        : [...prev.subcategory_ids, subcategoryId],
     }))
   }
 
@@ -289,6 +366,7 @@ export function CommunityGroupsPage() {
         name: groupForm.name.trim(),
         description: groupForm.description.trim(),
         category_ids: groupForm.category_ids,
+        subcategory_ids: groupForm.subcategory_ids,
         profile_image_id: groupForm.profile_image_id.trim() || undefined,
         profile_url: groupForm.profile_url.trim() || undefined,
       })
@@ -309,7 +387,7 @@ export function CommunityGroupsPage() {
         </div>
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 bg-gradient-to-b from-background to-muted/20 sm:gap-6'>
+      <Main fixed className='flex flex-1 flex-col gap-4 overflow-y-auto bg-gradient-to-b from-background to-muted/20 sm:gap-6'>
         <div className='flex items-center justify-between gap-3'>
           <div>
             <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>Community Groups</h1>
@@ -340,29 +418,43 @@ export function CommunityGroupsPage() {
                 {groups.map((group) => {
                   const members = Number(group.members_count || group.member_count || 0)
                   const imageSrc = getCommunityGroupImageSrc(group.profile_image_id || '', group.profile_url || '')
+                  const showFallbackImage = !imageSrc || Boolean(imageLoadErrors[group.id])
                   const groupCategories = (
                     group.categories?.map((category) => category.category_name || category.name).filter(Boolean) ??
                     group.category_ids ??
+                    []
+                  ) as string[]
+                  const groupSubcategories = (
+                    group.subcategories?.map((subcategory) => subcategory.subcategory_name || subcategory.name).filter(Boolean) ??
+                    group.subcategory_ids ??
                     []
                   ) as string[]
                   return (
                     <li key={group.id} className='px-4 py-3 hover:bg-muted/30'>
                       <div className='flex items-start justify-between gap-3'>
                         <div className='flex min-w-0 items-start gap-3'>
-                          <div className='relative h-11 w-11 overflow-hidden rounded-lg border border-border/60 bg-muted/30'>
-                            {imageSrc ? (
+                          <div className='relative h-18 w-18 shrink-0 overflow-hidden rounded-xl border border-border/60 bg-muted/30'>
+                            {!showFallbackImage ? (
                               <img
                                 src={imageSrc}
                                 alt={group.name || 'Group image'}
                                 className='h-full w-full object-cover'
                                 loading='lazy'
+                                onLoad={() => {
+                                  setImageLoadErrors((prev) => {
+                                    if (!prev[group.id]) return prev
+                                    const next = { ...prev }
+                                    delete next[group.id]
+                                    return next
+                                  })
+                                }}
                                 onError={(event) => {
-                                  event.currentTarget.style.display = 'none'
+                                  setImageLoadErrors((prev) => ({ ...prev, [group.id]: true }))
                                 }}
                               />
                             ) : (
-                              <div className='flex h-full w-full items-center justify-center text-muted-foreground'>
-                                <UsersRound size={14} />
+                              <div className='flex h-full w-full items-center justify-center bg-gradient-to-br from-muted to-muted/60 text-xs font-semibold text-muted-foreground'>
+                                {getGroupInitials(group.name) || <UsersRound size={14} />}
                               </div>
                             )}
                           </div>
@@ -379,6 +471,20 @@ export function CommunityGroupsPage() {
                                 {groupCategories.length > 3 && (
                                   <Badge variant='outline' className='px-1.5 py-0 text-[10px]'>
                                     +{groupCategories.length - 3}
+                                  </Badge>
+                                )}
+                              </div>
+                            )}
+                            {groupSubcategories.length > 0 && (
+                              <div className='mt-1.5 flex flex-wrap gap-1'>
+                                {groupSubcategories.slice(0, 3).map((subcategoryName) => (
+                                  <Badge key={`${group.id}-${subcategoryName}`} variant='outline' className='px-1.5 py-0 text-[10px]'>
+                                    {subcategoryName}
+                                  </Badge>
+                                ))}
+                                {groupSubcategories.length > 3 && (
+                                  <Badge variant='outline' className='px-1.5 py-0 text-[10px]'>
+                                    +{groupSubcategories.length - 3}
                                   </Badge>
                                 )}
                               </div>
@@ -413,6 +519,32 @@ export function CommunityGroupsPage() {
                 })}
               </ul>
             )}
+
+            {groupsQuery.data && groupsQuery.data.totalPages > 1 && (
+              <div className='flex items-center justify-between gap-3 border-t px-4 py-3'>
+                <p className='text-xs text-muted-foreground'>
+                  Page {groupsQuery.data.page} of {groupsQuery.data.totalPages} · {groupsQuery.data.total} groups
+                </p>
+                <div className='flex gap-2'>
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                    disabled={!groupsQuery.data.hasPrevPage || groupsQuery.isFetching}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    onClick={() => setPage((prev) => prev + 1)}
+                    disabled={!groupsQuery.data.hasNextPage || groupsQuery.isFetching}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -426,11 +558,14 @@ export function CommunityGroupsPage() {
                 name: '',
                 description: '',
                 category_ids: [],
+                subcategory_ids: [],
                 profile_image_id: '',
                 profile_url: '',
                 is_active: true,
               })
               setGroupImagePreview('')
+              setCategorySearch('')
+              setSubcategorySearch('')
             }
           }}
         >
@@ -497,6 +632,62 @@ export function CommunityGroupsPage() {
                             onChange={() => toggleCategorySelection(category.id)}
                           />
                           <span className='text-sm'>{category.name}</span>
+                        </label>
+                      )
+                    })
+                  )}
+                </div>
+                <p className='mt-1 text-[11px] text-muted-foreground'>You can select multiple categories. Skills update based on selected categories.</p>
+              </div>
+
+              <div>
+                <p className='mb-1 text-xs font-medium'>Subcategories (Skills)</p>
+                <Input
+                  className='mt-2'
+                  placeholder='Search and select skills...'
+                  value={subcategorySearch}
+                  onChange={(event) => setSubcategorySearch(event.target.value)}
+                  disabled={!groupForm.category_ids.length}
+                />
+
+                {!!groupForm.subcategory_ids?.length && (
+                  <div className='mt-2 flex flex-wrap gap-2'>
+                    {groupForm.subcategory_ids.map((id) => {
+                      const subcategory = availableSubcategories.find((item) => item.id === id)
+                      return (
+                        <button
+                          key={id}
+                          type='button'
+                          className='inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary'
+                          onClick={() => toggleSubcategorySelection(id)}
+                        >
+                          {subcategory?.name || id}
+                          <X className='h-3 w-3' />
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+
+                <div className='mt-2 max-h-52 overflow-y-auto rounded-xl border p-2'>
+                  {!groupForm.category_ids.length ? (
+                    <p className='text-sm text-muted-foreground'>Select at least one category to view related skills.</p>
+                  ) : filteredSubcategories.length === 0 ? (
+                    <p className='text-sm text-muted-foreground'>No skills found for selected categories.</p>
+                  ) : (
+                    filteredSubcategories.map((subcategory) => {
+                      const checked = groupForm.subcategory_ids.includes(subcategory.id)
+                      return (
+                        <label
+                          key={subcategory.id}
+                          className='flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 hover:bg-muted'
+                        >
+                          <input
+                            type='checkbox'
+                            checked={checked}
+                            onChange={() => toggleSubcategorySelection(subcategory.id)}
+                          />
+                          <span className='text-sm'>{subcategory.name}</span>
                         </label>
                       )
                     })
