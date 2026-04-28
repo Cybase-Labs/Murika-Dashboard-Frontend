@@ -23,6 +23,7 @@ import {
   TagIcon,
   CogIcon,
   HammerIcon,
+  ShoppingCart,
   UsersRound,
   MessageSquareWarning,
   SlidersHorizontal,
@@ -116,6 +117,11 @@ export const sidebarData: SidebarData = {
           title: 'Jobs & Marketplace',
           icon: HammerIcon,
           url: '/jobs-marketplace',
+        },
+        {
+          title: 'Market Ecommerce',
+          icon: ShoppingCart,
+          url: '/market-ecommerce',
         },
         {
           title: 'Events',
