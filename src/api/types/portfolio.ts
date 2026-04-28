@@ -95,6 +95,21 @@ export interface SkillDTO {
     category: CreativeCategoryDTO;
 }
 
+export interface CategorySkillDTO {
+    id: string;
+    skill_name: string;
+    skill_slug: string;
+    category_id: string;
+    description: string | null;
+    is_active: boolean;
+    skill_status: EStatus;
+    created_at: string;
+}
+
+export interface CreativeCategoryWithSkillsDTO extends CreativeCategoryDTO {
+    skills: CategorySkillDTO[];
+}
+
 export interface AddSkillDTO {
     skill_name: string;
     category_id: string;
