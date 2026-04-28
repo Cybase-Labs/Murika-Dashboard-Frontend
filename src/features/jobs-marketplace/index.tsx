@@ -459,7 +459,7 @@ export function JobsMarketplacePage() {
         </div>
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main fixed className='flex flex-1 flex-col gap-4 overflow-y-auto sm:gap-6'>
         <div className='flex items-start justify-between'>
           <div>
             <h1 className='text-lg font-semibold tracking-tight'>All opportunities</h1>
