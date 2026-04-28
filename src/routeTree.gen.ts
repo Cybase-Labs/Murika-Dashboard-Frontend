@@ -23,6 +23,7 @@ import { Route as authOtpRouteImport } from './routes/(auth)/otp'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as authEmailSignInRouteImport } from './routes/(auth)/email-sign-in'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
+import { Route as AuthenticatedMarketEcommerceRouteRouteImport } from './routes/_authenticated/market-ecommerce/route'
 import { Route as AuthenticatedVerificationCenterIndexRouteImport } from './routes/_authenticated/verification-center/index'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedSupportIndexRouteImport } from './routes/_authenticated/support/index'
@@ -120,6 +121,12 @@ const AuthenticatedSettingsRouteRoute =
   AuthenticatedSettingsRouteRouteImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMarketEcommerceRouteRoute =
+  AuthenticatedMarketEcommerceRouteRouteImport.update({
+    id: '/market-ecommerce',
+    path: '/market-ecommerce',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedVerificationCenterIndexRoute =
@@ -290,6 +297,7 @@ const AuthenticatedContentResourcesResourceIdEditRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
+  '/market-ecommerce': typeof AuthenticatedMarketEcommerceRouteRoute
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/email-sign-in': typeof authEmailSignInRoute
   '/forgot-password': typeof authForgotPasswordRoute
@@ -333,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/content/resources/$resourceId': typeof AuthenticatedContentResourcesResourceIdIndexRoute
 }
 export interface FileRoutesByTo {
+  '/market-ecommerce': typeof AuthenticatedMarketEcommerceRouteRoute
   '/email-sign-in': typeof authEmailSignInRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
@@ -377,6 +386,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_authenticated/market-ecommerce': typeof AuthenticatedMarketEcommerceRouteRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/(auth)/email-sign-in': typeof authEmailSignInRoute
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
@@ -422,6 +432,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/market-ecommerce'
     | '/settings'
     | '/email-sign-in'
     | '/forgot-password'
@@ -465,6 +476,7 @@ export interface FileRouteTypes {
     | '/content/resources/$resourceId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/market-ecommerce'
     | '/email-sign-in'
     | '/forgot-password'
     | '/otp'
@@ -508,6 +520,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authenticated'
+    | '/_authenticated/market-ecommerce'
     | '/_authenticated/settings'
     | '/(auth)/email-sign-in'
     | '/(auth)/forgot-password'
@@ -664,6 +677,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AuthenticatedSettingsRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/market-ecommerce': {
+      id: '/_authenticated/market-ecommerce'
+      path: '/market-ecommerce'
+      fullPath: '/market-ecommerce'
+      preLoaderRoute: typeof AuthenticatedMarketEcommerceRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/verification-center/': {
@@ -889,6 +909,7 @@ const AuthenticatedSettingsRouteRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedMarketEcommerceRouteRoute: typeof AuthenticatedMarketEcommerceRouteRoute
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedCommunityGroupsRoute: typeof AuthenticatedCommunityGroupsRoute
@@ -917,6 +938,8 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedMarketEcommerceRouteRoute:
+    AuthenticatedMarketEcommerceRouteRoute,
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedCommunityGroupsRoute: AuthenticatedCommunityGroupsRoute,

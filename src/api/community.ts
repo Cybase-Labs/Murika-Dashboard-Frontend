@@ -19,9 +19,16 @@ export async function createCommunityGroup(dto: CreateCommunityGroupDTO): Promis
     })
 }
 
-export async function getCommunityGroups(): Promise<ResBodyDTO<CommunityGroupDTO[]>> {
+export async function getCommunityGroups(params: {
+  page?: number
+  limit?: number
+  search?: string
+  category_ids?: string[]
+  is_active?: boolean
+  sort_by?: string
+} = {}): Promise<PaginatedResBodyDTO<CommunityGroupDTO>> {
   return apiClient
-    .get('/v1/community/groups')
+    .get('/v1/community/groups', { params })
     .then((response) => response.data)
     .catch((error) => {
       throw error
