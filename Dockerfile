@@ -1,5 +1,5 @@
 # Stage 1: Builder (pnpm install + Vite build)
-FROM node:20-alpine AS builder
+FROM node:20-slim AS builder
 
 # Install pnpm globally (fastest package manager, fuck yarn/npm slowness)
 WORKDIR /app
@@ -31,7 +31,7 @@ RUN pnpm build
 # --------------------------------------------------------------------------------------------
 
 # Stage 2: Production (Nginx serves static files - Vite SPA ready)
-FROM nginx:alpine AS production
+FROM nginx:slim AS production
 
 # Copy Vite dist to nginx (auto-handles SPA routing)
 COPY --from=builder /app/dist /usr/share/nginx/html
