@@ -425,7 +425,7 @@ export function CommunityGroupsPage() {
                     []
                   ) as string[]
                   const groupSubcategories = (
-                    group.subcategories?.map((subcategory) => subcategory.subcategory_name || subcategory.name).filter(Boolean) ??
+                    group.subcategories?.map((subcategory) => subcategory.name).filter(Boolean) ??
                     group.subcategory_ids ??
                     []
                   ) as string[]
@@ -448,7 +448,7 @@ export function CommunityGroupsPage() {
                                     return next
                                   })
                                 }}
-                                onError={(event) => {
+                                onError={() => {
                                   setImageLoadErrors((prev) => ({ ...prev, [group.id]: true }))
                                 }}
                               />
