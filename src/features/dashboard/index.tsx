@@ -38,6 +38,7 @@ import type {
   CommunityReportDTO,
   CommunityReportStatus,
 } from '@/api/types/community'
+import type { PaginatedResBodyDTO } from '@/api/types/response'
 import type {
   AccountCreationOverviewPointDTO,
   DashboardStatsDTO,
@@ -600,7 +601,7 @@ export function Dashboard() {
   const recentResourcesQuery = useQuery({ queryKey: ['dashboard', 'feed-resources'], queryFn: () => getPaginatedResources(1, 8) })
   const selectedAccountQuery = useQuery({ queryKey: ['dashboard', 'account-detail', selectedAccountUsername], queryFn: () => getPublicProfileByUsername(selectedAccountUsername!), enabled: Boolean(selectedAccountUsername) })
   const selectedOpportunityQuery = useQuery({ queryKey: ['dashboard', 'opportunity-detail', selectedOpportunityId], queryFn: () => getOpportunityById(selectedOpportunityId!), enabled: Boolean(selectedOpportunityId) })
-  const communityGroupsQuery = useQuery({ queryKey: ['dashboard', 'community-groups'], queryFn: getCommunityGroups })
+  const communityGroupsQuery = useQuery<PaginatedResBodyDTO<CommunityGroupDTO>>({ queryKey: ['dashboard', 'community-groups'], queryFn: () => getCommunityGroups() })
   const communityReportsQuery = useQuery({ queryKey: ['dashboard', 'community-reports', reportsStatusFilter], queryFn: () => getCommunityReports({ page: 1, limit: 10, status: reportsStatusFilter === 'ALL' ? undefined : reportsStatusFilter }) })
   const selectedGroupDetailsQuery = useQuery({ queryKey: ['dashboard', 'community-group-detail', groupForm.id], queryFn: () => getCommunityGroupById(groupForm.id!), enabled: groupDialogOpen && groupDialogMode === 'edit' && Boolean(groupForm.id) })
 
@@ -708,7 +709,7 @@ export function Dashboard() {
 
   const communityGroups = useMemo<CommunityGroupDTO[]>(() => {
     const groups = communityGroupsQuery.data?.data ?? []
-    return groups.slice().sort((a, b) => Number(b.members_count || b.member_count || 0) - Number(a.members_count || a.member_count || 0))
+    return groups.slice().sort((a: CommunityGroupDTO, b: CommunityGroupDTO) => Number(b.members_count || b.member_count || 0) - Number(a.members_count || a.member_count || 0))
   }, [communityGroupsQuery.data?.data])
 
   const communityReports = useMemo<CommunityReportDTO[]>(() => {
