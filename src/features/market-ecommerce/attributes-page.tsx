@@ -135,9 +135,8 @@ function AttributeVisual({
     return (
       <div className='relative flex h-14 w-14 items-center justify-center rounded-2xl border border-border/60 bg-muted shadow-sm'>
         <div
-          className={`h-9 w-9 rounded-full border shadow-inner ${
-            isWhite ? 'border-slate-300' : 'border-transparent'
-          }`}
+          className={`h-9 w-9 rounded-full border shadow-inner ${isWhite ? 'border-slate-300' : 'border-transparent'
+            }`}
           style={{ backgroundColor: color }}
         />
       </div>
@@ -340,10 +339,6 @@ export function MarketEcommerceAttributesPage({
 
             <div className='relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
               <div className='max-w-2xl'>
-                <div className='mb-3 inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur'>
-                  <Sparkles className='h-3.5 w-3.5' style={{ color: PALETTE[4] }} />
-                  Market Ecommerce
-                </div>
 
                 <h1 className='text-2xl font-bold tracking-tight sm:text-3xl'>
                   {title}

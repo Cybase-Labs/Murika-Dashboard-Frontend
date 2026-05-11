@@ -1,24 +1,23 @@
 // src/api/payment-references.ts
 
-import { apiClient } from "./client"
-
-
-export type PaginatedResponse<T> = {
-    statusCode: number
-    message: string
-    data: T[]
-    page?: number
-    limit?: number
-    total?: number
-    totalPages?: number
-    hasNextPage?: boolean
-    hasPrevPage?: boolean
-}
+import { apiClient } from '@/api/client'
 
 export type ApiResponse<T> = {
     statusCode: number
     message: string
     data: T
+}
+
+export type PaginatedResponse<T> = {
+    statusCode: number
+    message: string
+    data: T[]
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+    hasNextPage: boolean
+    hasPrevPage: boolean
 }
 
 export type VodVideoDTO = {
