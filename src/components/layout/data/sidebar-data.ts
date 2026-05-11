@@ -30,6 +30,8 @@ import {
   Ruler,
   Brush,
   CreditCard,
+  Package,
+  PlayCircle,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -165,8 +167,25 @@ export const sidebarData: SidebarData = {
         },
         {
           title: 'Payments',
-          url: '/payments',
           icon: CreditCard,
+          items: [
+            {
+              title: 'All Payments',
+              url: '/payments',
+              icon: CreditCard,
+            },
+            {
+              title: 'Video Payments',
+              url: '/payments/videos',
+              icon: PlayCircle,
+            },
+            {
+              title: 'Product Payments',
+              url: '/payments/products',
+              icon: Package,
+            },
+          ],
+
         },
         {
           title: 'Support',

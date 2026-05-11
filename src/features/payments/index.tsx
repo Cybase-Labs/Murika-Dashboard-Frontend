@@ -1,6 +1,6 @@
 // src/features/payments/index.tsx
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
     BadgeCheck,
@@ -471,7 +471,31 @@ export function PaymentsPage() {
     const [productPage, setProductPage] = useState(1)
 
     const referenceTypesParam = referenceType === 'ALL' ? undefined : referenceType
+    useEffect(() => {
+        if (typeof window === 'undefined') return
 
+        const params = new URLSearchParams(window.location.search)
+
+        const urlReferenceType = params.get('referenceType')
+        const urlReferenceId = params.get('referenceId')
+
+        if (
+            urlReferenceType === 'LIVESTREAM' ||
+            urlReferenceType === 'VOD' ||
+            urlReferenceType === 'PRODUCT' ||
+            urlReferenceType === 'GIFT'
+        ) {
+            setReferenceType(urlReferenceType)
+        }
+
+        if (urlReferenceId) {
+            setReferenceId(urlReferenceId)
+        }
+
+        if (urlReferenceType || urlReferenceId) {
+            setPage(1)
+        }
+    }, [])
     const paymentsQuery = useQuery({
         queryKey: ['payments', page, PAGE_LIMIT, referenceTypesParam, statusFilter, referenceId],
         queryFn: () =>
@@ -599,10 +623,6 @@ export function PaymentsPage() {
 
                         <div className='relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
                             <div className='max-w-3xl'>
-                                <div className='mb-3 inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur'>
-                                    <Sparkles className='h-3.5 w-3.5' style={{ color: PALETTE.primary }} />
-                                    Platform Payments
-                                </div>
 
                                 <h1 className='text-2xl font-bold tracking-tight sm:text-3xl'>
                                     Payments Overview
@@ -726,8 +746,8 @@ export function PaymentsPage() {
                                                         setReferenceType(tab.value)
                                                     }}
                                                     className={`flex shrink-0 items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-bold transition ${active
-                                                            ? 'border-transparent text-white shadow-sm'
-                                                            : 'border-border/60 bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground'
+                                                        ? 'border-transparent text-white shadow-sm'
+                                                        : 'border-border/60 bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground'
                                                         }`}
                                                     style={active ? { backgroundColor: tab.color } : undefined}
                                                 >

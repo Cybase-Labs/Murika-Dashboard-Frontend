@@ -295,11 +295,6 @@ export function MarketEcommerceCategoriesPage() {
                         <div className='absolute inset-0 bg-gradient-to-br from-purple-500/10 via-orange-500/5 to-lime-400/10' />
                         <div className='relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
                             <div className='max-w-2xl'>
-                                <div className='mb-3 inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur'>
-                                    <Sparkles className='h-3.5 w-3.5' style={{ color: PALETTE[4] }} />
-                                    Market Ecommerce
-                                </div>
-
                                 <h1 className='text-2xl font-bold tracking-tight sm:text-3xl'>
                                     Product Categories
                                 </h1>
@@ -396,8 +391,8 @@ export function MarketEcommerceCategoriesPage() {
                                             type='button'
                                             onClick={() => setStatusFilter(status)}
                                             className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition ${statusFilter === status
-                                                    ? 'bg-background text-foreground shadow-sm'
-                                                    : 'text-muted-foreground hover:text-foreground'
+                                                ? 'bg-background text-foreground shadow-sm'
+                                                : 'text-muted-foreground hover:text-foreground'
                                                 }`}
                                         >
                                             {status}
@@ -564,8 +559,8 @@ export function MarketEcommerceCategoriesPage() {
                                         type='button'
                                         onClick={() => setForm((prev) => ({ ...prev, isActive: true }))}
                                         className={`rounded-2xl border p-4 text-left transition ${form.isActive
-                                                ? 'border-transparent text-white shadow-sm'
-                                                : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
+                                            ? 'border-transparent text-white shadow-sm'
+                                            : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
                                             }`}
                                         style={form.isActive ? { backgroundColor: PALETTE[3] } : undefined}
                                     >
@@ -585,8 +580,8 @@ export function MarketEcommerceCategoriesPage() {
                                         type='button'
                                         onClick={() => setForm((prev) => ({ ...prev, isActive: false }))}
                                         className={`rounded-2xl border p-4 text-left transition ${!form.isActive
-                                                ? 'border-transparent text-white shadow-sm'
-                                                : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
+                                            ? 'border-transparent text-white shadow-sm'
+                                            : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
                                             }`}
                                         style={!form.isActive ? { backgroundColor: PALETTE[0] } : undefined}
                                     >

@@ -1,11 +1,11 @@
 // src/api/payments.ts
 
+import { apiClient } from '@/api/client'
 import type {
     GetPaymentsParams,
     PaymentsResponse,
     PollPaymentResponse,
 } from '@/api/types/payments'
-import { apiClient } from './client'
 
 const PAYMENTS_URL = '/v1/payments'
 
