@@ -27,6 +27,7 @@ import { Route as AuthenticatedVerificationCenterIndexRouteImport } from './rout
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedSupportIndexRouteImport } from './routes/_authenticated/support/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
+import { Route as AuthenticatedPaymentsIndexRouteImport } from './routes/_authenticated/payments/index'
 import { Route as AuthenticatedModerationIndexRouteImport } from './routes/_authenticated/moderation/index'
 import { Route as AuthenticatedJobsMarketplaceIndexRouteImport } from './routes/_authenticated/jobs-marketplace/index'
 import { Route as AuthenticatedHelpCenterIndexRouteImport } from './routes/_authenticated/help-center/index'
@@ -147,6 +148,12 @@ const AuthenticatedSettingsIndexRoute =
     id: '/',
     path: '/',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedPaymentsIndexRoute =
+  AuthenticatedPaymentsIndexRouteImport.update({
+    id: '/payments/',
+    path: '/payments/',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedModerationIndexRoute =
   AuthenticatedModerationIndexRouteImport.update({
@@ -341,6 +348,7 @@ export interface FileRoutesByFullPath {
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
   '/jobs-marketplace': typeof AuthenticatedJobsMarketplaceIndexRoute
   '/moderation': typeof AuthenticatedModerationIndexRoute
+  '/payments': typeof AuthenticatedPaymentsIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/support': typeof AuthenticatedSupportIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
@@ -386,6 +394,7 @@ export interface FileRoutesByTo {
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
   '/jobs-marketplace': typeof AuthenticatedJobsMarketplaceIndexRoute
   '/moderation': typeof AuthenticatedModerationIndexRoute
+  '/payments': typeof AuthenticatedPaymentsIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
   '/support': typeof AuthenticatedSupportIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
@@ -434,6 +443,7 @@ export interface FileRoutesById {
   '/_authenticated/help-center/': typeof AuthenticatedHelpCenterIndexRoute
   '/_authenticated/jobs-marketplace/': typeof AuthenticatedJobsMarketplaceIndexRoute
   '/_authenticated/moderation/': typeof AuthenticatedModerationIndexRoute
+  '/_authenticated/payments/': typeof AuthenticatedPaymentsIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/_authenticated/support/': typeof AuthenticatedSupportIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
@@ -482,6 +492,7 @@ export interface FileRouteTypes {
     | '/help-center'
     | '/jobs-marketplace'
     | '/moderation'
+    | '/payments'
     | '/settings/'
     | '/support'
     | '/users'
@@ -527,6 +538,7 @@ export interface FileRouteTypes {
     | '/help-center'
     | '/jobs-marketplace'
     | '/moderation'
+    | '/payments'
     | '/settings'
     | '/support'
     | '/users'
@@ -574,6 +586,7 @@ export interface FileRouteTypes {
     | '/_authenticated/help-center/'
     | '/_authenticated/jobs-marketplace/'
     | '/_authenticated/moderation/'
+    | '/_authenticated/payments/'
     | '/_authenticated/settings/'
     | '/_authenticated/support/'
     | '/_authenticated/users/'
@@ -732,6 +745,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/'
       preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/payments/': {
+      id: '/_authenticated/payments/'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof AuthenticatedPaymentsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/moderation/': {
       id: '/_authenticated/moderation/'
@@ -964,6 +984,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
   AuthenticatedJobsMarketplaceIndexRoute: typeof AuthenticatedJobsMarketplaceIndexRoute
   AuthenticatedModerationIndexRoute: typeof AuthenticatedModerationIndexRoute
+  AuthenticatedPaymentsIndexRoute: typeof AuthenticatedPaymentsIndexRoute
   AuthenticatedSupportIndexRoute: typeof AuthenticatedSupportIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedVerificationCenterIndexRoute: typeof AuthenticatedVerificationCenterIndexRoute
@@ -999,6 +1020,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedJobsMarketplaceIndexRoute:
     AuthenticatedJobsMarketplaceIndexRoute,
   AuthenticatedModerationIndexRoute: AuthenticatedModerationIndexRoute,
+  AuthenticatedPaymentsIndexRoute: AuthenticatedPaymentsIndexRoute,
   AuthenticatedSupportIndexRoute: AuthenticatedSupportIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedVerificationCenterIndexRoute:

@@ -29,6 +29,7 @@ import {
   SlidersHorizontal,
   Ruler,
   Brush,
+  CreditCard,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -161,6 +162,11 @@ export const sidebarData: SidebarData = {
               icon: TicketCheckIcon,
             }
           ]
+        },
+        {
+          title: 'Payments',
+          url: '/payments',
+          icon: CreditCard,
         },
         {
           title: 'Support',
