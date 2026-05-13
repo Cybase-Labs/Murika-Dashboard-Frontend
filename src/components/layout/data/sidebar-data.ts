@@ -27,6 +27,11 @@ import {
   UsersRound,
   MessageSquareWarning,
   SlidersHorizontal,
+  Ruler,
+  Brush,
+  CreditCard,
+  Package,
+  PlayCircle,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -121,7 +126,23 @@ export const sidebarData: SidebarData = {
         {
           title: 'Market Ecommerce',
           icon: ShoppingCart,
-          url: '/market-ecommerce',
+          items: [
+            {
+              title: 'Categories',
+              url: '/market-ecommerce/categories',
+              icon: ListIcon,
+            },
+            {
+              title: 'Colors',
+              url: '/market-ecommerce/colors',
+              icon: Brush,
+            },
+            {
+              title: 'Sizes',
+              url: '/market-ecommerce/sizes',
+              icon: Ruler,
+            },
+          ],
         },
         {
           title: 'Events',
@@ -143,6 +164,28 @@ export const sidebarData: SidebarData = {
               icon: TicketCheckIcon,
             }
           ]
+        },
+        {
+          title: 'Payments',
+          icon: CreditCard,
+          items: [
+            {
+              title: 'All Payments',
+              url: '/payments',
+              icon: CreditCard,
+            },
+            {
+              title: 'Video Payments',
+              url: '/payments/videos',
+              icon: PlayCircle,
+            },
+            {
+              title: 'Product Payments',
+              url: '/payments/products',
+              icon: Package,
+            },
+          ],
+
         },
         {
           title: 'Support',
