@@ -1,27 +1,24 @@
+// src/components/layout/main.tsx
+
 import { cn } from '@/lib/utils'
 
 type MainProps = React.HTMLAttributes<HTMLElement> & {
   fixed?: boolean
-  fluid?: boolean
-  ref?: React.Ref<HTMLElement>
 }
 
-export function Main({ fixed, className, fluid, ...props }: MainProps) {
+export function Main({ fixed, className, children, ...props }: MainProps) {
   return (
     <main
-      data-layout={fixed ? 'fixed' : 'auto'}
       className={cn(
-        'px-5 py-6 md:px-6',
-
-        // If layout is fixed, make the main container flex and grow
-        fixed && 'flex grow flex-col overflow-hidden',
-
-        // If layout is not fluid, set the max-width
-        !fluid &&
-          '@7xl/content:mx-auto @7xl/content:w-full @7xl/content:max-w-7xl',
+        'min-w-0 flex-1 overflow-x-hidden px-4 py-4 md:px-6',
+        fixed
+          ? 'h-[calc(100vh-4rem)] min-h-0 overflow-hidden'
+          : 'overflow-y-auto',
         className
       )}
       {...props}
-    />
+    >
+      {children}
+    </main>
   )
 }
