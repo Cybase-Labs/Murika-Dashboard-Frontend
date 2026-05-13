@@ -1,3 +1,5 @@
+// src/features/settings/index.tsx
+
 import { Outlet } from '@tanstack/react-router'
 import { Monitor, Bell, Palette, Wrench, UserCog } from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
@@ -40,9 +42,9 @@ const sidebarNavItems = [
 export function Settings() {
   return (
     <>
-      {/* ===== Top Heading ===== */}
-      <Header>
+      <Header fixed>
         <Search />
+
         <div className='ms-auto flex items-center space-x-4'>
           <ThemeSwitch />
           <ConfigDrawer />
@@ -50,23 +52,31 @@ export function Settings() {
         </div>
       </Header>
 
-      <Main fixed>
-        <div className='space-y-0.5'>
-          <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>
-            Settings
-          </h1>
-          <p className='text-muted-foreground'>
-            Manage your account settings and set e-mail preferences.
-          </p>
-        </div>
-        <Separator className='my-4 lg:my-6' />
-        <div className='flex flex-1 flex-col space-y-2 overflow-hidden md:space-y-2 lg:flex-row lg:space-y-0 lg:space-x-12'>
-          <aside className='top-0 lg:sticky lg:w-1/5'>
-            <SidebarNav items={sidebarNavItems} />
-          </aside>
-          <div className='flex w-full overflow-y-hidden p-1'>
-            <Outlet />
+      <Main fixed className='flex flex-col'>
+        <div className='shrink-0'>
+          <div className='space-y-0.5'>
+            <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>
+              Settings
+            </h1>
+
+            <p className='text-muted-foreground'>
+              Manage your account settings and set e-mail preferences.
+            </p>
           </div>
+
+          <Separator className='my-4 lg:my-6' />
+        </div>
+
+        <div className='flex min-h-0 flex-1 overflow-hidden'>
+          <aside className='hidden w-64 shrink-0 border-r bg-background lg:block'>
+            <div className='h-full overflow-y-auto pr-4'>
+              <SidebarNav items={sidebarNavItems} />
+            </div>
+          </aside>
+
+          <section className='min-w-0 flex-1 overflow-y-auto px-0 pb-6 lg:px-6'>
+            <Outlet />
+          </section>
         </div>
       </Main>
     </>
