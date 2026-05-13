@@ -15,7 +15,6 @@ import {
   PlusCircle,
   Ruler,
   SearchIcon,
-  Sparkles,
   Trash2,
 } from 'lucide-react'
 

@@ -16,7 +16,6 @@ import {
     PlusCircle,
     SearchIcon,
     ShoppingBag,
-    Sparkles,
     Trash2,
 } from 'lucide-react'
 
