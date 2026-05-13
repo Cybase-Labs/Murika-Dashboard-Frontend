@@ -8,7 +8,6 @@ import {
     Loader2,
     PlayCircle,
     SearchIcon,
-    Sparkles,
     Tags,
     WalletCards,
 } from 'lucide-react'
