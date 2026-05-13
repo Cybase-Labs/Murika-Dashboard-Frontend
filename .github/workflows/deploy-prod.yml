@@ -14,7 +14,7 @@ env:
 
 jobs:
   build-and-push:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
@@ -44,9 +44,9 @@ jobs:
 
   deploy:
     needs: build-and-push
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     steps:
-      # 1. Checkout the repo so the runner has access to project files
+      # 1. Checkout the repo so the runner has access to project files 
       - name: Checkout code
         uses: actions/checkout@v4
 
