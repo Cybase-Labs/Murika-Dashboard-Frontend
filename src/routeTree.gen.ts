@@ -23,11 +23,11 @@ import { Route as authOtpRouteImport } from './routes/(auth)/otp'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as authEmailSignInRouteImport } from './routes/(auth)/email-sign-in'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
-import { Route as AuthenticatedMarketEcommerceRouteRouteImport } from './routes/_authenticated/market-ecommerce/route'
 import { Route as AuthenticatedVerificationCenterIndexRouteImport } from './routes/_authenticated/verification-center/index'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedSupportIndexRouteImport } from './routes/_authenticated/support/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
+import { Route as AuthenticatedPaymentsIndexRouteImport } from './routes/_authenticated/payments/index'
 import { Route as AuthenticatedModerationIndexRouteImport } from './routes/_authenticated/moderation/index'
 import { Route as AuthenticatedJobsMarketplaceIndexRouteImport } from './routes/_authenticated/jobs-marketplace/index'
 import { Route as AuthenticatedHelpCenterIndexRouteImport } from './routes/_authenticated/help-center/index'
@@ -36,6 +36,11 @@ import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
+import { Route as AuthenticatedPaymentsVideosRouteImport } from './routes/_authenticated/payments/videos'
+import { Route as AuthenticatedPaymentsProductsRouteImport } from './routes/_authenticated/payments/products'
+import { Route as AuthenticatedMarketEcommerceSizesRouteImport } from './routes/_authenticated/market-ecommerce/sizes'
+import { Route as AuthenticatedMarketEcommerceColorsRouteImport } from './routes/_authenticated/market-ecommerce/colors'
+import { Route as AuthenticatedMarketEcommerceCategoriesRouteImport } from './routes/_authenticated/market-ecommerce/categories'
 import { Route as AuthenticatedJobsMarketplacePostRouteImport } from './routes/_authenticated/jobs-marketplace/post'
 import { Route as AuthenticatedEventsNewRouteImport } from './routes/_authenticated/events/new'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
@@ -123,12 +128,6 @@ const AuthenticatedSettingsRouteRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedMarketEcommerceRouteRoute =
-  AuthenticatedMarketEcommerceRouteRouteImport.update({
-    id: '/market-ecommerce',
-    path: '/market-ecommerce',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedVerificationCenterIndexRoute =
   AuthenticatedVerificationCenterIndexRouteImport.update({
     id: '/verification-center/',
@@ -151,6 +150,12 @@ const AuthenticatedSettingsIndexRoute =
     id: '/',
     path: '/',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedPaymentsIndexRoute =
+  AuthenticatedPaymentsIndexRouteImport.update({
+    id: '/payments/',
+    path: '/payments/',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedModerationIndexRoute =
   AuthenticatedModerationIndexRouteImport.update({
@@ -199,6 +204,36 @@ const AuthenticatedSettingsAccountRoute =
     id: '/account',
     path: '/account',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedPaymentsVideosRoute =
+  AuthenticatedPaymentsVideosRouteImport.update({
+    id: '/payments/videos',
+    path: '/payments/videos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPaymentsProductsRoute =
+  AuthenticatedPaymentsProductsRouteImport.update({
+    id: '/payments/products',
+    path: '/payments/products',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMarketEcommerceSizesRoute =
+  AuthenticatedMarketEcommerceSizesRouteImport.update({
+    id: '/market-ecommerce/sizes',
+    path: '/market-ecommerce/sizes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMarketEcommerceColorsRoute =
+  AuthenticatedMarketEcommerceColorsRouteImport.update({
+    id: '/market-ecommerce/colors',
+    path: '/market-ecommerce/colors',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMarketEcommerceCategoriesRoute =
+  AuthenticatedMarketEcommerceCategoriesRouteImport.update({
+    id: '/market-ecommerce/categories',
+    path: '/market-ecommerce/categories',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedJobsMarketplacePostRoute =
   AuthenticatedJobsMarketplacePostRouteImport.update({
@@ -297,7 +332,6 @@ const AuthenticatedContentResourcesResourceIdEditRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/market-ecommerce': typeof AuthenticatedMarketEcommerceRouteRoute
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/email-sign-in': typeof authEmailSignInRoute
   '/forgot-password': typeof authForgotPasswordRoute
@@ -317,6 +351,11 @@ export interface FileRoutesByFullPath {
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/events/new': typeof AuthenticatedEventsNewRoute
   '/jobs-marketplace/post': typeof AuthenticatedJobsMarketplacePostRoute
+  '/market-ecommerce/categories': typeof AuthenticatedMarketEcommerceCategoriesRoute
+  '/market-ecommerce/colors': typeof AuthenticatedMarketEcommerceColorsRoute
+  '/market-ecommerce/sizes': typeof AuthenticatedMarketEcommerceSizesRoute
+  '/payments/products': typeof AuthenticatedPaymentsProductsRoute
+  '/payments/videos': typeof AuthenticatedPaymentsVideosRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
@@ -325,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
   '/jobs-marketplace': typeof AuthenticatedJobsMarketplaceIndexRoute
   '/moderation': typeof AuthenticatedModerationIndexRoute
+  '/payments': typeof AuthenticatedPaymentsIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/support': typeof AuthenticatedSupportIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
@@ -341,7 +381,6 @@ export interface FileRoutesByFullPath {
   '/content/resources/$resourceId': typeof AuthenticatedContentResourcesResourceIdIndexRoute
 }
 export interface FileRoutesByTo {
-  '/market-ecommerce': typeof AuthenticatedMarketEcommerceRouteRoute
   '/email-sign-in': typeof authEmailSignInRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
@@ -360,6 +399,11 @@ export interface FileRoutesByTo {
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/events/new': typeof AuthenticatedEventsNewRoute
   '/jobs-marketplace/post': typeof AuthenticatedJobsMarketplacePostRoute
+  '/market-ecommerce/categories': typeof AuthenticatedMarketEcommerceCategoriesRoute
+  '/market-ecommerce/colors': typeof AuthenticatedMarketEcommerceColorsRoute
+  '/market-ecommerce/sizes': typeof AuthenticatedMarketEcommerceSizesRoute
+  '/payments/products': typeof AuthenticatedPaymentsProductsRoute
+  '/payments/videos': typeof AuthenticatedPaymentsVideosRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
@@ -368,6 +412,7 @@ export interface FileRoutesByTo {
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
   '/jobs-marketplace': typeof AuthenticatedJobsMarketplaceIndexRoute
   '/moderation': typeof AuthenticatedModerationIndexRoute
+  '/payments': typeof AuthenticatedPaymentsIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
   '/support': typeof AuthenticatedSupportIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
@@ -386,7 +431,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/_authenticated/market-ecommerce': typeof AuthenticatedMarketEcommerceRouteRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/(auth)/email-sign-in': typeof authEmailSignInRoute
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
@@ -406,6 +450,11 @@ export interface FileRoutesById {
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/_authenticated/events/new': typeof AuthenticatedEventsNewRoute
   '/_authenticated/jobs-marketplace/post': typeof AuthenticatedJobsMarketplacePostRoute
+  '/_authenticated/market-ecommerce/categories': typeof AuthenticatedMarketEcommerceCategoriesRoute
+  '/_authenticated/market-ecommerce/colors': typeof AuthenticatedMarketEcommerceColorsRoute
+  '/_authenticated/market-ecommerce/sizes': typeof AuthenticatedMarketEcommerceSizesRoute
+  '/_authenticated/payments/products': typeof AuthenticatedPaymentsProductsRoute
+  '/_authenticated/payments/videos': typeof AuthenticatedPaymentsVideosRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
@@ -414,6 +463,7 @@ export interface FileRoutesById {
   '/_authenticated/help-center/': typeof AuthenticatedHelpCenterIndexRoute
   '/_authenticated/jobs-marketplace/': typeof AuthenticatedJobsMarketplaceIndexRoute
   '/_authenticated/moderation/': typeof AuthenticatedModerationIndexRoute
+  '/_authenticated/payments/': typeof AuthenticatedPaymentsIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/_authenticated/support/': typeof AuthenticatedSupportIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
@@ -432,136 +482,151 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/market-ecommerce'
-    | '/settings'
-    | '/email-sign-in'
-    | '/forgot-password'
-    | '/otp'
-    | '/reset-password-otp'
-    | '/sign-in'
-    | '/sign-in-otp'
-    | '/401'
-    | '/403'
-    | '/404'
-    | '/500'
-    | '/503'
-    | '/'
-    | '/community/groups'
-    | '/community/reports'
-    | '/community/settings'
-    | '/errors/$error'
-    | '/events/new'
-    | '/jobs-marketplace/post'
-    | '/settings/account'
-    | '/settings/appearance'
-    | '/settings/display'
-    | '/settings/notifications'
-    | '/events'
-    | '/help-center'
-    | '/jobs-marketplace'
-    | '/moderation'
-    | '/settings/'
-    | '/support'
-    | '/users'
-    | '/verification-center'
-    | '/content/resources/new-resource'
-    | '/events/$eventId/edit'
-    | '/jobs-marketplace/$opportunityId/applications'
-    | '/content/categories'
-    | '/content/featured'
-    | '/content/resources'
-    | '/content/skills'
-    | '/content/tags'
-    | '/content/resources/$resourceId/edit'
-    | '/content/resources/$resourceId'
+  | '/settings'
+  | '/email-sign-in'
+  | '/forgot-password'
+  | '/otp'
+  | '/reset-password-otp'
+  | '/sign-in'
+  | '/sign-in-otp'
+  | '/401'
+  | '/403'
+  | '/404'
+  | '/500'
+  | '/503'
+  | '/'
+  | '/community/groups'
+  | '/community/reports'
+  | '/community/settings'
+  | '/errors/$error'
+  | '/events/new'
+  | '/jobs-marketplace/post'
+  | '/market-ecommerce/categories'
+  | '/market-ecommerce/colors'
+  | '/market-ecommerce/sizes'
+  | '/payments/products'
+  | '/payments/videos'
+  | '/settings/account'
+  | '/settings/appearance'
+  | '/settings/display'
+  | '/settings/notifications'
+  | '/events'
+  | '/help-center'
+  | '/jobs-marketplace'
+  | '/moderation'
+  | '/payments'
+  | '/settings/'
+  | '/support'
+  | '/users'
+  | '/verification-center'
+  | '/content/resources/new-resource'
+  | '/events/$eventId/edit'
+  | '/jobs-marketplace/$opportunityId/applications'
+  | '/content/categories'
+  | '/content/featured'
+  | '/content/resources'
+  | '/content/skills'
+  | '/content/tags'
+  | '/content/resources/$resourceId/edit'
+  | '/content/resources/$resourceId'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/market-ecommerce'
-    | '/email-sign-in'
-    | '/forgot-password'
-    | '/otp'
-    | '/reset-password-otp'
-    | '/sign-in'
-    | '/sign-in-otp'
-    | '/401'
-    | '/403'
-    | '/404'
-    | '/500'
-    | '/503'
-    | '/'
-    | '/community/groups'
-    | '/community/reports'
-    | '/community/settings'
-    | '/errors/$error'
-    | '/events/new'
-    | '/jobs-marketplace/post'
-    | '/settings/account'
-    | '/settings/appearance'
-    | '/settings/display'
-    | '/settings/notifications'
-    | '/events'
-    | '/help-center'
-    | '/jobs-marketplace'
-    | '/moderation'
-    | '/settings'
-    | '/support'
-    | '/users'
-    | '/verification-center'
-    | '/content/resources/new-resource'
-    | '/events/$eventId/edit'
-    | '/jobs-marketplace/$opportunityId/applications'
-    | '/content/categories'
-    | '/content/featured'
-    | '/content/resources'
-    | '/content/skills'
-    | '/content/tags'
-    | '/content/resources/$resourceId/edit'
-    | '/content/resources/$resourceId'
+  | '/email-sign-in'
+  | '/forgot-password'
+  | '/otp'
+  | '/reset-password-otp'
+  | '/sign-in'
+  | '/sign-in-otp'
+  | '/401'
+  | '/403'
+  | '/404'
+  | '/500'
+  | '/503'
+  | '/'
+  | '/community/groups'
+  | '/community/reports'
+  | '/community/settings'
+  | '/errors/$error'
+  | '/events/new'
+  | '/jobs-marketplace/post'
+  | '/market-ecommerce/categories'
+  | '/market-ecommerce/colors'
+  | '/market-ecommerce/sizes'
+  | '/payments/products'
+  | '/payments/videos'
+  | '/settings/account'
+  | '/settings/appearance'
+  | '/settings/display'
+  | '/settings/notifications'
+  | '/events'
+  | '/help-center'
+  | '/jobs-marketplace'
+  | '/moderation'
+  | '/payments'
+  | '/settings'
+  | '/support'
+  | '/users'
+  | '/verification-center'
+  | '/content/resources/new-resource'
+  | '/events/$eventId/edit'
+  | '/jobs-marketplace/$opportunityId/applications'
+  | '/content/categories'
+  | '/content/featured'
+  | '/content/resources'
+  | '/content/skills'
+  | '/content/tags'
+  | '/content/resources/$resourceId/edit'
+  | '/content/resources/$resourceId'
   id:
-    | '__root__'
-    | '/_authenticated'
-    | '/_authenticated/market-ecommerce'
-    | '/_authenticated/settings'
-    | '/(auth)/email-sign-in'
-    | '/(auth)/forgot-password'
-    | '/(auth)/otp'
-    | '/(auth)/reset-password-otp'
-    | '/(auth)/sign-in'
-    | '/(auth)/sign-in-otp'
-    | '/(errors)/401'
-    | '/(errors)/403'
-    | '/(errors)/404'
-    | '/(errors)/500'
-    | '/(errors)/503'
-    | '/_authenticated/'
-    | '/_authenticated/community/groups'
-    | '/_authenticated/community/reports'
-    | '/_authenticated/community/settings'
-    | '/_authenticated/errors/$error'
-    | '/_authenticated/events/new'
-    | '/_authenticated/jobs-marketplace/post'
-    | '/_authenticated/settings/account'
-    | '/_authenticated/settings/appearance'
-    | '/_authenticated/settings/display'
-    | '/_authenticated/settings/notifications'
-    | '/_authenticated/events/'
-    | '/_authenticated/help-center/'
-    | '/_authenticated/jobs-marketplace/'
-    | '/_authenticated/moderation/'
-    | '/_authenticated/settings/'
-    | '/_authenticated/support/'
-    | '/_authenticated/users/'
-    | '/_authenticated/verification-center/'
-    | '/_authenticated/content/resources/new-resource'
-    | '/_authenticated/events/$eventId/edit'
-    | '/_authenticated/jobs-marketplace/$opportunityId/applications'
-    | '/_authenticated/content/categories/'
-    | '/_authenticated/content/featured/'
-    | '/_authenticated/content/resources/'
-    | '/_authenticated/content/skills/'
-    | '/_authenticated/content/tags/'
-    | '/_authenticated/content/resources/$resourceId/edit'
-    | '/_authenticated/content/resources/$resourceId/'
+  | '__root__'
+  | '/_authenticated'
+  | '/_authenticated/settings'
+  | '/(auth)/email-sign-in'
+  | '/(auth)/forgot-password'
+  | '/(auth)/otp'
+  | '/(auth)/reset-password-otp'
+  | '/(auth)/sign-in'
+  | '/(auth)/sign-in-otp'
+  | '/(errors)/401'
+  | '/(errors)/403'
+  | '/(errors)/404'
+  | '/(errors)/500'
+  | '/(errors)/503'
+  | '/_authenticated/'
+  | '/_authenticated/community/groups'
+  | '/_authenticated/community/reports'
+  | '/_authenticated/community/settings'
+  | '/_authenticated/errors/$error'
+  | '/_authenticated/events/new'
+  | '/_authenticated/jobs-marketplace/post'
+  | '/_authenticated/market-ecommerce/categories'
+  | '/_authenticated/market-ecommerce/colors'
+  | '/_authenticated/market-ecommerce/sizes'
+  | '/_authenticated/payments/products'
+  | '/_authenticated/payments/videos'
+  | '/_authenticated/settings/account'
+  | '/_authenticated/settings/appearance'
+  | '/_authenticated/settings/display'
+  | '/_authenticated/settings/notifications'
+  | '/_authenticated/events/'
+  | '/_authenticated/help-center/'
+  | '/_authenticated/jobs-marketplace/'
+  | '/_authenticated/moderation/'
+  | '/_authenticated/payments/'
+  | '/_authenticated/settings/'
+  | '/_authenticated/support/'
+  | '/_authenticated/users/'
+  | '/_authenticated/verification-center/'
+  | '/_authenticated/content/resources/new-resource'
+  | '/_authenticated/events/$eventId/edit'
+  | '/_authenticated/jobs-marketplace/$opportunityId/applications'
+  | '/_authenticated/content/categories/'
+  | '/_authenticated/content/featured/'
+  | '/_authenticated/content/resources/'
+  | '/_authenticated/content/skills/'
+  | '/_authenticated/content/tags/'
+  | '/_authenticated/content/resources/$resourceId/edit'
+  | '/_authenticated/content/resources/$resourceId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -679,13 +744,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/market-ecommerce': {
-      id: '/_authenticated/market-ecommerce'
-      path: '/market-ecommerce'
-      fullPath: '/market-ecommerce'
-      preLoaderRoute: typeof AuthenticatedMarketEcommerceRouteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/verification-center/': {
       id: '/_authenticated/verification-center/'
       path: '/verification-center'
@@ -713,6 +771,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/'
       preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/payments/': {
+      id: '/_authenticated/payments/'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof AuthenticatedPaymentsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/moderation/': {
       id: '/_authenticated/moderation/'
@@ -769,6 +834,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/account'
       preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/payments/videos': {
+      id: '/_authenticated/payments/videos'
+      path: '/payments/videos'
+      fullPath: '/payments/videos'
+      preLoaderRoute: typeof AuthenticatedPaymentsVideosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payments/products': {
+      id: '/_authenticated/payments/products'
+      path: '/payments/products'
+      fullPath: '/payments/products'
+      preLoaderRoute: typeof AuthenticatedPaymentsProductsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/market-ecommerce/sizes': {
+      id: '/_authenticated/market-ecommerce/sizes'
+      path: '/market-ecommerce/sizes'
+      fullPath: '/market-ecommerce/sizes'
+      preLoaderRoute: typeof AuthenticatedMarketEcommerceSizesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/market-ecommerce/colors': {
+      id: '/_authenticated/market-ecommerce/colors'
+      path: '/market-ecommerce/colors'
+      fullPath: '/market-ecommerce/colors'
+      preLoaderRoute: typeof AuthenticatedMarketEcommerceColorsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/market-ecommerce/categories': {
+      id: '/_authenticated/market-ecommerce/categories'
+      path: '/market-ecommerce/categories'
+      fullPath: '/market-ecommerce/categories'
+      preLoaderRoute: typeof AuthenticatedMarketEcommerceCategoriesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/jobs-marketplace/post': {
       id: '/_authenticated/jobs-marketplace/post'
@@ -894,14 +994,14 @@ interface AuthenticatedSettingsRouteRouteChildren {
 }
 
 const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteChildren =
-  {
-    AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
-    AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
-    AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
-    AuthenticatedSettingsNotificationsRoute:
-      AuthenticatedSettingsNotificationsRoute,
-    AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
-  }
+{
+  AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
+  AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
+  AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
+  AuthenticatedSettingsNotificationsRoute:
+    AuthenticatedSettingsNotificationsRoute,
+  AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
+}
 
 const AuthenticatedSettingsRouteRouteWithChildren =
   AuthenticatedSettingsRouteRoute._addFileChildren(
@@ -909,7 +1009,6 @@ const AuthenticatedSettingsRouteRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedMarketEcommerceRouteRoute: typeof AuthenticatedMarketEcommerceRouteRoute
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedCommunityGroupsRoute: typeof AuthenticatedCommunityGroupsRoute
@@ -918,10 +1017,16 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
   AuthenticatedEventsNewRoute: typeof AuthenticatedEventsNewRoute
   AuthenticatedJobsMarketplacePostRoute: typeof AuthenticatedJobsMarketplacePostRoute
+  AuthenticatedMarketEcommerceCategoriesRoute: typeof AuthenticatedMarketEcommerceCategoriesRoute
+  AuthenticatedMarketEcommerceColorsRoute: typeof AuthenticatedMarketEcommerceColorsRoute
+  AuthenticatedMarketEcommerceSizesRoute: typeof AuthenticatedMarketEcommerceSizesRoute
+  AuthenticatedPaymentsProductsRoute: typeof AuthenticatedPaymentsProductsRoute
+  AuthenticatedPaymentsVideosRoute: typeof AuthenticatedPaymentsVideosRoute
   AuthenticatedEventsIndexRoute: typeof AuthenticatedEventsIndexRoute
   AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
   AuthenticatedJobsMarketplaceIndexRoute: typeof AuthenticatedJobsMarketplaceIndexRoute
   AuthenticatedModerationIndexRoute: typeof AuthenticatedModerationIndexRoute
+  AuthenticatedPaymentsIndexRoute: typeof AuthenticatedPaymentsIndexRoute
   AuthenticatedSupportIndexRoute: typeof AuthenticatedSupportIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedVerificationCenterIndexRoute: typeof AuthenticatedVerificationCenterIndexRoute
@@ -938,8 +1043,6 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedMarketEcommerceRouteRoute:
-    AuthenticatedMarketEcommerceRouteRoute,
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedCommunityGroupsRoute: AuthenticatedCommunityGroupsRoute,
@@ -948,11 +1051,20 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
   AuthenticatedEventsNewRoute: AuthenticatedEventsNewRoute,
   AuthenticatedJobsMarketplacePostRoute: AuthenticatedJobsMarketplacePostRoute,
+  AuthenticatedMarketEcommerceCategoriesRoute:
+    AuthenticatedMarketEcommerceCategoriesRoute,
+  AuthenticatedMarketEcommerceColorsRoute:
+    AuthenticatedMarketEcommerceColorsRoute,
+  AuthenticatedMarketEcommerceSizesRoute:
+    AuthenticatedMarketEcommerceSizesRoute,
+  AuthenticatedPaymentsProductsRoute: AuthenticatedPaymentsProductsRoute,
+  AuthenticatedPaymentsVideosRoute: AuthenticatedPaymentsVideosRoute,
   AuthenticatedEventsIndexRoute: AuthenticatedEventsIndexRoute,
   AuthenticatedHelpCenterIndexRoute: AuthenticatedHelpCenterIndexRoute,
   AuthenticatedJobsMarketplaceIndexRoute:
     AuthenticatedJobsMarketplaceIndexRoute,
   AuthenticatedModerationIndexRoute: AuthenticatedModerationIndexRoute,
+  AuthenticatedPaymentsIndexRoute: AuthenticatedPaymentsIndexRoute,
   AuthenticatedSupportIndexRoute: AuthenticatedSupportIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedVerificationCenterIndexRoute:
