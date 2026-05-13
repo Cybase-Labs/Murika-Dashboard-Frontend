@@ -18,7 +18,6 @@ import {
     RefreshCcw,
     SearchIcon,
     ShieldCheck,
-    Sparkles,
     WalletCards,
     XCircle,
 } from 'lucide-react'
