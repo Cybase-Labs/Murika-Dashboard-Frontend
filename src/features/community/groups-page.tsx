@@ -757,9 +757,8 @@ export function CommunityGroupsPage() {
                     <button
                       type='button'
                       onClick={() => setGroupForm((prev) => ({ ...prev, is_active: true }))}
-                      className={`rounded-lg border p-3 text-left transition ${
-                        groupForm.is_active ? 'border-transparent text-white shadow-sm' : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
-                      }`}
+                      className={`rounded-lg border p-3 text-left transition ${groupForm.is_active ? 'border-transparent text-white shadow-sm' : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
+                        }`}
                       style={groupForm.is_active ? { backgroundColor: PALETTE[3] } : undefined}
                     >
                       <div className='flex items-center gap-2 text-sm font-medium'>
@@ -773,9 +772,8 @@ export function CommunityGroupsPage() {
                     <button
                       type='button'
                       onClick={() => setGroupForm((prev) => ({ ...prev, is_active: false }))}
-                      className={`rounded-lg border p-3 text-left transition ${
-                        !groupForm.is_active ? 'border-transparent text-white shadow-sm' : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
-                      }`}
+                      className={`rounded-lg border p-3 text-left transition ${!groupForm.is_active ? 'border-transparent text-white shadow-sm' : 'border-border/60 bg-background text-foreground hover:bg-muted/30'
+                        }`}
                       style={!groupForm.is_active ? { backgroundColor: PALETTE[0] } : undefined}
                     >
                       <div className='flex items-center gap-2 text-sm font-medium'>

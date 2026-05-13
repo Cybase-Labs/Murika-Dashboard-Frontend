@@ -784,403 +784,583 @@ export function Dashboard() {
       <Main
         fluid
         fixed
-       className='flex flex-1 flex-col overflow-y-auto bg-background py-8 dark:bg-sidebar'
-  style={{ fontFamily: "'DM Sans', sans-serif" }}
+        className='flex flex-1 flex-col overflow-y-auto bg-background py-8 dark:bg-sidebar'
+        style={{ fontFamily: "'DM Sans', sans-serif" }}
       >
         <div className='mx-auto flex w-full max-w-[88rem] flex-col gap-10 px-0 sm:px-3'>
           {/* ── Page header ── */}
-<div className='dash-animate-fadeUp flex flex-wrap items-start justify-between gap-4' style={{ animationDelay: '0ms' }}>
-  <div>
-    <h1
-      className='dm-sans text-4xl sm:text-5xl font-semibold tracking-tight text-foreground dark:text-white'
-      style={{ lineHeight: 1.05, letterSpacing: '-0.02em' }}
-    >
-      Operations Dashboard
-    </h1>
-    <p className='mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground dm-sans font-light dark:text-neutral-400'>
-      Action-focused overview for signups, marketplace, moderation, and trust.
-      Use the period switcher above to filter all metrics and charts.
-    </p>
-  </div>
-  {selectedPeriod === 'custom' && (
-    <div className='dash-animate-fadeIn flex flex-col gap-2'>
-      <div className='flex flex-wrap gap-2'>
-        <DatePicker selected={customStartDate} onSelect={setCustomStartDate} placeholder='Start date' />
-        <DatePicker selected={customEndDate} onSelect={setCustomEndDate} placeholder='End date' />
-      </div>
-      {!isCustomRangeValid && <p className='text-xs text-muted-foreground dark:text-neutral-500'>Select start and end dates to load custom stats.</p>}
-    </div>
-  )}
-</div>
-{/* ── Section nav ── */}
-<div
-  className='dash-animate-fadeUp dm-sans'
-  style={{ animationDelay: '60ms' }}
->
-  <div className='flex items-center gap-1 border-b border-border dark:border-neutral-800'>
-    {sectionNav.map((item, i) => (
-      <Link
-        key={item.title}
-        to={item.href}
-        className='dm-sans relative px-5 py-3 text-sm font-medium transition-colors duration-200'
-        style={{
-          color: item.isActive ? 'var(--foreground)' : 'var(--muted-foreground)',
-          animationDelay: `${i * 40}ms`,
-        }}
-      >
-        {item.title}
-        {item.isActive && (
-          <span
-            className='absolute bottom-0 left-0 right-0 h-px'
-            style={{ backgroundColor: 'currentColor' }}
-          />
-        )}
-      </Link>
-    ))}
-  </div>
-</div>
+          <div className='dash-animate-fadeUp flex flex-wrap items-start justify-between gap-4' style={{ animationDelay: '0ms' }}>
+            <div>
+              <h1
+                className='dm-sans text-4xl sm:text-5xl font-semibold tracking-tight text-foreground dark:text-white'
+                style={{ lineHeight: 1.05, letterSpacing: '-0.02em' }}
+              >
+                Operations Dashboard
+              </h1>
+              <p className='mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground dm-sans font-light dark:text-neutral-400'>
+                Action-focused overview for signups, marketplace, moderation, and trust.
+                Use the period switcher above to filter all metrics and charts.
+              </p>
+            </div>
+            {selectedPeriod === 'custom' && (
+              <div className='dash-animate-fadeIn flex flex-col gap-2'>
+                <div className='flex flex-wrap gap-2'>
+                  <DatePicker selected={customStartDate} onSelect={setCustomStartDate} placeholder='Start date' />
+                  <DatePicker selected={customEndDate} onSelect={setCustomEndDate} placeholder='End date' />
+                </div>
+                {!isCustomRangeValid && <p className='text-xs text-muted-foreground dark:text-neutral-500'>Select start and end dates to load custom stats.</p>}
+              </div>
+            )}
+          </div>
+          {/* ── Section nav ── */}
+          <div
+            className='dash-animate-fadeUp dm-sans'
+            style={{ animationDelay: '60ms' }}
+          >
+            <div className='flex items-center gap-1 border-b border-border dark:border-neutral-800'>
+              {sectionNav.map((item, i) => (
+                <Link
+                  key={item.title}
+                  to={item.href}
+                  className='dm-sans relative px-5 py-3 text-sm font-medium transition-colors duration-200'
+                  style={{
+                    color: item.isActive ? 'var(--foreground)' : 'var(--muted-foreground)',
+                    animationDelay: `${i * 40}ms`,
+                  }}
+                >
+                  {item.title}
+                  {item.isActive && (
+                    <span
+                      className='absolute bottom-0 left-0 right-0 h-px'
+                      style={{ backgroundColor: 'currentColor' }}
+                    />
+                  )}
+                </Link>
+              ))}
+            </div>
+          </div>
 
-        {/* ══════════════════ OVERVIEW ══════════════════ */}
-        {selectedSection === 'overview' && (
-          <div className='space-y-10'>
-            {(['User Growth', 'Marketplace Activity', 'Content'] as const).map((group, groupIdx) => {
-              const groupMetrics = metrics.filter((m) => m.group === group)
-              if (groupMetrics.length === 0) return null
-              const meta = GROUP_META[group]
-              const GroupIcon = meta.icon
-              return (
-                <div key={group} className='space-y-4 dash-animate-fadeUp' style={{ animationDelay: `${groupIdx * 80}ms` }}>
-                  {/* Group header */}
-                  <div className='flex items-center gap-3'>
-                    <div className='flex items-center gap-2.5 flex-shrink-0'>
-                      <div className='rounded-lg p-1.5' style={{ backgroundColor: `${meta.color}18` }}>
-                        <GroupIcon size={14} style={{ color: meta.color }} />
+          {/* ══════════════════ OVERVIEW ══════════════════ */}
+          {selectedSection === 'overview' && (
+            <div className='space-y-10'>
+              {(['User Growth', 'Marketplace Activity', 'Content'] as const).map((group, groupIdx) => {
+                const groupMetrics = metrics.filter((m) => m.group === group)
+                if (groupMetrics.length === 0) return null
+                const meta = GROUP_META[group]
+                const GroupIcon = meta.icon
+                return (
+                  <div key={group} className='space-y-4 dash-animate-fadeUp' style={{ animationDelay: `${groupIdx * 80}ms` }}>
+                    {/* Group header */}
+                    <div className='flex items-center gap-3'>
+                      <div className='flex items-center gap-2.5 flex-shrink-0'>
+                        <div className='rounded-lg p-1.5' style={{ backgroundColor: `${meta.color}18` }}>
+                          <GroupIcon size={14} style={{ color: meta.color }} />
+                        </div>
+                        <div>
+                          <h2 className='text-xs font-bold tracking-widest text-muted-foreground uppercase dark:text-neutral-400'>{group}</h2>
+                        </div>
                       </div>
-                      <div>
-                        <h2 className='text-xs font-bold tracking-widest text-muted-foreground uppercase dark:text-neutral-400'>{group}</h2>
-                      </div>
+                      <div className='flex-1 border-t border-border dark:border-neutral-700' />
                     </div>
-                    <div className='flex-1 border-t border-border dark:border-neutral-700' />
-                  </div>
 
-                  {/* Metric cards */}
-                  <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
-                    {groupMetrics.map((metric, idx) => {
-                      const Icon = metric.icon
-                      const deltaIsGood = metric.trend === metric.goodTrend
-                      const trendColor = deltaIsGood ? '#22c55e' : PALETTE[0]
-                      const TrendIcon = metric.trend === 'up' ? TrendingUp : TrendingDown
-                      return (
-                        <Link
-                          key={metric.title}
-                          to={metric.drillDownTo ?? '/'}
-                          className='block'
-                          style={{ animationDelay: `${groupIdx * 80 + idx * 40}ms` }}
-                        >
-                          <div
-                            className='dash-metric-card group rounded-2xl border border-border bg-card shadow-sm dark:border-neutral-700 dark:bg-neutral-900/75'
-                            style={{ borderTopWidth: 2, borderTopColor: metric.accent }}
+                    {/* Metric cards */}
+                    <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
+                      {groupMetrics.map((metric, idx) => {
+                        const Icon = metric.icon
+                        const deltaIsGood = metric.trend === metric.goodTrend
+                        const trendColor = deltaIsGood ? '#22c55e' : PALETTE[0]
+                        const TrendIcon = metric.trend === 'up' ? TrendingUp : TrendingDown
+                        return (
+                          <Link
+                            key={metric.title}
+                            to={metric.drillDownTo ?? '/'}
+                            className='block'
+                            style={{ animationDelay: `${groupIdx * 80 + idx * 40}ms` }}
                           >
-                            <div className='flex items-start justify-between gap-4 p-5'>
-                              <div className='flex-1 min-w-0'>
-                                <p className='mb-3 text-[11px] font-semibold tracking-widest text-muted-foreground uppercase dm-sans dark:text-neutral-400'>
-                                  {metric.title}
-                                </p>
-                                <p
-                                  className='text-4xl text-foreground dark:text-white dm-sans'
-                                  style={{ lineHeight: 1 }}
-                                >
-                                  <AnimatedNumber value={metric.value} />
-                                </p>
-                                {metric.delta && (
-                                  <div className='mt-3 flex items-center gap-1.5'>
-                                    <div
-                                      className='inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold'
-                                      style={{ backgroundColor: `${trendColor}18`, color: trendColor }}
-                                    >
-                                      <TrendIcon size={10} />
-                                      {metric.delta}
+                            <div
+                              className='dash-metric-card group rounded-2xl border border-border bg-card shadow-sm dark:border-neutral-700 dark:bg-neutral-900/75'
+                              style={{ borderTopWidth: 2, borderTopColor: metric.accent }}
+                            >
+                              <div className='flex items-start justify-between gap-4 p-5'>
+                                <div className='flex-1 min-w-0'>
+                                  <p className='mb-3 text-[11px] font-semibold tracking-widest text-muted-foreground uppercase dm-sans dark:text-neutral-400'>
+                                    {metric.title}
+                                  </p>
+                                  <p
+                                    className='text-4xl text-foreground dark:text-white dm-sans'
+                                    style={{ lineHeight: 1 }}
+                                  >
+                                    <AnimatedNumber value={metric.value} />
+                                  </p>
+                                  {metric.delta && (
+                                    <div className='mt-3 flex items-center gap-1.5'>
+                                      <div
+                                        className='inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold'
+                                        style={{ backgroundColor: `${trendColor}18`, color: trendColor }}
+                                      >
+                                        <TrendIcon size={10} />
+                                        {metric.delta}
+                                      </div>
+                                      <span className='text-[10px] font-medium text-muted-foreground dark:text-neutral-400'>vs prev period</span>
                                     </div>
-                                    <span className='text-[10px] font-medium text-muted-foreground dark:text-neutral-400'>vs prev period</span>
-                                  </div>
-                                )}
-                              </div>
-                              <div
-                                className='dash-icon-pill rounded-2xl p-3 text-white shadow-lg flex-shrink-0'
-                                style={{ backgroundColor: metric.accent }}
-                              >
-                                <Icon size={18} strokeWidth={1.75} />
+                                  )}
+                                </div>
+                                <div
+                                  className='dash-icon-pill rounded-2xl p-3 text-white shadow-lg flex-shrink-0'
+                                  style={{ backgroundColor: metric.accent }}
+                                >
+                                  <Icon size={18} strokeWidth={1.75} />
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </Link>
+                          </Link>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })}
+
+              {/* ── Account Creation Chart ── */}
+              <div className='dash-animate-fadeUp dash-card-glow overflow-hidden rounded-2xl border border-border bg-card shadow-sm dark:border-neutral-700 dark:bg-neutral-900/75' style={{ animationDelay: '280ms' }}>
+                <div className='border-b border-border bg-muted/40 px-6 py-5 dark:border-neutral-700 dark:bg-neutral-900/70'>
+                  <div className='flex items-start justify-between gap-4'>
+                    <div>
+                      <h3 className='text-xl font-semibold text-foreground dark:text-white dm-sans'>Account Creation Over Time</h3>
+                      <p className='mt-1 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>New registrations by profile type across the selected period</p>
+                    </div>
+                    <div className='flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 dark:border-neutral-700 dark:bg-neutral-800'>
+                      <BarChart3 size={12} className='text-muted-foreground dark:text-neutral-400' />
+                      <span className='text-[10px] font-semibold tracking-wide text-muted-foreground uppercase dark:text-neutral-300'>Trend</span>
+                    </div>
+                  </div>
+                  <div className='mt-4 flex flex-wrap gap-2'>
+                    {([
+                      { key: 'creatives', label: 'Creatives', color: PALETTE[0] },
+                      { key: 'hubs', label: 'Hubs', color: PALETTE[4] },
+                      { key: 'supporters', label: 'Supporters', color: PALETTE[1] },
+                      { key: 'clients', label: 'Clients', color: PALETTE[5] },
+                    ] as const satisfies ReadonlyArray<{ key: AccountOverviewKey; label: string; color: string }>).map(({ key, label, color }) => {
+                      const total = accountCreationData.reduce((sum: number, d: AccountCreationOverviewPointDTO) => sum + d[key], 0)
+                      return (
+                        <div key={key} className='flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5 text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-800'>
+                          <span className='h-2 w-2 rounded-full flex-shrink-0' style={{ backgroundColor: color }} />
+                          <span className='font-medium text-muted-foreground dark:text-neutral-300 dm-sans'>{label}</span>
+                          <span className='font-bold text-foreground dark:text-white tabular-nums dm-sans'>{new Intl.NumberFormat().format(total)}</span>
+                        </div>
                       )
                     })}
                   </div>
                 </div>
-              )
-            })}
+                <div className='h-[220px] sm:h-[280px] pt-6 px-2 pb-2'>
+                  {accountCreationData.length > 0 ? (
+                    <ResponsiveContainer width='100%' height='100%'>
+                      <LineChart data={accountCreationData} margin={{ top: 4, right: 16, left: -8, bottom: 0 }}>
+                        <defs>
+                          {[
+                            { id: 'grad-creative', color: PALETTE[0] },
+                            { id: 'grad-hubs', color: PALETTE[4] },
+                            { id: 'grad-supporters', color: PALETTE[1] },
+                            { id: 'grad-clients', color: PALETTE[5] },
+                          ].map(({ id, color }) => (
+                            <linearGradient key={id} id={id} x1='0' y1='0' x2='0' y2='1'>
+                              <stop offset='0%' stopColor={color} stopOpacity={0.15} />
+                              <stop offset='100%' stopColor={color} stopOpacity={0} />
+                            </linearGradient>
+                          ))}
+                        </defs>
+                        <XAxis dataKey='label' tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }} axisLine={false} tickLine={false} width={30} />
+                        <Tooltip content={<ChartTooltip />} />
+                        <Line type='monotone' dataKey='creatives' stroke={PALETTE[0]} strokeWidth={2.5} name='Creatives' dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: PALETTE[0] }} />
+                        <Line type='monotone' dataKey='hubs' stroke={PALETTE[4]} strokeWidth={2.5} name='Hubs' dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: PALETTE[4] }} />
+                        <Line type='monotone' dataKey='supporters' stroke={PALETTE[1]} strokeWidth={2} name='Supporters' dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: PALETTE[1] }} strokeDasharray='0' />
+                        <Line type='monotone' dataKey='clients' stroke={PALETTE[5]} strokeWidth={2} name='Clients' dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: PALETTE[5] }} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className='flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground dark:text-neutral-400'>
+                      {accountCreationQuery.isLoading ? (
+                        <><div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' /><span className='dm-sans'>Loading chart…</span></>
+                      ) : <span className='dm-sans'>No data for this period</span>}
+                    </div>
+                  )}
+                </div>
+              </div>
 
-            {/* ── Account Creation Chart ── */}
-            <div className='dash-animate-fadeUp dash-card-glow overflow-hidden rounded-2xl border border-border bg-card shadow-sm dark:border-neutral-700 dark:bg-neutral-900/75' style={{ animationDelay: '280ms' }}>
-              <div className='border-b border-border bg-muted/40 px-6 py-5 dark:border-neutral-700 dark:bg-neutral-900/70'>
-                <div className='flex items-start justify-between gap-4'>
+              {/* ── Jobs & Applications Chart ── */}
+              <div className='dash-animate-fadeUp dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75' style={{ animationDelay: '340ms' }}>
+                <div className='border-b border-border bg-muted/40 px-6 py-5 dark:border-neutral-700 dark:bg-neutral-900/70'>
                   <div>
-                    <h3 className='text-xl font-semibold text-foreground dark:text-white dm-sans'>Account Creation Over Time</h3>
-                    <p className='mt-1 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>New registrations by profile type across the selected period</p>
+                    <h3 className='text-xl text-foreground dark:text-white dm-sans'>Jobs & Applications</h3>
+                    <p className='mt-1 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Marketplace health — postings stacked by status, applications as a trend line</p>
                   </div>
-                  <div className='flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 dark:border-neutral-700 dark:bg-neutral-800'>
-                    <BarChart3 size={12} className='text-muted-foreground dark:text-neutral-400' />
-                    <span className='text-[10px] font-semibold tracking-wide text-muted-foreground uppercase dark:text-neutral-300'>Trend</span>
+                  <div className='mt-4 flex flex-wrap gap-2'>
+                    {([
+                      { key: 'approved_jobs', label: 'Approved', color: PALETTE[3] },
+                      { key: 'pending_jobs', label: 'Pending', color: PALETTE[2] },
+                      { key: 'applications', label: 'Applications', color: PALETTE[0] },
+                    ] as const satisfies ReadonlyArray<{ key: JobsOverviewKey; label: string; color: string }>).map(({ key, label, color }) => {
+                      const total = jobsApplicationsData.reduce((sum: number, d: JobsApplicationsOverviewPointDTO) => sum + d[key], 0)
+                      return (
+                        <div key={key} className='flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5 text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-800'>
+                          <span className='h-2 w-2 rounded-full flex-shrink-0' style={{ backgroundColor: color }} />
+                          <span className='font-medium text-muted-foreground dark:text-neutral-300 dm-sans'>{label}</span>
+                          <span className='font-bold text-foreground dark:text-white tabular-nums dm-sans'>{new Intl.NumberFormat().format(total)}</span>
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
-                <div className='mt-4 flex flex-wrap gap-2'>
-                  {([
-                    { key: 'creatives', label: 'Creatives', color: PALETTE[0] },
-                    { key: 'hubs', label: 'Hubs', color: PALETTE[4] },
-                    { key: 'supporters', label: 'Supporters', color: PALETTE[1] },
-                    { key: 'clients', label: 'Clients', color: PALETTE[5] },
-                  ] as const satisfies ReadonlyArray<{ key: AccountOverviewKey; label: string; color: string }>).map(({ key, label, color }) => {
-                    const total = accountCreationData.reduce((sum: number, d: AccountCreationOverviewPointDTO) => sum + d[key], 0)
-                    return (
-                      <div key={key} className='flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5 text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-800'>
-                        <span className='h-2 w-2 rounded-full flex-shrink-0' style={{ backgroundColor: color }} />
-                        <span className='font-medium text-muted-foreground dark:text-neutral-300 dm-sans'>{label}</span>
-                        <span className='font-bold text-foreground dark:text-white tabular-nums dm-sans'>{new Intl.NumberFormat().format(total)}</span>
-                      </div>
-                    )
-                  })}
+                <div className='h-[220px] sm:h-[280px] pt-6 px-2 pb-2'>
+                  {jobsApplicationsData.length > 0 ? (
+                    <ResponsiveContainer width='100%' height='100%'>
+                      <ComposedChart data={jobsApplicationsData} margin={{ top: 4, right: 16, left: -8, bottom: 0 }} barCategoryGap='35%'>
+                        <XAxis dataKey='label' tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }} axisLine={false} tickLine={false} width={30} allowDecimals={false} />
+                        <Tooltip content={<ChartTooltip />} />
+                        <Bar dataKey='approved_jobs' stackId='jobs' fill={PALETTE[3]} name='Approved Jobs' radius={[0, 0, 0, 0]} />
+                        <Bar dataKey='pending_jobs' stackId='jobs' fill={PALETTE[2]} name='Pending Jobs' radius={[4, 4, 0, 0]} />
+                        <Line type='monotone' dataKey='applications' stroke={PALETTE[0]} strokeWidth={2.5} name='Applications' dot={{ r: 3, fill: PALETTE[0], strokeWidth: 0 }} activeDot={{ r: 5, strokeWidth: 0 }} connectNulls={false} />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className='flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground dark:text-neutral-400'>
+                      {jobsApplicationsQuery.isLoading ? (
+                        <><div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' /><span className='dm-sans'>Loading chart…</span></>
+                      ) : <span className='dm-sans'>No data for this period</span>}
+                    </div>
+                  )}
                 </div>
-              </div>
-              <div className='h-[220px] sm:h-[280px] pt-6 px-2 pb-2'>
-                {accountCreationData.length > 0 ? (
-                  <ResponsiveContainer width='100%' height='100%'>
-                    <LineChart data={accountCreationData} margin={{ top: 4, right: 16, left: -8, bottom: 0 }}>
-                      <defs>
-                        {[
-                          { id: 'grad-creative', color: PALETTE[0] },
-                          { id: 'grad-hubs', color: PALETTE[4] },
-                          { id: 'grad-supporters', color: PALETTE[1] },
-                          { id: 'grad-clients', color: PALETTE[5] },
-                        ].map(({ id, color }) => (
-                          <linearGradient key={id} id={id} x1='0' y1='0' x2='0' y2='1'>
-                            <stop offset='0%' stopColor={color} stopOpacity={0.15} />
-                            <stop offset='100%' stopColor={color} stopOpacity={0} />
-                          </linearGradient>
-                        ))}
-                      </defs>
-                      <XAxis dataKey='label' tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }} axisLine={false} tickLine={false} width={30} />
-                      <Tooltip content={<ChartTooltip />} />
-                      <Line type='monotone' dataKey='creatives' stroke={PALETTE[0]} strokeWidth={2.5} name='Creatives' dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: PALETTE[0] }} />
-                      <Line type='monotone' dataKey='hubs' stroke={PALETTE[4]} strokeWidth={2.5} name='Hubs' dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: PALETTE[4] }} />
-                      <Line type='monotone' dataKey='supporters' stroke={PALETTE[1]} strokeWidth={2} name='Supporters' dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: PALETTE[1] }} strokeDasharray='0' />
-                      <Line type='monotone' dataKey='clients' stroke={PALETTE[5]} strokeWidth={2} name='Clients' dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: PALETTE[5] }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className='flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground dark:text-neutral-400'>
-                    {accountCreationQuery.isLoading ? (
-                      <><div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' /><span className='dm-sans'>Loading chart…</span></>
-                    ) : <span className='dm-sans'>No data for this period</span>}
-                  </div>
-                )}
               </div>
             </div>
+          )}
 
-            {/* ── Jobs & Applications Chart ── */}
-            <div className='dash-animate-fadeUp dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75' style={{ animationDelay: '340ms' }}>
-              <div className='border-b border-border bg-muted/40 px-6 py-5 dark:border-neutral-700 dark:bg-neutral-900/70'>
-                <div>
-                  <h3 className='text-xl text-foreground dark:text-white dm-sans'>Jobs & Applications</h3>
-                  <p className='mt-1 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Marketplace health — postings stacked by status, applications as a trend line</p>
+          {/* ══════════════════ ACTION CENTER ══════════════════ */}
+          {selectedSection === 'action-center' && (
+            <div className='space-y-10 dash-animate-fadeUp'>
+
+              {/* Priority work queue */}
+              <div className='space-y-4'>
+                <div className='flex items-center gap-3'>
+                  <div className='flex items-center gap-2.5 flex-shrink-0'>
+                    <div className='rounded-lg p-1.5' style={{ backgroundColor: `${PALETTE[0]}18` }}>
+                      <Zap size={14} style={{ color: PALETTE[0] }} />
+                    </div>
+                    <h2 className='text-xs font-bold uppercase tracking-widest text-muted-foreground dark:text-neutral-500'>Priority Work Queue</h2>
+                  </div>
+                  <div className='flex-1 border-t border-neutral-200 dark:border-neutral-800' />
                 </div>
-                <div className='mt-4 flex flex-wrap gap-2'>
+
+                <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
                   {([
-                    { key: 'approved_jobs', label: 'Approved', color: PALETTE[3] },
-                    { key: 'pending_jobs', label: 'Pending', color: PALETTE[2] },
-                    { key: 'applications', label: 'Applications', color: PALETTE[0] },
-                  ] as const satisfies ReadonlyArray<{ key: JobsOverviewKey; label: string; color: string }>).map(({ key, label, color }) => {
-                    const total = jobsApplicationsData.reduce((sum: number, d: JobsApplicationsOverviewPointDTO) => sum + d[key], 0)
+                    { label: 'Verifications Pending', icon: ShieldAlert, priority: 'high' as const, drillDownTo: '/verification-center', isLoading: pendingVerificationsQuery.isLoading, count: pendingVerificationsQuery.data?.data?.length ?? null, description: 'Creative accounts awaiting identity verification review.', comingSoon: false },
+                    { label: 'Jobs Pending Approval', icon: BriefcaseBusiness, priority: 'high' as const, drillDownTo: '/jobs-marketplace', isLoading: dashboardStatsQuery.isLoading, count: dashboardStatsQuery.data?.data?.marketplace_activity.jobs_pending_approval ?? null, description: 'Marketplace listings awaiting moderation before going live.', comingSoon: false },
+                    { label: 'Events Pending Approval', icon: CalendarCheck2, priority: 'medium' as const, drillDownTo: '/events', isLoading: pendingEventsQuery.isLoading, count: pendingEventsQuery.data?.total ?? null, description: 'Submitted events awaiting review before publishing publicly.', comingSoon: false },
+                    { label: 'Reports Pending Review', icon: AlertTriangle, priority: 'medium' as const, drillDownTo: '/moderation', isLoading: false, count: null, description: 'User-submitted reports needing moderator action.', comingSoon: true },
+                    { label: 'Flagged Accounts', icon: Flag, priority: 'low' as const, drillDownTo: '/moderation', isLoading: false, count: null, description: 'Accounts flagged for suspicious activity or policy violations.', comingSoon: true },
+                  ] as const).map((item, idx) => {
+                    const Icon = item.icon
+                    const priorityColor = item.priority === 'high' ? PALETTE[0] : item.priority === 'medium' ? PALETTE[1] : PALETTE[2]
+                    const hasWork = !item.comingSoon && (item.count ?? 0) > 0
                     return (
-                      <div key={key} className='flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5 text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-800'>
-                        <span className='h-2 w-2 rounded-full flex-shrink-0' style={{ backgroundColor: color }} />
-                        <span className='font-medium text-muted-foreground dark:text-neutral-300 dm-sans'>{label}</span>
-                        <span className='font-bold text-foreground dark:text-white tabular-nums dm-sans'>{new Intl.NumberFormat().format(total)}</span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-              <div className='h-[220px] sm:h-[280px] pt-6 px-2 pb-2'>
-                {jobsApplicationsData.length > 0 ? (
-                  <ResponsiveContainer width='100%' height='100%'>
-                    <ComposedChart data={jobsApplicationsData} margin={{ top: 4, right: 16, left: -8, bottom: 0 }} barCategoryGap='35%'>
-                      <XAxis dataKey='label' tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }} axisLine={false} tickLine={false} width={30} allowDecimals={false} />
-                      <Tooltip content={<ChartTooltip />} />
-                      <Bar dataKey='approved_jobs' stackId='jobs' fill={PALETTE[3]} name='Approved Jobs' radius={[0, 0, 0, 0]} />
-                      <Bar dataKey='pending_jobs' stackId='jobs' fill={PALETTE[2]} name='Pending Jobs' radius={[4, 4, 0, 0]} />
-                      <Line type='monotone' dataKey='applications' stroke={PALETTE[0]} strokeWidth={2.5} name='Applications' dot={{ r: 3, fill: PALETTE[0], strokeWidth: 0 }} activeDot={{ r: 5, strokeWidth: 0 }} connectNulls={false} />
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className='flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground dark:text-neutral-400'>
-                    {jobsApplicationsQuery.isLoading ? (
-                      <><div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' /><span className='dm-sans'>Loading chart…</span></>
-                    ) : <span className='dm-sans'>No data for this period</span>}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ══════════════════ ACTION CENTER ══════════════════ */}
-        {selectedSection === 'action-center' && (
-          <div className='space-y-10 dash-animate-fadeUp'>
-
-            {/* Priority work queue */}
-            <div className='space-y-4'>
-              <div className='flex items-center gap-3'>
-                <div className='flex items-center gap-2.5 flex-shrink-0'>
-                  <div className='rounded-lg p-1.5' style={{ backgroundColor: `${PALETTE[0]}18` }}>
-                    <Zap size={14} style={{ color: PALETTE[0] }} />
-                  </div>
-                  <h2 className='text-xs font-bold uppercase tracking-widest text-muted-foreground dark:text-neutral-500'>Priority Work Queue</h2>
-                </div>
-                <div className='flex-1 border-t border-neutral-200 dark:border-neutral-800' />
-              </div>
-
-              <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
-                {([
-                  { label: 'Verifications Pending', icon: ShieldAlert, priority: 'high' as const, drillDownTo: '/verification-center', isLoading: pendingVerificationsQuery.isLoading, count: pendingVerificationsQuery.data?.data?.length ?? null, description: 'Creative accounts awaiting identity verification review.', comingSoon: false },
-                  { label: 'Jobs Pending Approval', icon: BriefcaseBusiness, priority: 'high' as const, drillDownTo: '/jobs-marketplace', isLoading: dashboardStatsQuery.isLoading, count: dashboardStatsQuery.data?.data?.marketplace_activity.jobs_pending_approval ?? null, description: 'Marketplace listings awaiting moderation before going live.', comingSoon: false },
-                  { label: 'Events Pending Approval', icon: CalendarCheck2, priority: 'medium' as const, drillDownTo: '/events', isLoading: pendingEventsQuery.isLoading, count: pendingEventsQuery.data?.total ?? null, description: 'Submitted events awaiting review before publishing publicly.', comingSoon: false },
-                  { label: 'Reports Pending Review', icon: AlertTriangle, priority: 'medium' as const, drillDownTo: '/moderation', isLoading: false, count: null, description: 'User-submitted reports needing moderator action.', comingSoon: true },
-                  { label: 'Flagged Accounts', icon: Flag, priority: 'low' as const, drillDownTo: '/moderation', isLoading: false, count: null, description: 'Accounts flagged for suspicious activity or policy violations.', comingSoon: true },
-                ] as const).map((item, idx) => {
-                  const Icon = item.icon
-                  const priorityColor = item.priority === 'high' ? PALETTE[0] : item.priority === 'medium' ? PALETTE[1] : PALETTE[2]
-                  const hasWork = !item.comingSoon && (item.count ?? 0) > 0
-                  return (
-                    <Link key={item.label} to={item.comingSoon ? '/' : (item.drillDownTo as string)} className={item.comingSoon ? 'pointer-events-none block' : 'block'}>
-                      <div
-                        className={`dash-metric-card group rounded-2xl border bg-card shadow-sm dark:bg-neutral-900/75 ${item.comingSoon ? 'opacity-40 border-border dark:border-neutral-700' : 'border-border dark:border-neutral-700'}`}
-                        style={{ borderColor: hasWork ? `${priorityColor}44` : undefined, borderTopWidth: 2, borderTopColor: item.comingSoon ? '#d4d4d4' : priorityColor, animationDelay: `${idx * 40}ms` }}
-                      >
-                        <div className='flex items-start gap-4 p-5'>
-                          <div className='dash-icon-pill rounded-2xl p-3 text-white shadow-lg flex-shrink-0' style={{ backgroundColor: priorityColor }}>
-                            <Icon size={16} strokeWidth={1.75} />
-                          </div>
-                          <div className='min-w-0 flex-1'>
-                            <div className='flex items-start justify-between gap-2'>
-                              <p className='text-sm font-semibold leading-tight text-foreground dark:text-white dm-sans'>{item.label}</p>
-                              {item.comingSoon ? (
-                                <span className='text-[10px] font-bold text-muted-foreground rounded-full bg-muted px-2.5 py-1 flex-shrink-0 uppercase tracking-wide dark:text-neutral-300 dark:bg-neutral-800'>Soon</span>
-                              ) : item.isLoading ? (
-                                <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600 flex-shrink-0' />
-                              ) : (
-                                <span className='dm-sans text-3xl flex-shrink-0' style={{ color: hasWork ? priorityColor : '#9CA3AF', lineHeight: 1 }}>
-                                  {item.count ?? '—'}
-                                </span>
+                      <Link key={item.label} to={item.comingSoon ? '/' : (item.drillDownTo as string)} className={item.comingSoon ? 'pointer-events-none block' : 'block'}>
+                        <div
+                          className={`dash-metric-card group rounded-2xl border bg-card shadow-sm dark:bg-neutral-900/75 ${item.comingSoon ? 'opacity-40 border-border dark:border-neutral-700' : 'border-border dark:border-neutral-700'}`}
+                          style={{ borderColor: hasWork ? `${priorityColor}44` : undefined, borderTopWidth: 2, borderTopColor: item.comingSoon ? '#d4d4d4' : priorityColor, animationDelay: `${idx * 40}ms` }}
+                        >
+                          <div className='flex items-start gap-4 p-5'>
+                            <div className='dash-icon-pill rounded-2xl p-3 text-white shadow-lg flex-shrink-0' style={{ backgroundColor: priorityColor }}>
+                              <Icon size={16} strokeWidth={1.75} />
+                            </div>
+                            <div className='min-w-0 flex-1'>
+                              <div className='flex items-start justify-between gap-2'>
+                                <p className='text-sm font-semibold leading-tight text-foreground dark:text-white dm-sans'>{item.label}</p>
+                                {item.comingSoon ? (
+                                  <span className='text-[10px] font-bold text-muted-foreground rounded-full bg-muted px-2.5 py-1 flex-shrink-0 uppercase tracking-wide dark:text-neutral-300 dark:bg-neutral-800'>Soon</span>
+                                ) : item.isLoading ? (
+                                  <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600 flex-shrink-0' />
+                                ) : (
+                                  <span className='dm-sans text-3xl flex-shrink-0' style={{ color: hasWork ? priorityColor : '#9CA3AF', lineHeight: 1 }}>
+                                    {item.count ?? '—'}
+                                  </span>
+                                )}
+                              </div>
+                              <p className='mt-1.5 text-xs leading-relaxed text-muted-foreground dark:text-neutral-300 dm-sans'>{item.description}</p>
+                              {!item.comingSoon && (
+                                <div className='mt-3 flex items-center gap-1 text-xs font-semibold opacity-0 group-hover:opacity-100 transition-opacity' style={{ color: priorityColor }}>
+                                  <span>Review now</span>
+                                  <ChevronRight size={12} />
+                                </div>
                               )}
                             </div>
-                            <p className='mt-1.5 text-xs leading-relaxed text-muted-foreground dark:text-neutral-300 dm-sans'>{item.description}</p>
-                            {!item.comingSoon && (
-                              <div className='mt-3 flex items-center gap-1 text-xs font-semibold opacity-0 group-hover:opacity-100 transition-opacity' style={{ color: priorityColor }}>
-                                <span>Review now</span>
-                                <ChevronRight size={12} />
-                              </div>
-                            )}
                           </div>
                         </div>
-                      </div>
-                    </Link>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Community Ops */}
-            <div className='space-y-4'>
-              <div className='flex items-center gap-3'>
-                <div className='flex items-center gap-2.5 flex-shrink-0'>
-                  <div className='rounded-lg p-1.5' style={{ backgroundColor: `${PALETTE[4]}18` }}>
-                    <UsersRound size={14} style={{ color: PALETTE[4] }} />
-                  </div>
-                  <h2 className='text-xs font-bold uppercase tracking-widest text-muted-foreground dark:text-neutral-500'>Community Ops</h2>
+                      </Link>
+                    )
+                  })}
                 </div>
-                <div className='flex-1 border-t border-neutral-200 dark:border-neutral-800' />
               </div>
 
-              <div className='grid gap-5 lg:grid-cols-2'>
-                {/* Community Groups */}
-                <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75'>
-                  <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
-                    <div className='flex items-center justify-between gap-3'>
-                      <div className='flex items-center gap-3'>
-                        <div className='rounded-xl p-2 text-white shadow-md' style={{ backgroundColor: PALETTE[4] }}>
-                          <UsersRound size={14} strokeWidth={1.75} />
+              {/* Community Ops */}
+              <div className='space-y-4'>
+                <div className='flex items-center gap-3'>
+                  <div className='flex items-center gap-2.5 flex-shrink-0'>
+                    <div className='rounded-lg p-1.5' style={{ backgroundColor: `${PALETTE[4]}18` }}>
+                      <UsersRound size={14} style={{ color: PALETTE[4] }} />
+                    </div>
+                    <h2 className='text-xs font-bold uppercase tracking-widest text-muted-foreground dark:text-neutral-500'>Community Ops</h2>
+                  </div>
+                  <div className='flex-1 border-t border-neutral-200 dark:border-neutral-800' />
+                </div>
+
+                <div className='grid gap-5 lg:grid-cols-2'>
+                  {/* Community Groups */}
+                  <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75'>
+                    <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
+                      <div className='flex items-center justify-between gap-3'>
+                        <div className='flex items-center gap-3'>
+                          <div className='rounded-xl p-2 text-white shadow-md' style={{ backgroundColor: PALETTE[4] }}>
+                            <UsersRound size={14} strokeWidth={1.75} />
+                          </div>
+                          <div>
+                            <h3 className='text-base font-semibold text-foreground dark:text-white dm-sans'>Community Groups</h3>
+                            <p className='text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Create, edit, and manage groups</p>
+                          </div>
                         </div>
-                        <div>
-                          <h3 className='text-base font-semibold text-foreground dark:text-white dm-sans'>Community Groups</h3>
-                          <p className='text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Create, edit, and manage groups</p>
-                        </div>
+                        <Button
+                          size='sm'
+                          className='h-8 text-xs font-semibold rounded-xl shadow-sm hover:shadow-md transition-shadow'
+                          style={{ backgroundColor: PALETTE[4], color: 'white' }}
+                          onClick={openCreateGroupDialog}
+                        >
+                          <PlusCircle size={12} className='mr-1.5' />
+                          Add Group
+                        </Button>
                       </div>
-                      <Button
-                        size='sm'
-                        className='h-8 text-xs font-semibold rounded-xl shadow-sm hover:shadow-md transition-shadow'
-                        style={{ backgroundColor: PALETTE[4], color: 'white' }}
-                        onClick={openCreateGroupDialog}
-                      >
-                        <PlusCircle size={12} className='mr-1.5' />
-                        Add Group
-                      </Button>
+                    </div>
+                    <div>
+                      {communityGroupsQuery.isLoading ? (
+                        <div className='flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400'>
+                          <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' />
+                          <span className='dm-sans'>Loading groups…</span>
+                        </div>
+                      ) : communityGroups.length === 0 ? (
+                        <div className='px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No groups yet. Create one to get started.</div>
+                      ) : (
+                        <ul className='divide-y divide-neutral-100 dark:divide-neutral-800/60'>
+                          {communityGroups.slice(0, 8).map((group) => {
+                            const members = Number(group.members_count || group.member_count || 0)
+                            const groupImageSrc = getCommunityGroupImageSrc(group.profile_image_id || '', group.profile_url || '')
+                            return (
+                              <li key={group.id} className='dash-row-item px-4 py-3 sm:px-5 sm:py-3.5'>
+                                <div className='flex items-start justify-between gap-3'>
+                                  <div className='flex items-start gap-3 min-w-0 flex-1'>
+                                    <div className='relative h-11 w-11 flex-shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800'>
+                                      {groupImageSrc ? (
+                                        <img src={groupImageSrc} alt={group.name || ''} className='h-full w-full object-cover' loading='lazy' onError={(e) => { e.currentTarget.style.display = 'none' }} />
+                                      ) : (
+                                        <div className='flex h-full w-full items-center justify-center text-[10px] font-bold text-neutral-400'>IMG</div>
+                                      )}
+                                    </div>
+                                    <div className='min-w-0 flex-1'>
+                                      <p className='dm-sans truncate text-sm font-semibold text-foreground dark:text-white'>{group.name || 'Unnamed group'}</p>
+                                      <p className='dm-sans mt-0.5 line-clamp-1 text-xs text-neutral-500 dark:text-neutral-400'>{group.description || 'No description'}</p>
+                                      <div className='mt-1.5 flex items-center gap-2'>
+                                        <span className='text-[10px] font-bold rounded-full px-2 py-0.5 text-white' style={{ backgroundColor: group.is_active === false ? PALETTE[0] : PALETTE[3] }}>
+                                          {group.is_active === false ? 'Inactive' : 'Active'}
+                                        </span>
+                                        <span className='dm-sans text-xs text-muted-foreground dark:text-neutral-400'>{new Intl.NumberFormat().format(members)} members</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className='flex gap-1.5 flex-shrink-0'>
+                                    <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg transition-colors hover:bg-accent dark:hover:bg-neutral-800' style={{ color: PALETTE[4] }} onClick={() => openEditGroupDialog(group)}>
+                                      <Pencil size={12} className='mr-1' />Edit
+                                    </Button>
+                                    <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg transition-colors hover:bg-accent dark:hover:bg-neutral-800' style={{ color: PALETTE[0] }} disabled={deleteGroupMutation.isPending} onClick={() => requestDeleteGroup(group)}>
+                                      <Trash2 size={12} className='mr-1' />Delete
+                                    </Button>
+                                  </div>
+                                </div>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      )}
                     </div>
                   </div>
-                  <div>
-                    {communityGroupsQuery.isLoading ? (
-                      <div className='flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400'>
-                        <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' />
-                        <span className='dm-sans'>Loading groups…</span>
+
+                  {/* Community Reports */}
+                  <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75'>
+                    <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
+                      <div className='flex items-center justify-between gap-3'>
+                        <div className='flex items-center gap-3'>
+                          <div className='rounded-xl p-2 text-white shadow-md' style={{ backgroundColor: PALETTE[0] }}>
+                            <MessageSquareWarning size={14} strokeWidth={1.75} />
+                          </div>
+                          <div>
+                            <h3 className='text-base text-foreground dark:text-white dm-sans'>Community Reports</h3>
+                            <p className='text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Review and manage reported content</p>
+                          </div>
+                        </div>
+                        <div className='flex items-center gap-0.5 rounded-xl border border-border bg-muted p-1 dark:border-neutral-700 dark:bg-neutral-800'>
+                          {(['ALL', 'PENDING', 'REVIEWED', 'RESOLVED'] as const).map((status) => (
+                            <button
+                              key={status}
+                              className='dm-sans h-6 px-2 text-[10px] font-bold rounded-lg transition-all'
+                              style={{
+                                color: reportsStatusFilter === status ? 'white' : '#9CA3AF',
+                                backgroundColor: reportsStatusFilter === status ? PALETTE[0] : 'transparent',
+                              }}
+                              onClick={() => setReportsStatusFilter(status)}
+                            >
+                              {status}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    ) : communityGroups.length === 0 ? (
-                      <div className='px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No groups yet. Create one to get started.</div>
-                    ) : (
-                      <ul className='divide-y divide-neutral-100 dark:divide-neutral-800/60'>
-                        {communityGroups.slice(0, 8).map((group) => {
-                          const members = Number(group.members_count || group.member_count || 0)
-                          const groupImageSrc = getCommunityGroupImageSrc(group.profile_image_id || '', group.profile_url || '')
-                          return (
-                            <li key={group.id} className='dash-row-item px-4 py-3 sm:px-5 sm:py-3.5'>
+                    </div>
+                    <div>
+                      {communityReportsQuery.isLoading ? (
+                        <div className='flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400'>
+                          <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' />
+                          <span className='dm-sans'>Loading reports…</span>
+                        </div>
+                      ) : communityReports.length === 0 ? (
+                        <div className='px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No reports found for this filter.</div>
+                      ) : (
+                        <ul className='divide-y divide-neutral-100 dark:divide-neutral-800/60'>
+                          {communityReports.slice(0, 8).map((report) => (
+                            <li key={report.id} className='dash-row-item px-4 py-3 sm:px-5 sm:py-3.5'>
                               <div className='flex items-start justify-between gap-3'>
-                                <div className='flex items-start gap-3 min-w-0 flex-1'>
-                                  <div className='relative h-11 w-11 flex-shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800'>
-                                    {groupImageSrc ? (
-                                      <img src={groupImageSrc} alt={group.name || ''} className='h-full w-full object-cover' loading='lazy' onError={(e) => { e.currentTarget.style.display = 'none' }} />
-                                    ) : (
-                                      <div className='flex h-full w-full items-center justify-center text-[10px] font-bold text-neutral-400'>IMG</div>
-                                    )}
-                                  </div>
-                                  <div className='min-w-0 flex-1'>
-                                    <p className='dm-sans truncate text-sm font-semibold text-foreground dark:text-white'>{group.name || 'Unnamed group'}</p>
-                                    <p className='dm-sans mt-0.5 line-clamp-1 text-xs text-neutral-500 dark:text-neutral-400'>{group.description || 'No description'}</p>
-                                    <div className='mt-1.5 flex items-center gap-2'>
-                                      <span className='text-[10px] font-bold rounded-full px-2 py-0.5 text-white' style={{ backgroundColor: group.is_active === false ? PALETTE[0] : PALETTE[3] }}>
-                                        {group.is_active === false ? 'Inactive' : 'Active'}
-                                      </span>
-                                      <span className='dm-sans text-xs text-muted-foreground dark:text-neutral-400'>{new Intl.NumberFormat().format(members)} members</span>
-                                    </div>
+                                <div className='min-w-0 flex-1'>
+                                  <p className='dm-sans truncate text-sm font-semibold text-foreground dark:text-white'>{report.post_title || report.reason || 'Reported post'}</p>
+                                  <p className='dm-sans mt-0.5 line-clamp-1 text-xs text-neutral-500 dark:text-neutral-400'>{report.post_excerpt || report.reason || 'No details'}</p>
+                                  <div className='mt-1.5 flex items-center gap-2'>
+                                    <span className='text-[10px] font-bold rounded-full px-2 py-0.5 text-white' style={{ backgroundColor: getCommunityReportStatusColor(report.status) }}>{report.status}</span>
+                                    <span className='dm-sans text-xs text-muted-foreground dark:text-neutral-400'>{formatShortDate(report.created_at)}</span>
                                   </div>
                                 </div>
                                 <div className='flex gap-1.5 flex-shrink-0'>
-                                  <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg transition-colors hover:bg-accent dark:hover:bg-neutral-800' style={{ color: PALETTE[4] }} onClick={() => openEditGroupDialog(group)}>
-                                    <Pencil size={12} className='mr-1' />Edit
+                                  {report.status !== 'RESOLVED' && (
+                                    <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg hover:bg-accent dark:hover:bg-neutral-800' style={{ color: PALETTE[3] }} disabled={updateReportStatusMutation.isPending} onClick={() => updateReportStatusMutation.mutate({ reportId: report.id, status: 'RESOLVED' })}>
+                                      <CheckCircle2 size={12} className='mr-1' />Resolve
+                                    </Button>
+                                  )}
+                                  <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg hover:bg-accent dark:hover:bg-neutral-800' style={{ color: PALETTE[0] }} disabled={removeReportedPostMutation.isPending} onClick={() => requestRemoveReportedPost(report)}>
+                                    <Trash2 size={12} className='mr-1' />Remove
                                   </Button>
-                                  <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg transition-colors hover:bg-accent dark:hover:bg-neutral-800' style={{ color: PALETTE[0] }} disabled={deleteGroupMutation.isPending} onClick={() => requestDeleteGroup(group)}>
-                                    <Trash2 size={12} className='mr-1' />Delete
-                                  </Button>
+                                </div>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Recent Accounts + Jobs */}
+              <div className='grid gap-5 lg:grid-cols-2'>
+                {/* Recent Accounts */}
+                <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75'>
+                  <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
+                    <div className='flex items-center justify-between'>
+                      <div>
+                        <h3 className='text-base text-foreground dark:text-white dm-sans'>Recent Accounts</h3>
+                        <p className='mt-0.5 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>New signups and profile management</p>
+                      </div>
+                      <span className='dm-sans text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 border border-border bg-muted text-muted-foreground dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'>
+                        {recentAccounts.length} new
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    {recentAccountsQuery.isLoading ? (
+                      <div className='flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>
+                        <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' />Loading…
+                      </div>
+                    ) : recentAccounts.length === 0 ? (
+                      <div className='px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No recent accounts found.</div>
+                    ) : (
+                      <ul className='divide-y divide-neutral-100 dark:divide-neutral-800/60'>
+                        {recentAccounts.map((row) => {
+                          const initials = row.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
+                          const roleColor = row.userType.includes('ARTIST') ? PALETTE[0] : row.userType.includes('HUB') ? PALETTE[4] : row.userType.includes('CLIENT') ? PALETTE[5] : row.userType.includes('SUPPORTER') ? PALETTE[1] : PALETTE[4]
+                          const isPending = row.status.toLowerCase().includes('pending')
+                          return (
+                            <li key={`${row.email}-${row.createdAt}`} className='dash-row-item flex items-center gap-3 px-4 py-3 sm:px-5'>
+                              <div className='relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white shadow-sm' style={{ backgroundColor: roleColor }}>
+                                <span className='relative z-10'>{initials}</span>
+                                {row.profileImage && (
+                                  <img src={row.profileImage} alt='' className='absolute inset-0 h-full w-full object-cover' loading='lazy' onError={(e) => { e.currentTarget.style.display = 'none' }} />
+                                )}
+                              </div>
+                              <div className='min-w-0 flex-1'>
+                                <p className='dm-sans truncate text-sm font-semibold text-foreground dark:text-white'>{row.name}</p>
+                                <p className='dm-sans text-xs text-neutral-400 dark:text-neutral-500'>{row.role} · {row.createdAt}</p>
+                              </div>
+                              <div className='flex flex-col items-end gap-1.5 flex-shrink-0'>
+                                <span className='text-[10px] font-bold rounded-full px-2 py-0.5 text-white' style={{ backgroundColor: isPending ? PALETTE[1] : PALETTE[3] }}>{row.status}</span>
+                                {isPending && (
+                                  <button className='dm-sans text-[10px] font-semibold flex items-center gap-1 transition-colors hover:opacity-80' style={{ color: PALETTE[1] }} onClick={(e) => { e.stopPropagation(); void navigate({ to: '/verification-center' }) }}>
+                                    <ShieldAlert size={10} />Review
+                                  </button>
+                                )}
+                              </div>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    )}
+                    <div className='border-t border-border px-5 py-3 dark:border-neutral-800/60'>
+                      <Link to='/users' className='text-xs font-semibold text-muted-foreground transition-colors dm-sans hover:text-foreground dark:text-neutral-300 dark:hover:text-white'>View all accounts →</Link>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Recent Jobs */}
+                <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75'>
+                  <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
+                    <div className='flex items-center justify-between'>
+                      <div>
+                        <h3 className='text-base text-foreground dark:text-white dm-sans'>Recent Jobs & Opportunities</h3>
+                        <p className='mt-0.5 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Monitor new postings and approvals</p>
+                      </div>
+                      <span className='dm-sans text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 border border-border bg-muted text-muted-foreground dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'>
+                        {recentJobs.filter((j) => j.status !== 'PUBLISHED').length} pending
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    {recentOpportunitiesQuery.isLoading ? (
+                      <div className='flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>
+                        <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' />Loading…
+                      </div>
+                    ) : recentJobs.length === 0 ? (
+                      <div className='px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No recent opportunities found.</div>
+                    ) : (
+                      <ul className='divide-y divide-neutral-100 dark:divide-neutral-800/60'>
+                        {recentJobs.map((row) => {
+                          const isPending = row.status !== 'PUBLISHED'
+                          return (
+                            <li key={`${row.title}-${row.postedAt}`} className='dash-row-item flex items-stretch gap-0'>
+                              <div className='w-0.5 flex-shrink-0 self-stretch' style={{ backgroundColor: isPending ? PALETTE[2] : PALETTE[3] }} />
+                              <div className='flex flex-1 items-center gap-3 px-4 py-3 sm:px-5'>
+                                <div className='min-w-0 flex-1'>
+                                  <p className='dm-sans truncate text-sm font-semibold text-foreground dark:text-white'>{row.title}</p>
+                                  <p className='dm-sans text-xs text-neutral-400 dark:text-neutral-500'>{row.company} · {row.budget}</p>
+                                  <span className='dm-sans text-xs text-neutral-400'>{row.postedAt}</span>
+                                </div>
+                                <div className='flex flex-col items-end gap-1.5 flex-shrink-0'>
+                                  <span className='text-[10px] font-bold rounded-full px-2 py-0.5 text-white' style={{ backgroundColor: isPending ? PALETTE[2] : PALETTE[3] }}>{formatEnumLabel(row.status)}</span>
+                                  {isPending && (
+                                    <button className='dm-sans text-[10px] font-semibold flex items-center gap-1 transition-colors hover:opacity-80' style={{ color: PALETTE[2] }} onClick={(e) => { e.stopPropagation(); void navigate({ to: '/jobs-marketplace' }) }}>
+                                      <Clock3 size={10} />Review
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             </li>
@@ -1188,397 +1368,217 @@ export function Dashboard() {
                         })}
                       </ul>
                     )}
+                    <div className='border-t border-border px-5 py-3 dark:border-neutral-800/60'>
+                      <Link to='/jobs-marketplace' className='text-xs font-semibold text-muted-foreground transition-colors dm-sans hover:text-foreground dark:text-neutral-300 dark:hover:text-white'>View all jobs →</Link>
+                    </div>
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
 
-                {/* Community Reports */}
-                <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75'>
+          {/* ══════════════════ ACTIVITY FEED ══════════════════ */}
+          {selectedSection === 'activity-feed' && (
+            <div className='space-y-6 dash-animate-fadeUp'>
+              <div className='grid gap-5 md:grid-cols-2'>
+                {/* Admin Actions */}
+                <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm dark:border-neutral-700 dark:bg-neutral-900/75'>
                   <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
-                    <div className='flex items-center justify-between gap-3'>
-                      <div className='flex items-center gap-3'>
-                        <div className='rounded-xl p-2 text-white shadow-md' style={{ backgroundColor: PALETTE[0] }}>
-                          <MessageSquareWarning size={14} strokeWidth={1.75} />
-                        </div>
-                        <div>
-                          <h3 className='text-base text-foreground dark:text-white dm-sans'>Community Reports</h3>
-                          <p className='text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Review and manage reported content</p>
-                        </div>
+                    <div className='flex items-center gap-3'>
+                      <div className='rounded-xl p-2 text-white shadow-md' style={{ backgroundColor: PALETTE[5] }}>
+                        <ShieldAlert size={14} strokeWidth={1.75} />
                       </div>
-                      <div className='flex items-center gap-0.5 rounded-xl border border-border bg-muted p-1 dark:border-neutral-700 dark:bg-neutral-800'>
-                        {(['ALL', 'PENDING', 'REVIEWED', 'RESOLVED'] as const).map((status) => (
-                          <button
-                            key={status}
-                            className='dm-sans h-6 px-2 text-[10px] font-bold rounded-lg transition-all'
-                            style={{
-                              color: reportsStatusFilter === status ? 'white' : '#9CA3AF',
-                              backgroundColor: reportsStatusFilter === status ? PALETTE[0] : 'transparent',
-                            }}
-                            onClick={() => setReportsStatusFilter(status)}
-                          >
-                            {status}
-                          </button>
-                        ))}
+                      <div>
+                        <h3 className='text-base text-foreground dark:text-white dm-sans'>Admin Actions</h3>
+                        <p className='mt-0.5 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Recent verification reviews and approvals</p>
                       </div>
                     </div>
                   </div>
-                  <div>
-                    {communityReportsQuery.isLoading ? (
-                      <div className='flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400'>
-                        <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' />
-                        <span className='dm-sans'>Loading reports…</span>
-                      </div>
-                    ) : communityReports.length === 0 ? (
-                      <div className='px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No reports found for this filter.</div>
+                  <div className='p-4 space-y-2'>
+                    {approvedVerificationsQuery.isLoading || rejectedVerificationsQuery.isLoading ? (
+                      <div className='flex items-center justify-center py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>Loading…</div>
+                    ) : adminFeedItems.length === 0 ? (
+                      <div className='flex items-center justify-center py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No admin actions found.</div>
                     ) : (
-                      <ul className='divide-y divide-neutral-100 dark:divide-neutral-800/60'>
-                        {communityReports.slice(0, 8).map((report) => (
-                          <li key={report.id} className='dash-row-item px-4 py-3 sm:px-5 sm:py-3.5'>
-                            <div className='flex items-start justify-between gap-3'>
-                              <div className='min-w-0 flex-1'>
-                                <p className='dm-sans truncate text-sm font-semibold text-foreground dark:text-white'>{report.post_title || report.reason || 'Reported post'}</p>
-                                <p className='dm-sans mt-0.5 line-clamp-1 text-xs text-neutral-500 dark:text-neutral-400'>{report.post_excerpt || report.reason || 'No details'}</p>
-                                <div className='mt-1.5 flex items-center gap-2'>
-                                  <span className='text-[10px] font-bold rounded-full px-2 py-0.5 text-white' style={{ backgroundColor: getCommunityReportStatusColor(report.status) }}>{report.status}</span>
-                                  <span className='dm-sans text-xs text-muted-foreground dark:text-neutral-400'>{formatShortDate(report.created_at)}</span>
-                                </div>
-                              </div>
-                              <div className='flex gap-1.5 flex-shrink-0'>
-                                {report.status !== 'RESOLVED' && (
-                                  <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg hover:bg-accent dark:hover:bg-neutral-800' style={{ color: PALETTE[3] }} disabled={updateReportStatusMutation.isPending} onClick={() => updateReportStatusMutation.mutate({ reportId: report.id, status: 'RESOLVED' })}>
-                                    <CheckCircle2 size={12} className='mr-1' />Resolve
-                                  </Button>
-                                )}
-                                <Button size='sm' variant='ghost' className='h-8 px-2.5 text-xs font-semibold rounded-lg hover:bg-accent dark:hover:bg-neutral-800' style={{ color: PALETTE[0] }} disabled={removeReportedPostMutation.isPending} onClick={() => requestRemoveReportedPost(report)}>
-                                  <Trash2 size={12} className='mr-1' />Remove
-                                </Button>
-                              </div>
+                      adminFeedItems.map((item, idx) => {
+                        const isApproved = item.subtype === 'verification-approved'
+                        const Icon = isApproved ? ShieldCheck : ShieldAlert
+                        const color = isApproved ? '#22c55e' : PALETTE[0]
+                        return (
+                          <div key={item.id} className='dash-animate-slideRight flex items-start gap-3 rounded-xl border border-neutral-100 bg-neutral-50/80 px-4 py-3 dark:border-neutral-800/40 dark:bg-neutral-900/60' style={{ animationDelay: `${idx * 30}ms` }}>
+                            <div className='mt-0.5 shrink-0 rounded-lg p-1.5 text-white' style={{ backgroundColor: color }}>
+                              <Icon size={12} strokeWidth={1.75} />
                             </div>
-                          </li>
-                        ))}
-                      </ul>
+                            <div className='min-w-0 flex-1'>
+                              <p className='dm-sans text-sm font-medium text-foreground dark:text-white'>{item.message}</p>
+                              <p className='dm-sans mt-0.5 text-xs text-muted-foreground dark:text-neutral-400'>{formatRelativeTime(item.timestamp)}</p>
+                            </div>
+                            {item.href && (
+                              <Link to={item.href} className='mt-0.5 shrink-0 text-neutral-300 hover:text-neutral-600 dark:text-neutral-700 dark:hover:text-neutral-400 transition-colors'>
+                                <ChevronRight size={14} />
+                              </Link>
+                            )}
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+                </div>
+
+                {/* Platform Events */}
+                <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm dark:border-neutral-700 dark:bg-neutral-900/75'>
+                  <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
+                    <div className='flex items-center gap-3'>
+                      <div className='rounded-xl p-2 text-white shadow-md' style={{ backgroundColor: PALETTE[4] }}>
+                        <Activity size={14} strokeWidth={1.75} />
+                      </div>
+                      <div>
+                        <h3 className='text-base text-foreground dark:text-white dm-sans'>Platform Events</h3>
+                        <p className='mt-0.5 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>New jobs, events, and resources across the platform</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className='p-4 space-y-2'>
+                    {recentEventsActivityQuery.isLoading || recentResourcesQuery.isLoading ? (
+                      <div className='flex items-center justify-center py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>Loading…</div>
+                    ) : platformFeedItems.length === 0 ? (
+                      <div className='flex items-center justify-center py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No platform events found.</div>
+                    ) : (
+                      platformFeedItems.map((item, idx) => {
+                        const subtypeConfig = {
+                          'event-created': { Icon: CalendarCheck2, color: PALETTE[4] },
+                          'resource-uploaded': { Icon: BookOpen, color: PALETTE[3] },
+                          'job-posted': { Icon: BriefcaseBusiness, color: PALETTE[1] },
+                        } as const
+                        const { Icon, color } = subtypeConfig[item.subtype as keyof typeof subtypeConfig] ?? { Icon: FileText, color: PALETTE[2] }
+                        return (
+                          <div key={item.id} className='dash-animate-slideRight flex items-start gap-3 rounded-xl border border-neutral-100 bg-neutral-50/80 px-4 py-3 dark:border-neutral-800/40 dark:bg-neutral-900/60' style={{ animationDelay: `${idx * 30}ms` }}>
+                            <div className='mt-0.5 shrink-0 rounded-lg p-1.5 text-white' style={{ backgroundColor: color }}>
+                              <Icon size={12} strokeWidth={1.75} />
+                            </div>
+                            <div className='min-w-0 flex-1'>
+                              <p className='dm-sans text-sm font-medium text-foreground dark:text-white'>{item.message}</p>
+                              <p className='dm-sans mt-0.5 text-xs text-muted-foreground dark:text-neutral-400'>{formatRelativeTime(item.timestamp)}</p>
+                            </div>
+                            {item.href && (
+                              <Link to={item.href} className='mt-0.5 shrink-0 text-neutral-300 hover:text-neutral-600 dark:text-neutral-700 dark:hover:text-neutral-400 transition-colors'>
+                                <ChevronRight size={16} />
+                              </Link>
+                            )}
+                          </div>
+                        )
+                      })
                     )}
                   </div>
                 </div>
               </div>
             </div>
+          )}
 
-            {/* Recent Accounts + Jobs */}
-            <div className='grid gap-5 lg:grid-cols-2'>
-              {/* Recent Accounts */}
-              <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75'>
-                <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
-                  <div className='flex items-center justify-between'>
-                    <div>
-                      <h3 className='text-base text-foreground dark:text-white dm-sans'>Recent Accounts</h3>
-                      <p className='mt-0.5 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>New signups and profile management</p>
-                    </div>
-                    <span className='dm-sans text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 border border-border bg-muted text-muted-foreground dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'>
-                      {recentAccounts.length} new
-                    </span>
-                  </div>
-                </div>
+          {/* ── Dialogs (all preserved from original) ── */}
+          <ConfirmDialog
+            open={Boolean(deleteGroupTarget)}
+            onOpenChange={(open) => { if (!open) setDeleteGroupTarget(null) }}
+            title='Delete community group?'
+            desc={<div className='space-y-2 text-sm dm-sans'><p>This will permanently delete <span className='font-semibold'>{deleteGroupTarget?.name || 'this group'}</span>.</p><p className='text-xs text-neutral-400'>Confirm unlocks in {deleteGroupCountdown}s.</p></div>}
+            destructive disabled={deleteGroupCountdown > 0} isLoading={deleteGroupMutation.isPending}
+            confirmText={deleteGroupCountdown > 0 ? `Delete (${deleteGroupCountdown}s)` : 'Delete Group'}
+            handleConfirm={confirmDeleteGroup}
+          />
+          <ConfirmDialog
+            open={Boolean(removePostTarget)}
+            onOpenChange={(open) => { if (!open) setRemovePostTarget(null) }}
+            title='Remove reported post?'
+            desc={<div className='space-y-2 text-sm dm-sans'><p>This removes the reported post from report <span className='font-semibold'>{removePostTarget?.id || 'selected report'}</span>.</p><p className='text-xs text-neutral-400'>Confirm unlocks in {removePostCountdown}s.</p></div>}
+            destructive disabled={removePostCountdown > 0} isLoading={removeReportedPostMutation.isPending}
+            confirmText={removePostCountdown > 0 ? `Remove (${removePostCountdown}s)` : 'Remove Post'}
+            handleConfirm={confirmRemoveReportedPost}
+          />
+
+          <Dialog open={groupDialogOpen} onOpenChange={(open) => { setGroupDialogOpen(open); if (!open) { setGroupDialogMode('create'); setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true }); setGroupImagePreview('') } }}>
+            <DialogContent className='sm:max-w-[560px]'>
+              <DialogHeader>
+                <DialogTitle className='dm-sans text-xl'>{groupDialogMode === 'create' ? 'Create Community Group' : 'Edit Community Group'}</DialogTitle>
+                <DialogDescription className='dm-sans text-sm'>Manage group profile and activation from the dashboard.</DialogDescription>
+              </DialogHeader>
+              <div className='space-y-4'>
+                <div><p className='dm-sans text-xs font-semibold mb-1.5 text-neutral-700 dark:text-neutral-300'>Name</p><Input value={groupForm.name} onChange={(e) => setGroupForm((prev) => ({ ...prev, name: e.target.value }))} placeholder='Visual Arts' className='dm-sans' /></div>
+                <div><p className='dm-sans text-xs font-semibold mb-1.5 text-neutral-700 dark:text-neutral-300'>Description</p><Textarea value={groupForm.description} onChange={(e) => setGroupForm((prev) => ({ ...prev, description: e.target.value }))} placeholder='A community for visual artists to share and collaborate' className='dm-sans' /></div>
                 <div>
-                  {recentAccountsQuery.isLoading ? (
-                    <div className='flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>
-                      <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' />Loading…
+                  <p className='dm-sans text-xs font-semibold mb-1.5 text-neutral-700 dark:text-neutral-300'>Profile Image</p>
+                  {groupImagePreview ? (
+                    <div className='relative mt-2 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-700'>
+                      <img src={groupImagePreview} alt='Community group profile' className='h-40 w-full object-cover' />
+                      <div className='absolute right-2 top-2 flex gap-1'>
+                        <Button type='button' size='sm' variant='secondary' className='h-7 px-2 text-[10px] dm-sans' onClick={() => groupImageInputRef.current?.click()} disabled={isUploadingGroupImage}>
+                          {isUploadingGroupImage ? <><Loader2 size={11} className='mr-1 animate-spin' />Uploading</> : <><ImagePlus size={11} className='mr-1' />Replace</>}
+                        </Button>
+                        <Button type='button' size='icon' variant='secondary' className='h-7 w-7' onClick={clearGroupImage} disabled={isUploadingGroupImage}><X size={12} /></Button>
+                      </div>
                     </div>
-                  ) : recentAccounts.length === 0 ? (
-                    <div className='px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No recent accounts found.</div>
                   ) : (
-                    <ul className='divide-y divide-neutral-100 dark:divide-neutral-800/60'>
-                      {recentAccounts.map((row) => {
-                        const initials = row.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
-                        const roleColor = row.userType.includes('ARTIST') ? PALETTE[0] : row.userType.includes('HUB') ? PALETTE[4] : row.userType.includes('CLIENT') ? PALETTE[5] : row.userType.includes('SUPPORTER') ? PALETTE[1] : PALETTE[4]
-                        const isPending = row.status.toLowerCase().includes('pending')
-                        return (
-                          <li key={`${row.email}-${row.createdAt}`} className='dash-row-item flex items-center gap-3 px-4 py-3 sm:px-5'>
-                            <div className='relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white shadow-sm' style={{ backgroundColor: roleColor }}>
-                              <span className='relative z-10'>{initials}</span>
-                              {row.profileImage && (
-                                <img src={row.profileImage} alt='' className='absolute inset-0 h-full w-full object-cover' loading='lazy' onError={(e) => { e.currentTarget.style.display = 'none' }} />
-                              )}
-                            </div>
-                            <div className='min-w-0 flex-1'>
-                              <p className='dm-sans truncate text-sm font-semibold text-foreground dark:text-white'>{row.name}</p>
-                              <p className='dm-sans text-xs text-neutral-400 dark:text-neutral-500'>{row.role} · {row.createdAt}</p>
-                            </div>
-                            <div className='flex flex-col items-end gap-1.5 flex-shrink-0'>
-                              <span className='text-[10px] font-bold rounded-full px-2 py-0.5 text-white' style={{ backgroundColor: isPending ? PALETTE[1] : PALETTE[3] }}>{row.status}</span>
-                              {isPending && (
-                                <button className='dm-sans text-[10px] font-semibold flex items-center gap-1 transition-colors hover:opacity-80' style={{ color: PALETTE[1] }} onClick={(e) => { e.stopPropagation(); void navigate({ to: '/verification-center' }) }}>
-                                  <ShieldAlert size={10} />Review
-                                </button>
-                              )}
-                            </div>
-                          </li>
-                        )
-                      })}
-                    </ul>
+                    <button type='button' className='dm-sans mt-2 flex h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-white transition hover:border-neutral-400 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:border-neutral-500' onClick={() => groupImageInputRef.current?.click()} disabled={isUploadingGroupImage}>
+                      {isUploadingGroupImage ? <><Loader2 className='h-5 w-5 animate-spin text-neutral-400' /><span className='text-xs text-neutral-400'>Uploading…</span></> : <><ImagePlus className='h-5 w-5 text-neutral-400' /><span className='text-xs text-neutral-400'>Choose image from device</span></>}
+                    </button>
                   )}
-                  <div className='border-t border-border px-5 py-3 dark:border-neutral-800/60'>
-                    <Link to='/users' className='text-xs font-semibold text-muted-foreground transition-colors dm-sans hover:text-foreground dark:text-neutral-300 dark:hover:text-white'>View all accounts →</Link>
-                  </div>
+                  <input ref={groupImageInputRef} type='file' accept='image/*' className='hidden' onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadCommunityGroupImage(file) }} />
                 </div>
-              </div>
-
-              {/* Recent Jobs */}
-              <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm overflow-hidden dark:border-neutral-700 dark:bg-neutral-900/75'>
-                <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
-                  <div className='flex items-center justify-between'>
-                    <div>
-                      <h3 className='text-base text-foreground dark:text-white dm-sans'>Recent Jobs & Opportunities</h3>
-                      <p className='mt-0.5 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Monitor new postings and approvals</p>
-                    </div>
-                    <span className='dm-sans text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 border border-border bg-muted text-muted-foreground dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'>
-                      {recentJobs.filter((j) => j.status !== 'PUBLISHED').length} pending
-                    </span>
-                  </div>
-                </div>
-                <div>
-                  {recentOpportunitiesQuery.isLoading ? (
-                    <div className='flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>
-                      <div className='h-5 w-5 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-600' />Loading…
-                    </div>
-                  ) : recentJobs.length === 0 ? (
-                    <div className='px-5 py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No recent opportunities found.</div>
-                  ) : (
-                    <ul className='divide-y divide-neutral-100 dark:divide-neutral-800/60'>
-                      {recentJobs.map((row) => {
-                        const isPending = row.status !== 'PUBLISHED'
-                        return (
-                          <li key={`${row.title}-${row.postedAt}`} className='dash-row-item flex items-stretch gap-0'>
-                            <div className='w-0.5 flex-shrink-0 self-stretch' style={{ backgroundColor: isPending ? PALETTE[2] : PALETTE[3] }} />
-                            <div className='flex flex-1 items-center gap-3 px-4 py-3 sm:px-5'>
-                              <div className='min-w-0 flex-1'>
-                                <p className='dm-sans truncate text-sm font-semibold text-foreground dark:text-white'>{row.title}</p>
-                                <p className='dm-sans text-xs text-neutral-400 dark:text-neutral-500'>{row.company} · {row.budget}</p>
-                                <span className='dm-sans text-xs text-neutral-400'>{row.postedAt}</span>
-                              </div>
-                              <div className='flex flex-col items-end gap-1.5 flex-shrink-0'>
-                                <span className='text-[10px] font-bold rounded-full px-2 py-0.5 text-white' style={{ backgroundColor: isPending ? PALETTE[2] : PALETTE[3] }}>{formatEnumLabel(row.status)}</span>
-                                {isPending && (
-                                  <button className='dm-sans text-[10px] font-semibold flex items-center gap-1 transition-colors hover:opacity-80' style={{ color: PALETTE[2] }} onClick={(e) => { e.stopPropagation(); void navigate({ to: '/jobs-marketplace' }) }}>
-                                    <Clock3 size={10} />Review
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                  <div className='border-t border-border px-5 py-3 dark:border-neutral-800/60'>
-                    <Link to='/jobs-marketplace' className='text-xs font-semibold text-muted-foreground transition-colors dm-sans hover:text-foreground dark:text-neutral-300 dark:hover:text-white'>View all jobs →</Link>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ══════════════════ ACTIVITY FEED ══════════════════ */}
-        {selectedSection === 'activity-feed' && (
-          <div className='space-y-6 dash-animate-fadeUp'>
-            <div className='grid gap-5 md:grid-cols-2'>
-              {/* Admin Actions */}
-              <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm dark:border-neutral-700 dark:bg-neutral-900/75'>
-                <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
-                  <div className='flex items-center gap-3'>
-                    <div className='rounded-xl p-2 text-white shadow-md' style={{ backgroundColor: PALETTE[5] }}>
-                      <ShieldAlert size={14} strokeWidth={1.75} />
-                    </div>
-                    <div>
-                      <h3 className='text-base text-foreground dark:text-white dm-sans'>Admin Actions</h3>
-                      <p className='mt-0.5 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>Recent verification reviews and approvals</p>
+                {groupDialogMode === 'edit' && (
+                  <div className='space-y-2'>
+                    <p className='dm-sans text-xs font-semibold text-neutral-700 dark:text-neutral-300'>Group Visibility</p>
+                    <div className='grid grid-cols-2 gap-2'>
+                      {[{ active: true, label: 'Active', icon: Eye, desc: 'Group is visible to members.', color: PALETTE[3] }, { active: false, label: 'Inactive', icon: EyeOff, desc: 'Hidden but not deleted.', color: PALETTE[0] }].map(({ active, label, icon: Icon, desc, color }) => (
+                        <button key={label} type='button' onClick={() => setGroupForm((prev) => ({ ...prev, is_active: active }))}
+                          className='rounded-xl border p-3 text-left transition-all'
+                          style={groupForm.is_active === active ? { backgroundColor: color, borderColor: color, color: 'white' } : { borderColor: '#e5e7eb', background: 'transparent' }}>
+                          <div className='dm-sans flex items-center gap-2 text-sm font-semibold'><Icon size={14} />{label}</div>
+                          <p className={`dm-sans mt-1 text-xs ${groupForm.is_active === active ? 'text-white/80' : 'text-neutral-400'}`}>{desc}</p>
+                        </button>
+                      ))}
                     </div>
                   </div>
-                </div>
-                <div className='p-4 space-y-2'>
-                  {approvedVerificationsQuery.isLoading || rejectedVerificationsQuery.isLoading ? (
-                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>Loading…</div>
-                  ) : adminFeedItems.length === 0 ? (
-                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No admin actions found.</div>
-                  ) : (
-                    adminFeedItems.map((item, idx) => {
-                      const isApproved = item.subtype === 'verification-approved'
-                      const Icon = isApproved ? ShieldCheck : ShieldAlert
-                      const color = isApproved ? '#22c55e' : PALETTE[0]
-                      return (
-                        <div key={item.id} className='dash-animate-slideRight flex items-start gap-3 rounded-xl border border-neutral-100 bg-neutral-50/80 px-4 py-3 dark:border-neutral-800/40 dark:bg-neutral-900/60' style={{ animationDelay: `${idx * 30}ms` }}>
-                          <div className='mt-0.5 shrink-0 rounded-lg p-1.5 text-white' style={{ backgroundColor: color }}>
-                            <Icon size={12} strokeWidth={1.75} />
-                          </div>
-                          <div className='min-w-0 flex-1'>
-                            <p className='dm-sans text-sm font-medium text-foreground dark:text-white'>{item.message}</p>
-                            <p className='dm-sans mt-0.5 text-xs text-muted-foreground dark:text-neutral-400'>{formatRelativeTime(item.timestamp)}</p>
-                          </div>
-                          {item.href && (
-                            <Link to={item.href} className='mt-0.5 shrink-0 text-neutral-300 hover:text-neutral-600 dark:text-neutral-700 dark:hover:text-neutral-400 transition-colors'>
-                              <ChevronRight size={14} />
-                            </Link>
-                          )}
-                        </div>
-                      )
-                    })
-                  )}
-                </div>
-              </div>
-
-              {/* Platform Events */}
-              <div className='dash-card-glow rounded-2xl border border-border bg-card shadow-sm dark:border-neutral-700 dark:bg-neutral-900/75'>
-                <div className='border-b border-border bg-muted/40 px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900/70'>
-                  <div className='flex items-center gap-3'>
-                    <div className='rounded-xl p-2 text-white shadow-md' style={{ backgroundColor: PALETTE[4] }}>
-                      <Activity size={14} strokeWidth={1.75} />
-                    </div>
-                    <div>
-                      <h3 className='text-base text-foreground dark:text-white dm-sans'>Platform Events</h3>
-                      <p className='mt-0.5 text-xs text-muted-foreground dark:text-neutral-300 dm-sans'>New jobs, events, and resources across the platform</p>
-                    </div>
-                  </div>
-                </div>
-                <div className='p-4 space-y-2'>
-                  {recentEventsActivityQuery.isLoading || recentResourcesQuery.isLoading ? (
-                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>Loading…</div>
-                  ) : platformFeedItems.length === 0 ? (
-                    <div className='flex items-center justify-center py-8 text-sm text-muted-foreground dark:text-neutral-400 dm-sans'>No platform events found.</div>
-                  ) : (
-                    platformFeedItems.map((item, idx) => {
-                      const subtypeConfig = {
-                        'event-created': { Icon: CalendarCheck2, color: PALETTE[4] },
-                        'resource-uploaded': { Icon: BookOpen, color: PALETTE[3] },
-                        'job-posted': { Icon: BriefcaseBusiness, color: PALETTE[1] },
-                      } as const
-                      const { Icon, color } = subtypeConfig[item.subtype as keyof typeof subtypeConfig] ?? { Icon: FileText, color: PALETTE[2] }
-                      return (
-                        <div key={item.id} className='dash-animate-slideRight flex items-start gap-3 rounded-xl border border-neutral-100 bg-neutral-50/80 px-4 py-3 dark:border-neutral-800/40 dark:bg-neutral-900/60' style={{ animationDelay: `${idx * 30}ms` }}>
-                          <div className='mt-0.5 shrink-0 rounded-lg p-1.5 text-white' style={{ backgroundColor: color }}>
-                            <Icon size={12} strokeWidth={1.75} />
-                          </div>
-                          <div className='min-w-0 flex-1'>
-                            <p className='dm-sans text-sm font-medium text-foreground dark:text-white'>{item.message}</p>
-                            <p className='dm-sans mt-0.5 text-xs text-muted-foreground dark:text-neutral-400'>{formatRelativeTime(item.timestamp)}</p>
-                          </div>
-                          {item.href && (
-                            <Link to={item.href} className='mt-0.5 shrink-0 text-neutral-300 hover:text-neutral-600 dark:text-neutral-700 dark:hover:text-neutral-400 transition-colors'>
-                              <ChevronRight size={16} />
-                            </Link>
-                          )}
-                        </div>
-                      )
-                    })
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Dialogs (all preserved from original) ── */}
-        <ConfirmDialog
-          open={Boolean(deleteGroupTarget)}
-          onOpenChange={(open) => { if (!open) setDeleteGroupTarget(null) }}
-          title='Delete community group?'
-          desc={<div className='space-y-2 text-sm dm-sans'><p>This will permanently delete <span className='font-semibold'>{deleteGroupTarget?.name || 'this group'}</span>.</p><p className='text-xs text-neutral-400'>Confirm unlocks in {deleteGroupCountdown}s.</p></div>}
-          destructive disabled={deleteGroupCountdown > 0} isLoading={deleteGroupMutation.isPending}
-          confirmText={deleteGroupCountdown > 0 ? `Delete (${deleteGroupCountdown}s)` : 'Delete Group'}
-          handleConfirm={confirmDeleteGroup}
-        />
-        <ConfirmDialog
-          open={Boolean(removePostTarget)}
-          onOpenChange={(open) => { if (!open) setRemovePostTarget(null) }}
-          title='Remove reported post?'
-          desc={<div className='space-y-2 text-sm dm-sans'><p>This removes the reported post from report <span className='font-semibold'>{removePostTarget?.id || 'selected report'}</span>.</p><p className='text-xs text-neutral-400'>Confirm unlocks in {removePostCountdown}s.</p></div>}
-          destructive disabled={removePostCountdown > 0} isLoading={removeReportedPostMutation.isPending}
-          confirmText={removePostCountdown > 0 ? `Remove (${removePostCountdown}s)` : 'Remove Post'}
-          handleConfirm={confirmRemoveReportedPost}
-        />
-
-        <Dialog open={groupDialogOpen} onOpenChange={(open) => { setGroupDialogOpen(open); if (!open) { setGroupDialogMode('create'); setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true }); setGroupImagePreview('') } }}>
-          <DialogContent className='sm:max-w-[560px]'>
-            <DialogHeader>
-              <DialogTitle className='dm-sans text-xl'>{groupDialogMode === 'create' ? 'Create Community Group' : 'Edit Community Group'}</DialogTitle>
-              <DialogDescription className='dm-sans text-sm'>Manage group profile and activation from the dashboard.</DialogDescription>
-            </DialogHeader>
-            <div className='space-y-4'>
-              <div><p className='dm-sans text-xs font-semibold mb-1.5 text-neutral-700 dark:text-neutral-300'>Name</p><Input value={groupForm.name} onChange={(e) => setGroupForm((prev) => ({ ...prev, name: e.target.value }))} placeholder='Visual Arts' className='dm-sans' /></div>
-              <div><p className='dm-sans text-xs font-semibold mb-1.5 text-neutral-700 dark:text-neutral-300'>Description</p><Textarea value={groupForm.description} onChange={(e) => setGroupForm((prev) => ({ ...prev, description: e.target.value }))} placeholder='A community for visual artists to share and collaborate' className='dm-sans' /></div>
-              <div>
-                <p className='dm-sans text-xs font-semibold mb-1.5 text-neutral-700 dark:text-neutral-300'>Profile Image</p>
-                {groupImagePreview ? (
-                  <div className='relative mt-2 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-700'>
-                    <img src={groupImagePreview} alt='Community group profile' className='h-40 w-full object-cover' />
-                    <div className='absolute right-2 top-2 flex gap-1'>
-                      <Button type='button' size='sm' variant='secondary' className='h-7 px-2 text-[10px] dm-sans' onClick={() => groupImageInputRef.current?.click()} disabled={isUploadingGroupImage}>
-                        {isUploadingGroupImage ? <><Loader2 size={11} className='mr-1 animate-spin' />Uploading</> : <><ImagePlus size={11} className='mr-1' />Replace</>}
-                      </Button>
-                      <Button type='button' size='icon' variant='secondary' className='h-7 w-7' onClick={clearGroupImage} disabled={isUploadingGroupImage}><X size={12} /></Button>
-                    </div>
-                  </div>
-                ) : (
-                  <button type='button' className='dm-sans mt-2 flex h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-white transition hover:border-neutral-400 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:border-neutral-500' onClick={() => groupImageInputRef.current?.click()} disabled={isUploadingGroupImage}>
-                    {isUploadingGroupImage ? <><Loader2 className='h-5 w-5 animate-spin text-neutral-400' /><span className='text-xs text-neutral-400'>Uploading…</span></> : <><ImagePlus className='h-5 w-5 text-neutral-400' /><span className='text-xs text-neutral-400'>Choose image from device</span></>}
-                  </button>
                 )}
-                <input ref={groupImageInputRef} type='file' accept='image/*' className='hidden' onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadCommunityGroupImage(file) }} />
+                <div className='flex justify-end gap-2 pt-1'>
+                  <Button variant='outline' className='dm-sans' onClick={() => { setGroupDialogOpen(false); setGroupDialogMode('create'); setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true }); setGroupImagePreview('') }}>Cancel</Button>
+                  <Button className='dm-sans' onClick={submitGroupForm} disabled={createGroupMutation.isPending || updateGroupMutation.isPending || selectedGroupDetailsQuery.isLoading} style={{ backgroundColor: groupDialogMode === 'create' ? PALETTE[4] : PALETTE[5], color: 'white' }}>
+                    {createGroupMutation.isPending || updateGroupMutation.isPending ? 'Saving…' : groupDialogMode === 'create' ? 'Create Group' : 'Save Changes'}
+                  </Button>
+                </div>
               </div>
-              {groupDialogMode === 'edit' && (
-                <div className='space-y-2'>
-                  <p className='dm-sans text-xs font-semibold text-neutral-700 dark:text-neutral-300'>Group Visibility</p>
-                  <div className='grid grid-cols-2 gap-2'>
-                    {[{ active: true, label: 'Active', icon: Eye, desc: 'Group is visible to members.', color: PALETTE[3] }, { active: false, label: 'Inactive', icon: EyeOff, desc: 'Hidden but not deleted.', color: PALETTE[0] }].map(({ active, label, icon: Icon, desc, color }) => (
-                      <button key={label} type='button' onClick={() => setGroupForm((prev) => ({ ...prev, is_active: active }))}
-                        className='rounded-xl border p-3 text-left transition-all'
-                        style={groupForm.is_active === active ? { backgroundColor: color, borderColor: color, color: 'white' } : { borderColor: '#e5e7eb', background: 'transparent' }}>
-                        <div className='dm-sans flex items-center gap-2 text-sm font-semibold'><Icon size={14} />{label}</div>
-                        <p className={`dm-sans mt-1 text-xs ${groupForm.is_active === active ? 'text-white/80' : 'text-neutral-400'}`}>{desc}</p>
-                      </button>
-                    ))}
-                  </div>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={Boolean(selectedAccountUsername)} onOpenChange={(open) => { if (!open) setSelectedAccountUsername(null) }}>
+            <DialogContent className='sm:max-w-[560px]'>
+              <DialogHeader><DialogTitle className='dm-sans text-xl'>Account Details</DialogTitle></DialogHeader>
+              {selectedAccountQuery.isLoading ? <p className='dm-sans text-sm text-neutral-400'>Loading…</p> : selectedAccountQuery.isError ? <p className='dm-sans text-sm text-red-500'>Could not load account details.</p> : (
+                <div className='space-y-2 dm-sans text-sm'>
+                  <p><span className='font-semibold'>Name:</span> {selectedAccountQuery.data?.data?.official_name || selectedAccountQuery.data?.data?.username || 'N/A'}</p>
+                  <p><span className='font-semibold'>Username:</span> {selectedAccountQuery.data?.data?.username || 'N/A'}</p>
+                  <p><span className='font-semibold'>Email:</span> {selectedAccountQuery.data?.data?.email || 'N/A'}</p>
+                  <p><span className='font-semibold'>Role:</span> {formatEnumLabel(selectedAccountQuery.data?.data?.user_type)}</p>
+                  <p><span className='font-semibold'>Status:</span> {formatEnumLabel(selectedAccountQuery.data?.data?.profile_status)}</p>
                 </div>
               )}
-              <div className='flex justify-end gap-2 pt-1'>
-                <Button variant='outline' className='dm-sans' onClick={() => { setGroupDialogOpen(false); setGroupDialogMode('create'); setGroupForm({ name: '', description: '', profile_image_id: '', profile_url: '', is_active: true }); setGroupImagePreview('') }}>Cancel</Button>
-                <Button className='dm-sans' onClick={submitGroupForm} disabled={createGroupMutation.isPending || updateGroupMutation.isPending || selectedGroupDetailsQuery.isLoading} style={{ backgroundColor: groupDialogMode === 'create' ? PALETTE[4] : PALETTE[5], color: 'white' }}>
-                  {createGroupMutation.isPending || updateGroupMutation.isPending ? 'Saving…' : groupDialogMode === 'create' ? 'Create Group' : 'Save Changes'}
-                </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
+              <div className='flex justify-end'><Button size='sm' className='dm-sans' onClick={() => { setSelectedAccountUsername(null); void navigate({ to: '/users' }) }}>Go to Users</Button></div>
+            </DialogContent>
+          </Dialog>
 
-        <Dialog open={Boolean(selectedAccountUsername)} onOpenChange={(open) => { if (!open) setSelectedAccountUsername(null) }}>
-          <DialogContent className='sm:max-w-[560px]'>
-            <DialogHeader><DialogTitle className='dm-sans text-xl'>Account Details</DialogTitle></DialogHeader>
-            {selectedAccountQuery.isLoading ? <p className='dm-sans text-sm text-neutral-400'>Loading…</p> : selectedAccountQuery.isError ? <p className='dm-sans text-sm text-red-500'>Could not load account details.</p> : (
-              <div className='space-y-2 dm-sans text-sm'>
-                <p><span className='font-semibold'>Name:</span> {selectedAccountQuery.data?.data?.official_name || selectedAccountQuery.data?.data?.username || 'N/A'}</p>
-                <p><span className='font-semibold'>Username:</span> {selectedAccountQuery.data?.data?.username || 'N/A'}</p>
-                <p><span className='font-semibold'>Email:</span> {selectedAccountQuery.data?.data?.email || 'N/A'}</p>
-                <p><span className='font-semibold'>Role:</span> {formatEnumLabel(selectedAccountQuery.data?.data?.user_type)}</p>
-                <p><span className='font-semibold'>Status:</span> {formatEnumLabel(selectedAccountQuery.data?.data?.profile_status)}</p>
-              </div>
-            )}
-            <div className='flex justify-end'><Button size='sm' className='dm-sans' onClick={() => { setSelectedAccountUsername(null); void navigate({ to: '/users' }) }}>Go to Users</Button></div>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog open={Boolean(selectedOpportunityId)} onOpenChange={(open) => { if (!open) setSelectedOpportunityId(null) }}>
-          <DialogContent className='sm:max-w-[560px]'>
-            <DialogHeader><DialogTitle className='dm-sans text-xl'>Job Details</DialogTitle></DialogHeader>
-            {selectedOpportunityQuery.isLoading ? <p className='dm-sans text-sm text-neutral-400'>Loading…</p> : selectedOpportunityQuery.isError ? <p className='dm-sans text-sm text-red-500'>Could not load job details.</p> : (
-              <div className='space-y-2 dm-sans text-sm'>
-                <p><span className='font-semibold'>Title:</span> {selectedOpportunityQuery.data?.data?.title || 'N/A'}</p>
-                <p><span className='font-semibold'>Company:</span> {String(selectedOpportunityQuery.data?.data?.hiring_company_name || 'N/A')}</p>
-                <p><span className='font-semibold'>Status:</span> {formatEnumLabel(String(selectedOpportunityQuery.data?.data?.status || ''))}</p>
-                <p><span className='font-semibold'>Type:</span> {formatEnumLabel(String(selectedOpportunityQuery.data?.data?.opportunity_type || ''))}</p>
-                <p><span className='font-semibold'>Location:</span> {formatEnumLabel(String(selectedOpportunityQuery.data?.data?.work_location || ''))}</p>
-              </div>
-            )}
-            <div className='flex justify-end'><Button size='sm' className='dm-sans' onClick={() => { setSelectedOpportunityId(null); void navigate({ to: '/jobs-marketplace' }) }}>Go to Jobs Marketplace</Button></div>
-          </DialogContent>
-        </Dialog>
+          <Dialog open={Boolean(selectedOpportunityId)} onOpenChange={(open) => { if (!open) setSelectedOpportunityId(null) }}>
+            <DialogContent className='sm:max-w-[560px]'>
+              <DialogHeader><DialogTitle className='dm-sans text-xl'>Job Details</DialogTitle></DialogHeader>
+              {selectedOpportunityQuery.isLoading ? <p className='dm-sans text-sm text-neutral-400'>Loading…</p> : selectedOpportunityQuery.isError ? <p className='dm-sans text-sm text-red-500'>Could not load job details.</p> : (
+                <div className='space-y-2 dm-sans text-sm'>
+                  <p><span className='font-semibold'>Title:</span> {selectedOpportunityQuery.data?.data?.title || 'N/A'}</p>
+                  <p><span className='font-semibold'>Company:</span> {String(selectedOpportunityQuery.data?.data?.hiring_company_name || 'N/A')}</p>
+                  <p><span className='font-semibold'>Status:</span> {formatEnumLabel(String(selectedOpportunityQuery.data?.data?.status || ''))}</p>
+                  <p><span className='font-semibold'>Type:</span> {formatEnumLabel(String(selectedOpportunityQuery.data?.data?.opportunity_type || ''))}</p>
+                  <p><span className='font-semibold'>Location:</span> {formatEnumLabel(String(selectedOpportunityQuery.data?.data?.work_location || ''))}</p>
+                </div>
+              )}
+              <div className='flex justify-end'><Button size='sm' className='dm-sans' onClick={() => { setSelectedOpportunityId(null); void navigate({ to: '/jobs-marketplace' }) }}>Go to Jobs Marketplace</Button></div>
+            </DialogContent>
+          </Dialog>
         </div>
       </Main>
     </>
