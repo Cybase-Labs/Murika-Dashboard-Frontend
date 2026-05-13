@@ -8,9 +8,12 @@ import type {
 import { apiClient } from './client'
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 
 =======
 >>>>>>> d8988c9c04b8466fa4531b4897db19f43e7e55c3
+=======
+>>>>>>> f74c44cfa6bac2abc088d649bd63ce2e5f64bef9
 const BASE_URL = '/v1/market-ecommerce/categories'
 
 export function getMarketEcommerceCategories() {
@@ -29,6 +32,7 @@ export function updateMarketEcommerceCategory(id: string, payload: MarketEcommer
 
 export function deleteMarketEcommerceCategory(id: string) {
     return apiClient.delete<ApiResponse<{ message: string }>>(`${BASE_URL}/${id}`).then((res) => res.data)
+<<<<<<< HEAD
 <<<<<<< HEAD
 }
 
@@ -190,4 +194,6 @@ export const deleteMarketEcommerceSize = async (
     return response.data
 =======
 >>>>>>> d8988c9c04b8466fa4531b4897db19f43e7e55c3
+=======
+>>>>>>> f74c44cfa6bac2abc088d649bd63ce2e5f64bef9
 }
