@@ -1,14 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
     ChevronLeft,
     ChevronRight,
     Loader2,
     Package,
-    PackageCheck,
     SearchIcon,
-    ShoppingBag,
-    Sparkles,
     WalletCards,
 } from 'lucide-react'
 
@@ -50,35 +47,6 @@ function formatMoney(amount?: string | number, currency = 'RWF') {
 
 function getProductCover(product: EcommerceProductDTO) {
     return product.gallery?.[0]?.imageUrl || product.variants?.[0]?.imageUrl || ''
-}
-
-function MetricCard({
-    icon,
-    label,
-    value,
-    helper,
-}: {
-    icon: ReactNode
-    label: string
-    value: string | number
-    helper: string
-}) {
-    return (
-        <div className='rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm backdrop-blur'>
-            <div className='flex items-center gap-3'>
-                <div className='flex h-10 w-10 items-center justify-center rounded-xl bg-[#582898]/12 text-[#582898]'>
-                    {icon}
-                </div>
-
-                <div>
-                    <p className='text-xs font-medium text-muted-foreground'>{label}</p>
-                    <p className='text-2xl font-bold tracking-tight'>{value}</p>
-                </div>
-            </div>
-
-            <p className='mt-3 text-xs text-muted-foreground'>{helper}</p>
-        </div>
-    )
 }
 
 function ProductPaymentCard({
@@ -192,7 +160,6 @@ export function ProductPaymentsPage() {
     const products = productsQuery.data?.data ?? []
     const total = productsQuery.data?.total ?? 0
     const totalPages = productsQuery.data?.totalPages ?? 1
-    const activeProducts = products.filter((product) => product.isActive).length
 
     return (
         <>
