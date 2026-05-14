@@ -186,10 +186,13 @@ function SidebarMenuCollapsedDropdown({
 }
 
 function checkIsActive(href: string, item: NavItem, mainNav = false) {
+  const currentPath = href.split('?')[0]
+  const itemPath = item.url?.split('?')[0]
+
   return (
     href === item.url || // /endpint?search=param
-    href.split('?')[0] === item.url || // endpoint
-    href.startsWith(item.url + '/') || // /endpoint/sub
+    currentPath === itemPath || // endpoint
+    (itemPath !== '/payments' && href.startsWith(item.url + '/')) || // /endpoint/sub
     !!item?.items?.filter((i) => i.url === href).length || // if child nav is active
     (mainNav &&
       href.split('/')[1] !== '' &&
