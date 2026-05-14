@@ -32,6 +32,7 @@ import {
   CreditCard,
   Package,
   PlayCircle,
+  Radio,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -115,6 +116,11 @@ export const sidebarData: SidebarData = {
               title: 'Tags',
               url: '/content/tags',
               icon: TagIcon,
+            },
+            {
+              title: 'Video Payments',
+              url: '/payments/videos',
+              icon: PlayCircle,
             }
           ],
         },
@@ -142,6 +148,11 @@ export const sidebarData: SidebarData = {
               url: '/market-ecommerce/sizes',
               icon: Ruler,
             },
+            {
+              title: 'Product Payments',
+              url: '/payments/products',
+              icon: Package,
+            },
           ],
         },
         {
@@ -162,30 +173,18 @@ export const sidebarData: SidebarData = {
               title: 'Ticket Settings',
               url: '/events/ticket-settings',
               icon: TicketCheckIcon,
+            },
+            {
+              title: 'Stream Payments',
+              url: '/payments/events',
+              icon: Radio,
             }
           ]
         },
         {
           title: 'Payments',
           icon: CreditCard,
-          items: [
-            {
-              title: 'All Payments',
-              url: '/payments',
-              icon: CreditCard,
-            },
-            {
-              title: 'Video Payments',
-              url: '/payments/videos',
-              icon: PlayCircle,
-            },
-            {
-              title: 'Product Payments',
-              url: '/payments/products',
-              icon: Package,
-            },
-          ],
-
+          url: '/payments',
         },
         {
           title: 'Support',
