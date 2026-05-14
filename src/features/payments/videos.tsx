@@ -1,14 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
     ChevronLeft,
     ChevronRight,
-    Film,
     Loader2,
     PlayCircle,
-    ReceiptText,
     SearchIcon,
-    Sparkles,
     Tags,
     WalletCards,
 } from 'lucide-react'
@@ -67,35 +64,6 @@ function getVideoPreview(video: VodVideoDTO) {
     return playbackId
         ? `https://image.mux.com/${playbackId}/thumbnail.jpg?time=1`
         : ''
-}
-
-function MetricCard({
-    icon,
-    label,
-    value,
-    helper,
-}: {
-    icon: ReactNode
-    label: string
-    value: string | number
-    helper: string
-}) {
-    return (
-        <div className='rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm backdrop-blur'>
-            <div className='flex items-center gap-3'>
-                <div className='flex h-10 w-10 items-center justify-center rounded-xl bg-[#9867f6]/12 text-[#582898]'>
-                    {icon}
-                </div>
-
-                <div>
-                    <p className='text-xs font-medium text-muted-foreground'>{label}</p>
-                    <p className='text-2xl font-bold tracking-tight'>{value}</p>
-                </div>
-            </div>
-
-            <p className='mt-3 text-xs text-muted-foreground'>{helper}</p>
-        </div>
-    )
 }
 
 function VideoPaymentCard({
@@ -214,11 +182,6 @@ export function VideoPaymentsPage() {
             )
         })
     }, [videos, searchTerm])
-
-    const paidVideos = useMemo(
-        () => filteredVideos.filter((video) => video.isPaidContent).length,
-        [filteredVideos]
-    )
 
     const totalPages = Math.max(1, Math.ceil(filteredVideos.length / PAGE_LIMIT))
 
