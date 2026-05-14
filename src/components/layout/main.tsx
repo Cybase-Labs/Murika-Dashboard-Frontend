@@ -11,10 +11,9 @@ export function Main({ fixed, className, children, ...props }: MainProps) {
     <main
       className={cn(
         'min-w-0 flex-1 overflow-x-hidden px-4 py-4 md:px-6',
-        fixed
-          ? 'h-[calc(100vh-4rem)] min-h-0 overflow-hidden'
-          : 'overflow-y-auto',
-        className
+        fixed && 'min-h-0',
+        className,
+        'min-h-0 overflow-y-auto'
       )}
       {...props}
     >
