@@ -38,6 +38,7 @@ import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_a
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
 import { Route as AuthenticatedPaymentsVideosRouteImport } from './routes/_authenticated/payments/videos'
 import { Route as AuthenticatedPaymentsProductsRouteImport } from './routes/_authenticated/payments/products'
+import { Route as AuthenticatedPaymentsEventsRouteImport } from './routes/_authenticated/payments/events'
 import { Route as AuthenticatedMarketEcommerceSizesRouteImport } from './routes/_authenticated/market-ecommerce/sizes'
 import { Route as AuthenticatedMarketEcommerceColorsRouteImport } from './routes/_authenticated/market-ecommerce/colors'
 import { Route as AuthenticatedMarketEcommerceCategoriesRouteImport } from './routes/_authenticated/market-ecommerce/categories'
@@ -217,6 +218,12 @@ const AuthenticatedPaymentsProductsRoute =
     path: '/payments/products',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPaymentsEventsRoute =
+  AuthenticatedPaymentsEventsRouteImport.update({
+    id: '/payments/events',
+    path: '/payments/events',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMarketEcommerceSizesRoute =
   AuthenticatedMarketEcommerceSizesRouteImport.update({
     id: '/market-ecommerce/sizes',
@@ -354,6 +361,7 @@ export interface FileRoutesByFullPath {
   '/market-ecommerce/categories': typeof AuthenticatedMarketEcommerceCategoriesRoute
   '/market-ecommerce/colors': typeof AuthenticatedMarketEcommerceColorsRoute
   '/market-ecommerce/sizes': typeof AuthenticatedMarketEcommerceSizesRoute
+  '/payments/events': typeof AuthenticatedPaymentsEventsRoute
   '/payments/products': typeof AuthenticatedPaymentsProductsRoute
   '/payments/videos': typeof AuthenticatedPaymentsVideosRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
@@ -402,6 +410,7 @@ export interface FileRoutesByTo {
   '/market-ecommerce/categories': typeof AuthenticatedMarketEcommerceCategoriesRoute
   '/market-ecommerce/colors': typeof AuthenticatedMarketEcommerceColorsRoute
   '/market-ecommerce/sizes': typeof AuthenticatedMarketEcommerceSizesRoute
+  '/payments/events': typeof AuthenticatedPaymentsEventsRoute
   '/payments/products': typeof AuthenticatedPaymentsProductsRoute
   '/payments/videos': typeof AuthenticatedPaymentsVideosRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
@@ -453,6 +462,7 @@ export interface FileRoutesById {
   '/_authenticated/market-ecommerce/categories': typeof AuthenticatedMarketEcommerceCategoriesRoute
   '/_authenticated/market-ecommerce/colors': typeof AuthenticatedMarketEcommerceColorsRoute
   '/_authenticated/market-ecommerce/sizes': typeof AuthenticatedMarketEcommerceSizesRoute
+  '/_authenticated/payments/events': typeof AuthenticatedPaymentsEventsRoute
   '/_authenticated/payments/products': typeof AuthenticatedPaymentsProductsRoute
   '/_authenticated/payments/videos': typeof AuthenticatedPaymentsVideosRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
@@ -482,151 +492,154 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-  | '/settings'
-  | '/email-sign-in'
-  | '/forgot-password'
-  | '/otp'
-  | '/reset-password-otp'
-  | '/sign-in'
-  | '/sign-in-otp'
-  | '/401'
-  | '/403'
-  | '/404'
-  | '/500'
-  | '/503'
-  | '/'
-  | '/community/groups'
-  | '/community/reports'
-  | '/community/settings'
-  | '/errors/$error'
-  | '/events/new'
-  | '/jobs-marketplace/post'
-  | '/market-ecommerce/categories'
-  | '/market-ecommerce/colors'
-  | '/market-ecommerce/sizes'
-  | '/payments/products'
-  | '/payments/videos'
-  | '/settings/account'
-  | '/settings/appearance'
-  | '/settings/display'
-  | '/settings/notifications'
-  | '/events'
-  | '/help-center'
-  | '/jobs-marketplace'
-  | '/moderation'
-  | '/payments'
-  | '/settings/'
-  | '/support'
-  | '/users'
-  | '/verification-center'
-  | '/content/resources/new-resource'
-  | '/events/$eventId/edit'
-  | '/jobs-marketplace/$opportunityId/applications'
-  | '/content/categories'
-  | '/content/featured'
-  | '/content/resources'
-  | '/content/skills'
-  | '/content/tags'
-  | '/content/resources/$resourceId/edit'
-  | '/content/resources/$resourceId'
+    | '/settings'
+    | '/email-sign-in'
+    | '/forgot-password'
+    | '/otp'
+    | '/reset-password-otp'
+    | '/sign-in'
+    | '/sign-in-otp'
+    | '/401'
+    | '/403'
+    | '/404'
+    | '/500'
+    | '/503'
+    | '/'
+    | '/community/groups'
+    | '/community/reports'
+    | '/community/settings'
+    | '/errors/$error'
+    | '/events/new'
+    | '/jobs-marketplace/post'
+    | '/market-ecommerce/categories'
+    | '/market-ecommerce/colors'
+    | '/market-ecommerce/sizes'
+    | '/payments/events'
+    | '/payments/products'
+    | '/payments/videos'
+    | '/settings/account'
+    | '/settings/appearance'
+    | '/settings/display'
+    | '/settings/notifications'
+    | '/events'
+    | '/help-center'
+    | '/jobs-marketplace'
+    | '/moderation'
+    | '/payments'
+    | '/settings/'
+    | '/support'
+    | '/users'
+    | '/verification-center'
+    | '/content/resources/new-resource'
+    | '/events/$eventId/edit'
+    | '/jobs-marketplace/$opportunityId/applications'
+    | '/content/categories'
+    | '/content/featured'
+    | '/content/resources'
+    | '/content/skills'
+    | '/content/tags'
+    | '/content/resources/$resourceId/edit'
+    | '/content/resources/$resourceId'
   fileRoutesByTo: FileRoutesByTo
   to:
-  | '/email-sign-in'
-  | '/forgot-password'
-  | '/otp'
-  | '/reset-password-otp'
-  | '/sign-in'
-  | '/sign-in-otp'
-  | '/401'
-  | '/403'
-  | '/404'
-  | '/500'
-  | '/503'
-  | '/'
-  | '/community/groups'
-  | '/community/reports'
-  | '/community/settings'
-  | '/errors/$error'
-  | '/events/new'
-  | '/jobs-marketplace/post'
-  | '/market-ecommerce/categories'
-  | '/market-ecommerce/colors'
-  | '/market-ecommerce/sizes'
-  | '/payments/products'
-  | '/payments/videos'
-  | '/settings/account'
-  | '/settings/appearance'
-  | '/settings/display'
-  | '/settings/notifications'
-  | '/events'
-  | '/help-center'
-  | '/jobs-marketplace'
-  | '/moderation'
-  | '/payments'
-  | '/settings'
-  | '/support'
-  | '/users'
-  | '/verification-center'
-  | '/content/resources/new-resource'
-  | '/events/$eventId/edit'
-  | '/jobs-marketplace/$opportunityId/applications'
-  | '/content/categories'
-  | '/content/featured'
-  | '/content/resources'
-  | '/content/skills'
-  | '/content/tags'
-  | '/content/resources/$resourceId/edit'
-  | '/content/resources/$resourceId'
+    | '/email-sign-in'
+    | '/forgot-password'
+    | '/otp'
+    | '/reset-password-otp'
+    | '/sign-in'
+    | '/sign-in-otp'
+    | '/401'
+    | '/403'
+    | '/404'
+    | '/500'
+    | '/503'
+    | '/'
+    | '/community/groups'
+    | '/community/reports'
+    | '/community/settings'
+    | '/errors/$error'
+    | '/events/new'
+    | '/jobs-marketplace/post'
+    | '/market-ecommerce/categories'
+    | '/market-ecommerce/colors'
+    | '/market-ecommerce/sizes'
+    | '/payments/events'
+    | '/payments/products'
+    | '/payments/videos'
+    | '/settings/account'
+    | '/settings/appearance'
+    | '/settings/display'
+    | '/settings/notifications'
+    | '/events'
+    | '/help-center'
+    | '/jobs-marketplace'
+    | '/moderation'
+    | '/payments'
+    | '/settings'
+    | '/support'
+    | '/users'
+    | '/verification-center'
+    | '/content/resources/new-resource'
+    | '/events/$eventId/edit'
+    | '/jobs-marketplace/$opportunityId/applications'
+    | '/content/categories'
+    | '/content/featured'
+    | '/content/resources'
+    | '/content/skills'
+    | '/content/tags'
+    | '/content/resources/$resourceId/edit'
+    | '/content/resources/$resourceId'
   id:
-  | '__root__'
-  | '/_authenticated'
-  | '/_authenticated/settings'
-  | '/(auth)/email-sign-in'
-  | '/(auth)/forgot-password'
-  | '/(auth)/otp'
-  | '/(auth)/reset-password-otp'
-  | '/(auth)/sign-in'
-  | '/(auth)/sign-in-otp'
-  | '/(errors)/401'
-  | '/(errors)/403'
-  | '/(errors)/404'
-  | '/(errors)/500'
-  | '/(errors)/503'
-  | '/_authenticated/'
-  | '/_authenticated/community/groups'
-  | '/_authenticated/community/reports'
-  | '/_authenticated/community/settings'
-  | '/_authenticated/errors/$error'
-  | '/_authenticated/events/new'
-  | '/_authenticated/jobs-marketplace/post'
-  | '/_authenticated/market-ecommerce/categories'
-  | '/_authenticated/market-ecommerce/colors'
-  | '/_authenticated/market-ecommerce/sizes'
-  | '/_authenticated/payments/products'
-  | '/_authenticated/payments/videos'
-  | '/_authenticated/settings/account'
-  | '/_authenticated/settings/appearance'
-  | '/_authenticated/settings/display'
-  | '/_authenticated/settings/notifications'
-  | '/_authenticated/events/'
-  | '/_authenticated/help-center/'
-  | '/_authenticated/jobs-marketplace/'
-  | '/_authenticated/moderation/'
-  | '/_authenticated/payments/'
-  | '/_authenticated/settings/'
-  | '/_authenticated/support/'
-  | '/_authenticated/users/'
-  | '/_authenticated/verification-center/'
-  | '/_authenticated/content/resources/new-resource'
-  | '/_authenticated/events/$eventId/edit'
-  | '/_authenticated/jobs-marketplace/$opportunityId/applications'
-  | '/_authenticated/content/categories/'
-  | '/_authenticated/content/featured/'
-  | '/_authenticated/content/resources/'
-  | '/_authenticated/content/skills/'
-  | '/_authenticated/content/tags/'
-  | '/_authenticated/content/resources/$resourceId/edit'
-  | '/_authenticated/content/resources/$resourceId/'
+    | '__root__'
+    | '/_authenticated'
+    | '/_authenticated/settings'
+    | '/(auth)/email-sign-in'
+    | '/(auth)/forgot-password'
+    | '/(auth)/otp'
+    | '/(auth)/reset-password-otp'
+    | '/(auth)/sign-in'
+    | '/(auth)/sign-in-otp'
+    | '/(errors)/401'
+    | '/(errors)/403'
+    | '/(errors)/404'
+    | '/(errors)/500'
+    | '/(errors)/503'
+    | '/_authenticated/'
+    | '/_authenticated/community/groups'
+    | '/_authenticated/community/reports'
+    | '/_authenticated/community/settings'
+    | '/_authenticated/errors/$error'
+    | '/_authenticated/events/new'
+    | '/_authenticated/jobs-marketplace/post'
+    | '/_authenticated/market-ecommerce/categories'
+    | '/_authenticated/market-ecommerce/colors'
+    | '/_authenticated/market-ecommerce/sizes'
+    | '/_authenticated/payments/events'
+    | '/_authenticated/payments/products'
+    | '/_authenticated/payments/videos'
+    | '/_authenticated/settings/account'
+    | '/_authenticated/settings/appearance'
+    | '/_authenticated/settings/display'
+    | '/_authenticated/settings/notifications'
+    | '/_authenticated/events/'
+    | '/_authenticated/help-center/'
+    | '/_authenticated/jobs-marketplace/'
+    | '/_authenticated/moderation/'
+    | '/_authenticated/payments/'
+    | '/_authenticated/settings/'
+    | '/_authenticated/support/'
+    | '/_authenticated/users/'
+    | '/_authenticated/verification-center/'
+    | '/_authenticated/content/resources/new-resource'
+    | '/_authenticated/events/$eventId/edit'
+    | '/_authenticated/jobs-marketplace/$opportunityId/applications'
+    | '/_authenticated/content/categories/'
+    | '/_authenticated/content/featured/'
+    | '/_authenticated/content/resources/'
+    | '/_authenticated/content/skills/'
+    | '/_authenticated/content/tags/'
+    | '/_authenticated/content/resources/$resourceId/edit'
+    | '/_authenticated/content/resources/$resourceId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -849,6 +862,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPaymentsProductsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/payments/events': {
+      id: '/_authenticated/payments/events'
+      path: '/payments/events'
+      fullPath: '/payments/events'
+      preLoaderRoute: typeof AuthenticatedPaymentsEventsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/market-ecommerce/sizes': {
       id: '/_authenticated/market-ecommerce/sizes'
       path: '/market-ecommerce/sizes'
@@ -994,14 +1014,14 @@ interface AuthenticatedSettingsRouteRouteChildren {
 }
 
 const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteChildren =
-{
-  AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
-  AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
-  AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
-  AuthenticatedSettingsNotificationsRoute:
-    AuthenticatedSettingsNotificationsRoute,
-  AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
-}
+  {
+    AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
+    AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
+    AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
+    AuthenticatedSettingsNotificationsRoute:
+      AuthenticatedSettingsNotificationsRoute,
+    AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
+  }
 
 const AuthenticatedSettingsRouteRouteWithChildren =
   AuthenticatedSettingsRouteRoute._addFileChildren(
@@ -1020,6 +1040,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMarketEcommerceCategoriesRoute: typeof AuthenticatedMarketEcommerceCategoriesRoute
   AuthenticatedMarketEcommerceColorsRoute: typeof AuthenticatedMarketEcommerceColorsRoute
   AuthenticatedMarketEcommerceSizesRoute: typeof AuthenticatedMarketEcommerceSizesRoute
+  AuthenticatedPaymentsEventsRoute: typeof AuthenticatedPaymentsEventsRoute
   AuthenticatedPaymentsProductsRoute: typeof AuthenticatedPaymentsProductsRoute
   AuthenticatedPaymentsVideosRoute: typeof AuthenticatedPaymentsVideosRoute
   AuthenticatedEventsIndexRoute: typeof AuthenticatedEventsIndexRoute
@@ -1057,6 +1078,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedMarketEcommerceColorsRoute,
   AuthenticatedMarketEcommerceSizesRoute:
     AuthenticatedMarketEcommerceSizesRoute,
+  AuthenticatedPaymentsEventsRoute: AuthenticatedPaymentsEventsRoute,
   AuthenticatedPaymentsProductsRoute: AuthenticatedPaymentsProductsRoute,
   AuthenticatedPaymentsVideosRoute: AuthenticatedPaymentsVideosRoute,
   AuthenticatedEventsIndexRoute: AuthenticatedEventsIndexRoute,
