@@ -782,7 +782,6 @@ export function Dashboard() {
       </Header>
 
       <Main
-        fluid
         fixed
         className='flex flex-1 flex-col overflow-y-auto bg-background py-8 dark:bg-sidebar'
         style={{ fontFamily: "'DM Sans', sans-serif" }}
