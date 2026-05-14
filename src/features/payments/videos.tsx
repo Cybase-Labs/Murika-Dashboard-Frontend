@@ -16,7 +16,7 @@ import {
     getAllVodVideos,
     type VodVideoDTO,
 } from '@/api/payment-references'
-import { openReferencePayments } from './open-reference-payments'
+import { ReferencePaymentsDialog } from './components/reference-payments-dialog'
 
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -36,7 +36,7 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 
-const PAGE_LIMIT = 8
+const PAGE_LIMIT = 6
 
 const PALETTE = {
     primary: '#f71849',
@@ -61,12 +61,35 @@ function formatDate(value?: string) {
     }
 }
 
-function VideoPaymentCard({ video }: { video: VodVideoDTO }) {
+function getVideoPreview(video: VodVideoDTO) {
+    const playbackId = video.publicPlaybackId || video.signedPlaybackId
+    return playbackId ? `https://image.mux.com/${playbackId}/thumbnail.jpg?time=1` : ''
+}
+
+function VideoPaymentCard({
+    video,
+    onViewPayments,
+}: {
+    video: VodVideoDTO
+    onViewPayments: () => void
+}) {
+    const preview = getVideoPreview(video)
+
     return (
-        <article className='rounded-3xl border border-border/60 bg-background p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md'>
-            <div className='flex items-start gap-3'>
+        <article className='flex flex-col gap-3 rounded-xl border border-border/70 bg-background p-3 shadow-sm transition hover:border-primary/40 md:flex-row md:items-center'>
+            <div className='h-24 w-full shrink-0 overflow-hidden rounded-lg bg-muted md:w-32'>
+                {preview ? (
+                    <img src={preview} alt={video.title} className='h-full w-full object-cover' />
+                ) : (
+                    <div className='flex h-full w-full items-center justify-center text-muted-foreground'>
+                        <PlayCircle className='h-10 w-10' />
+                    </div>
+                )}
+            </div>
+
+            <div className='flex min-w-0 flex-1 items-start gap-3'>
                 <div
-                    className='flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm'
+                    className='flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-white shadow-sm'
                     style={{ backgroundColor: PALETTE.purple }}
                 >
                     <PlayCircle className='h-6 w-6' />
@@ -112,21 +135,21 @@ function VideoPaymentCard({ video }: { video: VodVideoDTO }) {
                         ))}
                     </div>
 
-                    <div className='mt-4 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between'>
-                        <p className='text-xs text-muted-foreground'>
-                            Created {formatDate(video.createdAt)}
-                        </p>
-
-                        <Button
-                            className='rounded-xl text-white'
-                            style={{ backgroundColor: PALETTE.primary }}
-                            onClick={() => openReferencePayments('VOD', video.id)}
-                        >
-                            <WalletCards className='mr-2 h-4 w-4' />
-                            Check payments
-                        </Button>
-                    </div>
+                    <p className='mt-3 text-xs text-muted-foreground'>
+                        Created {formatDate(video.createdAt)}
+                    </p>
                 </div>
+            </div>
+
+            <div className='flex shrink-0 justify-end'>
+                <Button
+                    className='rounded-lg text-white'
+                    style={{ backgroundColor: PALETTE.primary }}
+                    onClick={onViewPayments}
+                >
+                    <WalletCards className='mr-2 h-4 w-4' />
+                    View payments
+                </Button>
             </div>
         </article>
     )
@@ -135,6 +158,7 @@ function VideoPaymentCard({ video }: { video: VodVideoDTO }) {
 export function VideoPaymentsPage() {
     const [searchTerm, setSearchTerm] = useState('')
     const [page, setPage] = useState(1)
+    const [selectedVideo, setSelectedVideo] = useState<VodVideoDTO | null>(null)
 
     const videosQuery = useQuery({
         queryKey: ['payment-videos'],
@@ -181,14 +205,12 @@ export function VideoPaymentsPage() {
                 </div>
             </Header>
 
-            <Main className='flex min-h-screen flex-1 flex-col gap-5 bg-gradient-to-b from-background via-muted/10 to-background sm:gap-6'>
-                <section className='overflow-hidden rounded-3xl border border-border/60 bg-background shadow-sm'>
-                    <div className='relative p-5 sm:p-6'>
-                        <div className='absolute inset-0 bg-gradient-to-br from-purple-500/10 via-rose-500/5 to-orange-500/10' />
-
-                        <div className='relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
+            <Main className='flex flex-1 flex-col gap-4 bg-background sm:gap-5'>
+                <section className='rounded-xl border border-border/70 bg-background'>
+                    <div className='p-4 sm:p-5'>
+                        <div className='flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
                             <div>
-                                <h1 className='text-2xl font-bold tracking-tight sm:text-3xl'>
+                                <h1 className='text-xl font-semibold tracking-tight sm:text-2xl'>
                                     Video Payments
                                 </h1>
 
@@ -197,10 +219,10 @@ export function VideoPaymentsPage() {
                                 </p>
                             </div>
 
-                            <Card className='border-border/60 bg-background/80 shadow-none'>
+                            <Card className='border-border/70 bg-background shadow-none'>
                                 <CardContent className='flex items-center gap-4 p-4'>
                                     <div
-                                        className='flex h-11 w-11 items-center justify-center rounded-2xl text-white'
+                                        className='flex h-10 w-10 items-center justify-center rounded-lg text-white'
                                         style={{ backgroundColor: PALETTE.purple }}
                                     >
                                         <PlayCircle className='h-5 w-5' />
@@ -216,7 +238,7 @@ export function VideoPaymentsPage() {
                     </div>
                 </section>
 
-                <Card className='border-border/60 bg-background shadow-sm'>
+                <Card className='border-border/70 bg-background shadow-none'>
                     <CardHeader className='border-b'>
                         <div className='flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between'>
                             <div>
@@ -240,19 +262,23 @@ export function VideoPaymentsPage() {
 
                     <CardContent className='p-4'>
                         {videosQuery.isLoading ? (
-                            <div className='flex items-center gap-2 rounded-2xl border border-dashed p-8 text-sm text-muted-foreground'>
+                            <div className='flex items-center gap-2 rounded-xl border border-dashed p-8 text-sm text-muted-foreground'>
                                 <Loader2 className='h-4 w-4 animate-spin' />
                                 Loading videos...
                             </div>
                         ) : paginatedVideos.length === 0 ? (
-                            <div className='rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground'>
+                            <div className='rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground'>
                                 No videos found.
                             </div>
                         ) : (
                             <>
-                                <div className='grid gap-4 lg:grid-cols-2'>
+                                <div className='space-y-2'>
                                     {paginatedVideos.map((video) => (
-                                        <VideoPaymentCard key={video.id} video={video} />
+                                        <VideoPaymentCard
+                                            key={video.id}
+                                            video={video}
+                                            onViewPayments={() => setSelectedVideo(video)}
+                                        />
                                     ))}
                                 </div>
 
@@ -290,6 +316,15 @@ export function VideoPaymentsPage() {
                     </CardContent>
                 </Card>
             </Main>
+            <ReferencePaymentsDialog
+                open={Boolean(selectedVideo)}
+                onOpenChange={(open) => {
+                    if (!open) setSelectedVideo(null)
+                }}
+                referenceType='VOD'
+                referenceId={selectedVideo?.id}
+                title={selectedVideo?.title}
+            />
         </>
     )
 }
