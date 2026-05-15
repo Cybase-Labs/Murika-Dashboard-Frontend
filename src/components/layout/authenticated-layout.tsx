@@ -1,31 +1,31 @@
+import { useEffect } from 'react'
 import { Outlet, useNavigate } from '@tanstack/react-router'
+import { useAuthStore } from '@/stores/auth-store'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
+import { CreativeCategoriesProvider } from '@/context/creative-categories-provider'
 import { LayoutProvider } from '@/context/layout-provider'
+import { ResourceCategoriesProvider } from '@/context/resource-categories-provider'
+import { ResourceTagsProvider } from '@/context/resource-tags-provider'
 import { SearchProvider } from '@/context/search-provider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { SkipToMain } from '@/components/skip-to-main'
-import { useAuthStore } from '@/stores/auth-store'
-import { useEffect } from 'react'
-import { CreativeCategoriesProvider } from '@/context/creative-categories-provider'
-import { ResourceTagsProvider } from '@/context/resource-tags-provider'
-import { ResourceCategoriesProvider } from '@/context/resource-categories-provider'
 
 type AuthenticatedLayoutProps = {
   children?: React.ReactNode
 }
 
 export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
-  const { auth } = useAuthStore();
-  const navigate = useNavigate();
+  const { auth } = useAuthStore()
+  const navigate = useNavigate()
   const defaultOpen = getCookie('sidebar_state') !== 'false'
 
   useEffect(() => {
     if (window && (!auth || !auth.accessToken || auth.accessToken === '')) {
-      navigate({ to: '/sign-in', replace: true });
+      navigate({ to: '/sign-in', replace: true })
     }
-  }, [auth, navigate]);
+  }, [auth, navigate])
 
   return (
     <SearchProvider>
@@ -42,12 +42,12 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
                     '@container/content',
 
                     // If layout is fixed, set the height
-                    // to 100svh to prevent overflow
-                    'has-data-[layout=fixed]:h-svh',
+                    // to 100dvh to prevent overflow
+                    'has-data-[layout=fixed]:h-dvh',
 
                     // If layout is fixed and sidebar is inset,
-                    // set the height to 100svh - spacing (total margins) to prevent overflow
-                    'peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]'
+                    // set the height to 100dvh - spacing (total margins) to prevent overflow
+                    'peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100dvh-(var(--spacing)*4))]'
                   )}
                 >
                   {children ?? <Outlet />}
