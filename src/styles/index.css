@@ -15,7 +15,7 @@
     @apply overflow-x-hidden;
   }
   body {
-    @apply min-h-svh w-full bg-background text-foreground has-[div[data-variant='inset']]:bg-sidebar;
+    @apply min-h-dvh w-full bg-background text-foreground has-[div[data-variant='inset']]:bg-sidebar;
     font-family: 'DM Sans', var(--font-inter), sans-serif;
   }
 
