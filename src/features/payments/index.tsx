@@ -736,46 +736,6 @@ export function PaymentsPage() {
         <Card className='border-border/70 bg-background shadow-none'>
           <CardHeader className='border-b bg-background p-4 sm:p-5'>
             <div className='flex flex-col gap-4'>
-              <div className='flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between'>
-                <div>
-                  <CardTitle className='text-base sm:text-lg'>
-                    Readable Payment Records
-                  </CardTitle>
-
-                  <CardDescription className='mt-1'>
-                    Use the status dropdown first. Show more filters only when
-                    you need reference, phone, or payment type.
-                  </CardDescription>
-                </div>
-
-                <div className='flex flex-col gap-2 sm:flex-row'>
-                  <Button
-                    type='button'
-                    variant='outline'
-                    className='h-10 rounded-xl'
-                    onClick={() => setFiltersOpen((current) => !current)}
-                  >
-                    <SlidersHorizontal className='mr-2 h-4 w-4' />
-                    {filtersOpen ? 'Hide filters' : 'Show filters'}
-                    {activeFilterCount ? (
-                      <span className='ml-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground'>
-                        {activeFilterCount}
-                      </span>
-                    ) : null}
-                  </Button>
-
-                  {hasActiveFilters ? (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      className='h-10 rounded-xl'
-                      onClick={clearFilters}
-                    >
-                      Clear
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
 
               <div className='rounded-2xl border border-border/70 bg-muted/20 p-3 sm:p-4'>
                 <div className='grid gap-3 md:grid-cols-[minmax(0,20rem)_auto] md:items-end md:justify-between'>
