@@ -157,11 +157,6 @@ export function MarketEcommerceCategoriesPage() {
       )
   }, [categories, searchTerm, statusFilter])
 
-  const activeCount = categories.filter(
-    (category: MarketEcommerceCategoryDTO) => category.isActive
-  ).length
-  const inactiveCount = categories.length - activeCount
-
   const invalidateCategories = () => {
     queryClient.invalidateQueries({ queryKey: ['market-ecommerce-categories'] })
     queryClient.invalidateQueries({
