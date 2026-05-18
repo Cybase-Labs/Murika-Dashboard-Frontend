@@ -136,7 +136,7 @@ function SidebarProvider({
             } as React.CSSProperties
           }
           className={cn(
-            'group/sidebar-wrapper flex h-svh min-h-0 w-full overflow-hidden has-data-[variant=inset]:bg-sidebar',
+            'group/sidebar-wrapper flex h-dvh min-h-0 w-full overflow-hidden has-data-[variant=inset]:bg-sidebar',
             className
           )}
           {...props}
@@ -167,7 +167,7 @@ function Sidebar({
       <div
         data-slot='sidebar'
         className={cn(
-          'sticky top-0 flex h-svh w-(--sidebar-width) shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground',
+          'sticky top-0 flex h-dvh w-(--sidebar-width) shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground',
           className
         )}
         {...props}
@@ -215,7 +215,7 @@ function Sidebar({
       <div
         data-slot='sidebar-gap'
         className={cn(
-          'relative h-svh w-(--sidebar-width) shrink-0 bg-transparent transition-[width] duration-200 ease-linear',
+          'relative h-dvh w-(--sidebar-width) shrink-0 bg-transparent transition-[width] duration-200 ease-linear',
           'group-data-[collapsible=offcanvas]:w-0',
           'group-data-[side=right]:rotate-180',
           variant === 'floating' || variant === 'inset'
@@ -226,7 +226,7 @@ function Sidebar({
       <div
         data-slot='sidebar-container'
         className={cn(
-          'fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[inset-inline,width] duration-200 ease-linear md:flex',
+          'fixed inset-y-0 z-10 hidden h-dvh w-(--sidebar-width) transition-[inset-inline,width] duration-200 ease-linear md:flex',
           side === 'left'
             ? 'start-0 group-data-[collapsible=offcanvas]:-start-[calc(var(--sidebar-width))]'
             : 'end-0 group-data-[collapsible=offcanvas]:-end-[calc(var(--sidebar-width))]',
@@ -311,7 +311,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot='sidebar-inset'
       className={cn(
-        'relative flex h-svh min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-background',
+        'relative flex h-dvh min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-background',
         'md:peer-data-[variant=inset]:m-0 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-none md:peer-data-[variant=inset]:shadow-none',
         className
       )}
@@ -376,7 +376,7 @@ function SidebarContent({ className, ...props }: React.ComponentProps<'div'>) {
       data-slot='sidebar-content'
       data-sidebar='content'
       className={cn(
-        'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden overscroll-contain group-data-[collapsible=icon]:overflow-hidden',
+        'flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-contain group-data-[collapsible=icon]:overflow-hidden',
         className
       )}
       {...props}
@@ -694,8 +694,8 @@ function SidebarMenuSubButton({
       data-size={size}
       data-active={isActive}
       className={cn(
-        'flex h-auto min-h-10 min-w-0 -translate-x-px items-center gap-3 overflow-hidden rounded-lg px-4 py-1 text-[15px] leading-6 font-normal text-sidebar-foreground/85 [font-family:-apple-system,system-ui,"Segoe_UI",Roboto,"Helvetica_Neue",Arial,"Apple_Color_Emoji","Segoe_UI_Emoji","Segoe_UI_Symbol",sans-serif] antialiased [outline-offset:1px] [overflow-wrap:break-word] [word-break:break-word] ring-sidebar-ring outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-4.5 [&>svg]:shrink-0 [&>svg]:text-inherit',
-        'data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-foreground data-[active=true]:font-normal data-[active=true]:[&_svg]:fill-current',
+        'flex h-auto min-h-10 min-w-0 -translate-x-px items-center gap-3 overflow-hidden rounded-lg px-4 py-1 [font-family:-apple-system,system-ui,"Segoe_UI",Roboto,"Helvetica_Neue",Arial,"Apple_Color_Emoji","Segoe_UI_Emoji","Segoe_UI_Symbol",sans-serif] text-[15px] leading-6 font-normal [overflow-wrap:break-word] [word-break:break-word] text-sidebar-foreground/85 antialiased ring-sidebar-ring outline-hidden [outline-offset:1px] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-4.5 [&>svg]:shrink-0 [&>svg]:text-inherit',
+        'data-[active=true]:bg-sidebar-accent data-[active=true]:font-normal data-[active=true]:text-sidebar-foreground data-[active=true]:[&_svg]:fill-current',
         size === 'sm' && 'text-xs',
         size === 'md' && 'text-sm',
         'group-data-[collapsible=icon]:hidden',
