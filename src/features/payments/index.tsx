@@ -1,8 +1,9 @@
 // src/features/payments/index.tsx
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BadgeCheck,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -16,7 +17,9 @@ import {
   RefreshCcw,
   SearchIcon,
   ShieldCheck,
+  SlidersHorizontal,
   WalletCards,
+  X,
   XCircle,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -58,7 +61,6 @@ const PAGE_LIMIT = 20
 const PALETTE = {
   primary: '#f71849',
   orange: '#f98d21',
-  yellow: '#fed41e',
   lime: '#aee50b',
   purple: '#9867f6',
   deepPurple: '#582898',
@@ -158,8 +160,6 @@ function referenceStyle(referenceType?: string) {
     return {
       icon: Radio,
       color: PALETTE.orange,
-      bg: 'bg-orange-50',
-      text: 'text-[#f98d21]',
     }
   }
 
@@ -167,8 +167,6 @@ function referenceStyle(referenceType?: string) {
     return {
       icon: PlayCircle,
       color: PALETTE.purple,
-      bg: 'bg-purple-50',
-      text: 'text-[#9867f6]',
     }
   }
 
@@ -176,8 +174,6 @@ function referenceStyle(referenceType?: string) {
     return {
       icon: Package,
       color: PALETTE.deepPurple,
-      bg: 'bg-violet-50',
-      text: 'text-[#582898]',
     }
   }
 
@@ -185,17 +181,17 @@ function referenceStyle(referenceType?: string) {
     return {
       icon: Gift,
       color: PALETTE.lime,
-      bg: 'bg-lime-50',
-      text: 'text-lime-700',
     }
   }
 
   return {
     icon: CreditCard,
     color: PALETTE.primary,
-    bg: 'bg-rose-50',
-    text: 'text-[#f71849]',
   }
+}
+
+function getReferenceLabel(value: PaymentFilterType) {
+  return referenceTabs.find((tab) => tab.value === value)?.label || value
 }
 
 function copyText(value?: string | null) {
@@ -223,22 +219,179 @@ function MetricCard({
   return (
     <Card className='border-border/70 bg-background shadow-none'>
       <CardContent className='flex items-center justify-between gap-3 p-4'>
-        <div>
+        <div className='min-w-0'>
           <p className='text-xs font-medium text-muted-foreground'>{title}</p>
-          <p className='mt-1 text-xl font-semibold'>{value}</p>
+          <p className='mt-1 truncate text-xl font-semibold'>{value}</p>
           {helper ? (
             <p className='mt-1 text-xs text-muted-foreground'>{helper}</p>
           ) : null}
         </div>
 
         <div
-          className='flex h-10 w-10 items-center justify-center rounded-lg text-white'
+          className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white'
           style={{ backgroundColor: color }}
         >
           <Icon size={19} />
         </div>
       </CardContent>
     </Card>
+  )
+}
+
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  children: ReactNode
+}) {
+  return (
+    <label className='block min-w-0'>
+      <span className='mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+        {label}
+      </span>
+
+      <span className='relative block'>
+        <select
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className='h-11 w-full appearance-none rounded-xl border border-border/70 bg-background px-3 pr-9 text-sm font-medium text-foreground shadow-sm outline-none transition focus:border-primary/50 focus:ring-2 focus:ring-primary/10'
+        >
+          {children}
+        </select>
+
+        <ChevronDown className='pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+      </span>
+    </label>
+  )
+}
+
+function ActiveFilterChip({
+  label,
+  onClear,
+}: {
+  label: string
+  onClear: () => void
+}) {
+  return (
+    <button
+      type='button'
+      onClick={onClear}
+      className='inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:border-primary/30 hover:bg-muted hover:text-foreground'
+    >
+      <span className='truncate'>{label}</span>
+      <X className='h-3.5 w-3.5 shrink-0' />
+    </button>
+  )
+}
+
+function PaymentMobileCard({
+  payment,
+  onPoll,
+  isPolling,
+}: {
+  payment: PaymentDTO
+  onPoll: (id: string) => void | Promise<void>
+  isPolling: boolean
+}) {
+  const status = statusStyle(payment.status)
+  const StatusIcon = status.icon
+  const ref = referenceStyle(payment.referenceType)
+  const RefIcon = ref.icon
+
+  return (
+    <div className='rounded-2xl border border-border/70 bg-background p-4 shadow-sm md:hidden'>
+      <div className='flex items-start justify-between gap-3'>
+        <div className='min-w-0'>
+          <p className='text-xs text-muted-foreground'>Amount</p>
+          <p className='mt-1 text-base font-semibold'>
+            {formatMoney(payment.amount, payment.currency)}
+          </p>
+
+          {payment.paymentCode ? (
+            <p className='mt-1 break-all text-xs text-muted-foreground'>
+              Code: {payment.paymentCode}
+            </p>
+          ) : null}
+        </div>
+
+        <Badge variant='outline' className={`${status.className} shrink-0`}>
+          <StatusIcon className='mr-1 h-3 w-3' />
+          {status.label}
+        </Badge>
+      </div>
+
+      <div className='mt-4 grid gap-3 text-sm'>
+        <div className='flex items-center gap-2'>
+          <span
+            className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white'
+            style={{ backgroundColor: ref.color }}
+          >
+            <RefIcon className='h-4 w-4' />
+          </span>
+
+          <div className='min-w-0'>
+            <p className='text-xs text-muted-foreground'>Reference</p>
+            <p className='truncate font-medium'>
+              {payment.referenceType || 'REFERENCE'}
+            </p>
+          </div>
+        </div>
+
+        <div className='grid grid-cols-2 gap-3'>
+          <div className='min-w-0 rounded-xl bg-muted/35 p-3'>
+            <p className='text-xs text-muted-foreground'>Phone</p>
+            <p className='mt-1 truncate font-medium'>
+              {payment.phone || 'Not provided'}
+            </p>
+          </div>
+
+          <div className='min-w-0 rounded-xl bg-muted/35 p-3'>
+            <p className='text-xs text-muted-foreground'>Provider</p>
+            <p className='mt-1 truncate font-medium'>
+              {payment.provider || 'Not available'}
+            </p>
+          </div>
+        </div>
+
+        <div className='rounded-xl bg-muted/35 p-3'>
+          <p className='text-xs text-muted-foreground'>Created</p>
+          <p className='mt-1 font-medium'>{formatDate(payment.createdAt)}</p>
+        </div>
+      </div>
+
+      <div className='mt-4 grid grid-cols-2 gap-2'>
+        <Button
+          size='sm'
+          variant='outline'
+          className='h-10 rounded-xl text-xs'
+          onClick={() => onPoll(payment.id)}
+          disabled={isPolling}
+        >
+          {isPolling ? (
+            <Loader2 className='mr-1 h-3.5 w-3.5 animate-spin' />
+          ) : (
+            <RefreshCcw className='mr-1 h-3.5 w-3.5' />
+          )}
+          Poll
+        </Button>
+
+        <Button
+          size='sm'
+          variant='outline'
+          className='h-10 rounded-xl text-xs'
+          onClick={() => copyText(payment.paymentCode)}
+          disabled={!payment.paymentCode}
+        >
+          <Copy className='mr-1 h-3.5 w-3.5' />
+          Code
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -252,98 +405,131 @@ function PaymentsTable({
   pollingPaymentIds: Set<string>
 }) {
   return (
-    <div className='rounded-xl border border-border/70'>
-      <Table>
-        <TableHeader>
-          <TableRow className='bg-muted/30 hover:bg-muted/30'>
-            <TableHead>Amount</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Reference</TableHead>
-            <TableHead>Phone</TableHead>
-            <TableHead>Provider</TableHead>
-            <TableHead>Created</TableHead>
-            <TableHead className='text-end'>Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {payments.map((payment) => {
-            const status = statusStyle(payment.status)
-            const StatusIcon = status.icon
-            const ref = referenceStyle(payment.referenceType)
-            const RefIcon = ref.icon
-            const isPolling = pollingPaymentIds.has(payment.id)
+    <>
+      <div className='grid gap-3 md:hidden'>
+        {payments.map((payment) => (
+          <PaymentMobileCard
+            key={payment.id}
+            payment={payment}
+            onPoll={onPoll}
+            isPolling={pollingPaymentIds.has(payment.id)}
+          />
+        ))}
+      </div>
 
-            return (
-              <TableRow key={payment.id} className='group hover:bg-muted/40'>
-                <TableCell>
-                  <div className='font-semibold'>
-                    {formatMoney(payment.amount, payment.currency)}
-                  </div>
-                  {payment.paymentCode ? (
-                    <div className='text-xs text-muted-foreground'>
-                      {payment.paymentCode}
-                    </div>
-                  ) : null}
-                </TableCell>
-                <TableCell>
-                  <Badge variant='outline' className={status.className}>
-                    <StatusIcon className='mr-1 h-3 w-3' />
-                    {status.label}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <div className='flex items-center gap-2'>
-                    <span
-                      className='flex h-8 w-8 items-center justify-center rounded-lg text-white'
-                      style={{ backgroundColor: ref.color }}
-                    >
-                      <RefIcon className='h-4 w-4' />
-                    </span>
-                    <div>
-                      <div className='text-sm font-medium'>
-                        {payment.referenceType || 'REFERENCE'}
-                      </div>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell>{payment.phone || 'Not provided'}</TableCell>
-                <TableCell>{payment.provider || 'Not available'}</TableCell>
-                <TableCell>{formatDate(payment.createdAt)}</TableCell>
-                <TableCell>
-                  <div className='flex justify-end gap-2'>
-                    <Button
-                      size='sm'
-                      variant='outline'
-                      className='h-8 rounded-lg text-xs'
-                      onClick={() => onPoll(payment.id)}
-                      disabled={isPolling}
-                    >
-                      {isPolling ? (
-                        <Loader2 className='mr-1 h-3.5 w-3.5 animate-spin' />
-                      ) : (
-                        <RefreshCcw className='mr-1 h-3.5 w-3.5' />
-                      )}
-                      Poll
-                    </Button>
-                    {payment.paymentCode ? (
-                      <Button
-                        size='sm'
-                        variant='outline'
-                        className='h-8 rounded-lg text-xs'
-                        onClick={() => copyText(payment.paymentCode)}
-                      >
-                        <Copy className='mr-1 h-3.5 w-3.5' />
-                        Code
-                      </Button>
-                    ) : null}
-                  </div>
-                </TableCell>
+      <div className='hidden rounded-xl border border-border/70 md:block'>
+        <div className='w-full overflow-x-auto'>
+          <Table className='min-w-[980px]'>
+            <TableHeader>
+              <TableRow className='bg-muted/30 hover:bg-muted/30'>
+                <TableHead className='w-[160px]'>Amount</TableHead>
+                <TableHead className='w-[140px]'>Status</TableHead>
+                <TableHead className='w-[180px]'>Reference</TableHead>
+                <TableHead className='w-[150px]'>Phone</TableHead>
+                <TableHead className='w-[150px]'>Provider</TableHead>
+                <TableHead className='w-[190px]'>Created</TableHead>
+                <TableHead className='w-[170px] text-end'>Actions</TableHead>
               </TableRow>
-            )
-          })}
-        </TableBody>
-      </Table>
-    </div>
+            </TableHeader>
+
+            <TableBody>
+              {payments.map((payment) => {
+                const status = statusStyle(payment.status)
+                const StatusIcon = status.icon
+                const ref = referenceStyle(payment.referenceType)
+                const RefIcon = ref.icon
+                const isPolling = pollingPaymentIds.has(payment.id)
+
+                return (
+                  <TableRow key={payment.id} className='group hover:bg-muted/40'>
+                    <TableCell>
+                      <div className='font-semibold'>
+                        {formatMoney(payment.amount, payment.currency)}
+                      </div>
+
+                      {payment.paymentCode ? (
+                        <div className='max-w-[145px] truncate text-xs text-muted-foreground'>
+                          {payment.paymentCode}
+                        </div>
+                      ) : null}
+                    </TableCell>
+
+                    <TableCell>
+                      <Badge variant='outline' className={status.className}>
+                        <StatusIcon className='mr-1 h-3 w-3' />
+                        {status.label}
+                      </Badge>
+                    </TableCell>
+
+                    <TableCell>
+                      <div className='flex items-center gap-2'>
+                        <span
+                          className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white'
+                          style={{ backgroundColor: ref.color }}
+                        >
+                          <RefIcon className='h-4 w-4' />
+                        </span>
+
+                        <div className='min-w-0'>
+                          <div className='truncate text-sm font-medium'>
+                            {payment.referenceType || 'REFERENCE'}
+                          </div>
+                        </div>
+                      </div>
+                    </TableCell>
+
+                    <TableCell>
+                      <span className='block max-w-[140px] truncate'>
+                        {payment.phone || 'Not provided'}
+                      </span>
+                    </TableCell>
+
+                    <TableCell>
+                      <span className='block max-w-[140px] truncate'>
+                        {payment.provider || 'Not available'}
+                      </span>
+                    </TableCell>
+
+                    <TableCell>{formatDate(payment.createdAt)}</TableCell>
+
+                    <TableCell>
+                      <div className='flex justify-end gap-2'>
+                        <Button
+                          size='sm'
+                          variant='outline'
+                          className='h-8 rounded-lg text-xs'
+                          onClick={() => onPoll(payment.id)}
+                          disabled={isPolling}
+                        >
+                          {isPolling ? (
+                            <Loader2 className='mr-1 h-3.5 w-3.5 animate-spin' />
+                          ) : (
+                            <RefreshCcw className='mr-1 h-3.5 w-3.5' />
+                          )}
+                          Poll
+                        </Button>
+
+                        {payment.paymentCode ? (
+                          <Button
+                            size='sm'
+                            variant='outline'
+                            className='h-8 rounded-lg text-xs'
+                            onClick={() => copyText(payment.paymentCode)}
+                          >
+                            <Copy className='mr-1 h-3.5 w-3.5' />
+                            Code
+                          </Button>
+                        ) : null}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -355,12 +541,14 @@ export function PaymentsPage() {
   const [statusFilter, setStatusFilter] = useState<PaymentStatus | ''>('')
   const [referenceId, setReferenceId] = useState('')
   const [phoneSearch, setPhoneSearch] = useState('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [pollingPaymentIds, setPollingPaymentIds] = useState<Set<string>>(
     () => new Set()
   )
 
   const referenceTypesParam =
     referenceType === 'ALL' ? undefined : referenceType
+
   useEffect(() => {
     if (typeof window === 'undefined') return
 
@@ -380,12 +568,14 @@ export function PaymentsPage() {
 
     if (urlReferenceId) {
       setReferenceId(urlReferenceId)
+      setFiltersOpen(true)
     }
 
     if (urlReferenceType || urlReferenceId) {
       setPage(1)
     }
   }, [])
+
   const paymentsQuery = useQuery({
     queryKey: [
       'payments',
@@ -438,6 +628,7 @@ export function PaymentsPage() {
   const successfulPayments = filteredPayments.filter((payment) =>
     isSuccess(payment.status)
   )
+
   const totalRevenue = successfulPayments.reduce(
     (sum, payment) => sum + Number(payment.amount || 0),
     0
@@ -448,7 +639,16 @@ export function PaymentsPage() {
   const hasNextPage = Boolean(paymentsQuery.data?.hasNextPage)
   const hasPrevPage = Boolean(paymentsQuery.data?.hasPrevPage)
 
-  const clearReference = () => {
+  const activeFilterCount = [
+    statusFilter,
+    referenceType !== 'ALL',
+    referenceId.trim(),
+    phoneSearch.trim(),
+  ].filter(Boolean).length
+
+  const hasActiveFilters = activeFilterCount > 0
+
+  const clearFilters = () => {
     setReferenceId('')
     setReferenceType('ALL')
     setStatusFilter('')
@@ -468,7 +668,7 @@ export function PaymentsPage() {
         </div>
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 bg-background sm:gap-5'>
+      <Main fixed className='flex flex-col gap-4 sm:gap-6'>
         <section className='rounded-xl border border-border/70 bg-background'>
           <div className='p-4 sm:p-5'>
             <div className='flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between'>
@@ -485,7 +685,7 @@ export function PaymentsPage() {
 
               <Button
                 variant='outline'
-                className='h-10 rounded-xl px-4'
+                className='h-10 w-full rounded-xl px-4 sm:w-auto'
                 onClick={() => paymentsQuery.refetch()}
                 disabled={paymentsQuery.isFetching}
               >
@@ -521,10 +721,10 @@ export function PaymentsPage() {
                 color={PALETTE.orange}
               />
 
-              {referenceId ? (
+              {hasActiveFilters ? (
                 <MetricCard
-                  title='Reference Filter'
-                  value={referenceType === 'ALL' ? 'Active' : referenceType}
+                  title='Active Filters'
+                  value={activeFilterCount}
                   icon={CreditCard}
                   color={PALETTE.purple}
                 />
@@ -534,122 +734,181 @@ export function PaymentsPage() {
         </section>
 
         <Card className='border-border/70 bg-background shadow-none'>
-          <CardHeader className='border-b bg-background'>
+          <CardHeader className='border-b bg-background p-4 sm:p-5'>
             <div className='flex flex-col gap-4'>
-              <div>
-                <CardTitle className='text-base'>
-                  Readable Payment Records
-                </CardTitle>
-                <CardDescription>
-                  Filter payments by reference, phone, status, or payment type.
-                </CardDescription>
+              <div className='flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between'>
+                <div>
+                  <CardTitle className='text-base sm:text-lg'>
+                    Readable Payment Records
+                  </CardTitle>
+
+                  <CardDescription className='mt-1'>
+                    Use the status dropdown first. Show more filters only when
+                    you need reference, phone, or payment type.
+                  </CardDescription>
+                </div>
+
+                <div className='flex flex-col gap-2 sm:flex-row'>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    className='h-10 rounded-xl'
+                    onClick={() => setFiltersOpen((current) => !current)}
+                  >
+                    <SlidersHorizontal className='mr-2 h-4 w-4' />
+                    {filtersOpen ? 'Hide filters' : 'Show filters'}
+                    {activeFilterCount ? (
+                      <span className='ml-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground'>
+                        {activeFilterCount}
+                      </span>
+                    ) : null}
+                  </Button>
+
+                  {hasActiveFilters ? (
+                    <Button
+                      type='button'
+                      variant='outline'
+                      className='h-10 rounded-xl'
+                      onClick={clearFilters}
+                    >
+                      Clear
+                    </Button>
+                  ) : null}
+                </div>
               </div>
 
-              <div className='flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between'>
-                <div className='grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(18rem,22rem)_minmax(12rem,14rem)]'>
-                  <div className='relative'>
-                    <SearchIcon className='absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
-                    <Input
-                      value={referenceId}
-                      onChange={(event) => {
-                        setPage(1)
-                        setReferenceId(event.target.value)
-                      }}
-                      placeholder='Reference ID from event/video/product...'
-                      className='h-9 w-full rounded-xl pl-9'
-                    />
-                  </div>
+              <div className='rounded-2xl border border-border/70 bg-muted/20 p-3 sm:p-4'>
+                <div className='grid gap-3 md:grid-cols-[minmax(0,20rem)_auto] md:items-end md:justify-between'>
+                  <FilterSelect
+                    label='Status'
+                    value={statusFilter || 'ALL'}
+                    onChange={(value) => {
+                      setPage(1)
+                      setStatusFilter(
+                        value === 'ALL' ? '' : (value as PaymentStatus)
+                      )
+                    }}
+                  >
+                    <option value='ALL'>All statuses</option>
+                    {statusFilters.map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
+                  </FilterSelect>
 
-                  <Input
-                    value={phoneSearch}
-                    onChange={(event) => setPhoneSearch(event.target.value)}
-                    placeholder='Search phone...'
-                    className='h-9 w-full rounded-xl'
-                  />
+                  <Button
+                    type='button'
+                    variant='outline'
+                    className='h-11 rounded-xl md:min-w-[150px]'
+                    onClick={() => setFiltersOpen((current) => !current)}
+                  >
+                    <SlidersHorizontal className='mr-2 h-4 w-4' />
+                    {filtersOpen ? 'Hide more' : 'More filters'}
+                  </Button>
                 </div>
 
-                <div className='flex min-w-0 flex-wrap gap-2 xl:justify-end'>
-                  <div className='flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
-                    <button
-                      type='button'
-                      onClick={() => {
-                        setPage(1)
-                        setStatusFilter('')
-                      }}
-                      className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                        !statusFilter
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : 'border-border/60 bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground'
-                      }`}
-                    >
-                      All Statuses
-                    </button>
-                    {statusFilters.map((status) => {
-                      const active = statusFilter === status
-                      return (
-                        <button
-                          key={status}
-                          type='button'
-                          onClick={() => {
-                            setPage(1)
-                            setStatusFilter(active ? '' : status)
-                          }}
-                          className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                            active
-                              ? 'border-primary bg-primary text-primary-foreground'
-                              : 'border-border/60 bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground'
-                          }`}
-                        >
-                          {status}
-                        </button>
-                      )
-                    })}
-                  </div>
+                {filtersOpen ? (
+                  <div className='mt-4 grid gap-3 border-t border-border/70 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(14rem,18rem)]'>
+                    <div className='min-w-0'>
+                      <span className='mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+                        Reference ID
+                      </span>
 
-                  <div className='flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
-                    {referenceTabs.map((tab) => {
-                      const Icon = tab.icon
-                      const active = referenceType === tab.value
-
-                      return (
-                        <button
-                          key={tab.value}
-                          type='button'
-                          onClick={() => {
+                      <div className='relative'>
+                        <SearchIcon className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+                        <Input
+                          value={referenceId}
+                          onChange={(event) => {
                             setPage(1)
-                            setReferenceType(tab.value)
+                            setReferenceId(event.target.value)
                           }}
-                          className={`flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                            active
-                              ? 'border-transparent text-white shadow-sm'
-                              : 'border-border/60 bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground'
-                          }`}
-                          style={
-                            active ? { backgroundColor: tab.color } : undefined
+                          placeholder='Search reference ID'
+                          className='h-11 w-full rounded-xl bg-background pl-9 text-sm'
+                        />
+                      </div>
+                    </div>
+
+                    <div className='min-w-0'>
+                      <span className='mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+                        Phone number
+                      </span>
+
+                      <div className='relative'>
+                        <SearchIcon className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+                        <Input
+                          value={phoneSearch}
+                          onChange={(event) =>
+                            setPhoneSearch(event.target.value)
                           }
-                        >
-                          <Icon className='h-4 w-4' />
-                          {tab.label}
-                        </button>
-                      )
-                    })}
+                          placeholder='Search phone number'
+                          className='h-11 w-full rounded-xl bg-background pl-9 text-sm'
+                        />
+                      </div>
+                    </div>
 
-                    {referenceId || statusFilter || phoneSearch ? (
-                      <button
-                        type='button'
-                        onClick={clearReference}
-                        className='shrink-0 rounded-lg border border-border/60 bg-background px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted/40 hover:text-foreground'
-                      >
-                        Clear filters
-                      </button>
+                    <FilterSelect
+                      label='Payment type'
+                      value={referenceType}
+                      onChange={(value) => {
+                        setPage(1)
+                        setReferenceType(value as PaymentFilterType)
+                      }}
+                    >
+                      {referenceTabs.map((tab) => (
+                        <option key={tab.value} value={tab.value}>
+                          {tab.label}
+                        </option>
+                      ))}
+                    </FilterSelect>
+                  </div>
+                ) : null}
+
+                {hasActiveFilters ? (
+                  <div className='mt-4 flex flex-wrap gap-2'>
+                    {statusFilter ? (
+                      <ActiveFilterChip
+                        label={`Status: ${statusFilter}`}
+                        onClear={() => {
+                          setPage(1)
+                          setStatusFilter('')
+                        }}
+                      />
+                    ) : null}
+
+                    {referenceType !== 'ALL' ? (
+                      <ActiveFilterChip
+                        label={`Type: ${getReferenceLabel(referenceType)}`}
+                        onClear={() => {
+                          setPage(1)
+                          setReferenceType('ALL')
+                        }}
+                      />
+                    ) : null}
+
+                    {referenceId.trim() ? (
+                      <ActiveFilterChip
+                        label={`Reference: ${referenceId}`}
+                        onClear={() => {
+                          setPage(1)
+                          setReferenceId('')
+                        }}
+                      />
+                    ) : null}
+
+                    {phoneSearch.trim() ? (
+                      <ActiveFilterChip
+                        label={`Phone: ${phoneSearch}`}
+                        onClear={() => setPhoneSearch('')}
+                      />
                     ) : null}
                   </div>
-                </div>
+                ) : null}
               </div>
             </div>
           </CardHeader>
 
-          <CardContent className='p-4'>
+          <CardContent className='space-y-4 p-4 sm:p-5'>
             {paymentsQuery.isLoading ? (
               <div className='flex items-center gap-2 rounded-xl border border-dashed p-8 text-sm text-muted-foreground'>
                 <Loader2 className='h-4 w-4 animate-spin' />
@@ -680,12 +939,12 @@ export function PaymentsPage() {
                   onPoll={handlePollPayment}
                 />
 
-                <div className='mt-5 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between'>
+                <div className='flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between'>
                   <p className='text-xs text-muted-foreground'>
                     Showing page {page} of {totalPages}. Total {total} records.
                   </p>
 
-                  <div className='flex items-center gap-2'>
+                  <div className='grid grid-cols-2 gap-2 sm:flex sm:items-center'>
                     <Button
                       variant='outline'
                       size='sm'
