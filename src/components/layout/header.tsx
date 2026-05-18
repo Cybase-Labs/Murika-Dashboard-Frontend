@@ -12,21 +12,29 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
   const [offset, setOffset] = useState(0)
 
   useEffect(() => {
-    const onScroll = () => {
-      setOffset(document.body.scrollTop || document.documentElement.scrollTop)
+    const onScroll = (event: Event) => {
+      const target = event.target
+
+      if (target instanceof HTMLElement) {
+        setOffset(target.scrollTop)
+        return
+      }
+
+      setOffset(window.scrollY || document.documentElement.scrollTop)
     }
 
-    // Add scroll listener to the body
-    document.addEventListener('scroll', onScroll, { passive: true })
+    document.addEventListener('scroll', onScroll, {
+      capture: true,
+      passive: true,
+    })
 
-    // Clean up the event listener on unmount
-    return () => document.removeEventListener('scroll', onScroll)
+    return () => document.removeEventListener('scroll', onScroll, true)
   }, [])
 
   return (
     <header
       className={cn(
-        'z-50 h-16',
+        'z-50 h-16 shrink-0',
         fixed && 'header-fixed peer/header sticky top-0 w-[inherit]',
         offset > 10 && fixed ? 'shadow' : 'shadow-none', // If you want to add a shadow only when scrolled, change to: offset > 10 && fixed ? 'shadow' : 'shadow-none'
         className
@@ -43,9 +51,12 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
       >
         <SidebarTrigger
           variant='outline'
-          className='max-md:scale-125 rounded-full border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-neutral-700 dark:bg-neutral-800/80 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:hover:text-white md:hidden'
+          className='rounded-full border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground max-md:scale-125 md:hidden dark:border-neutral-700 dark:bg-neutral-800/80 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:hover:text-white'
         />
-        <Separator orientation='vertical' className='h-7 bg-border dark:bg-neutral-700' />
+        <Separator
+          orientation='vertical'
+          className='h-7 bg-border dark:bg-neutral-700'
+        />
         {children}
       </div>
     </header>
