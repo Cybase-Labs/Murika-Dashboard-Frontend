@@ -34,9 +34,7 @@ import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
@@ -647,14 +645,6 @@ export function PaymentsPage() {
   ].filter(Boolean).length
 
   const hasActiveFilters = activeFilterCount > 0
-
-  const clearFilters = () => {
-    setReferenceId('')
-    setReferenceType('ALL')
-    setStatusFilter('')
-    setPhoneSearch('')
-    setPage(1)
-  }
 
   return (
     <>
