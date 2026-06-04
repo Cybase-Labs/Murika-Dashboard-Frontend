@@ -1,11 +1,60 @@
+import { useMemo } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { Logo } from '@/assets/logo'
 import { cn } from '@/lib/utils'
 import dashboardPreview from './assets/murika-site-1.png'
 import { UserAuthForm } from './components/user-auth-form'
 
+const DEFAULT_REDIRECT = '/'
+
+function normalizeRedirect(value: unknown) {
+  if (Array.isArray(value)) {
+    return normalizeRedirect(value[0])
+  }
+
+  if (typeof value !== 'string') {
+    return DEFAULT_REDIRECT
+  }
+
+  const trimmed = value.trim()
+
+  if (!trimmed) {
+    return DEFAULT_REDIRECT
+  }
+
+  try {
+    const decoded = decodeURIComponent(trimmed)
+
+    if (
+      decoded.startsWith('/') &&
+      !decoded.startsWith('//') &&
+      !decoded.includes('://')
+    ) {
+      return decoded
+    }
+
+    return DEFAULT_REDIRECT
+  } catch {
+    if (
+      trimmed.startsWith('/') &&
+      !trimmed.startsWith('//') &&
+      !trimmed.includes('://')
+    ) {
+      return trimmed
+    }
+
+    return DEFAULT_REDIRECT
+  }
+}
+
 export function SignIn() {
-  const { redirect } = useSearch({ from: '/(auth)/sign-in' })
+  const search = useSearch({
+    from: '/(auth)/sign-in',
+  }) as { redirect?: string | string[] }
+
+  const redirectTo = useMemo(() => {
+    return normalizeRedirect(search.redirect)
+  }, [search.redirect])
 
   return (
     <div className='relative container grid min-h-dvh flex-col items-center justify-center overflow-y-auto lg:max-w-none lg:grid-cols-2 lg:px-0'>
@@ -16,15 +65,18 @@ export function SignIn() {
             <h1 className='text-xl font-medium'>Murika Admin</h1>
           </div>
         </div>
+
         <div className='mx-auto flex w-full max-w-sm flex-col justify-center space-y-2'>
           <div className='mb-4 flex flex-col space-y-2 text-start'>
             <h2 className='text-lg font-semibold tracking-tight'>Sign in</h2>
             <p className='text-sm text-muted-foreground'>
-              Enter your administration email and password below to log into
-              your account
+              Enter your administration email and password below to log into your
+              account
             </p>
           </div>
-          <UserAuthForm redirectTo={redirect} />
+
+          <UserAuthForm redirectTo={redirectTo} />
+
           <p className='px-8 text-center text-sm text-muted-foreground'>
             By clicking sign in, you agree to our{' '}
             <a
