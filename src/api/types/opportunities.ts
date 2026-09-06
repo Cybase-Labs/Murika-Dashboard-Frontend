@@ -114,7 +114,6 @@ export interface CreateOpportunityDTO {
   years_of_experience?: number;
   minimum_education_level?: string;
   bonus_skills?: string;
-  company_name?: string;
   hiring_company_name?: string;
   hiring_company_website?: string;
   [key: string]: unknown;
@@ -154,7 +153,6 @@ export interface UpdateOpportunityDTO {
   minimum_education_level?: string;
   bonus_skills?: string;
   average_salary?: number;
-  company_name?: string;
   company_website?: string;
   hiring_company_name?: string;
   hiring_company_website?: string;
