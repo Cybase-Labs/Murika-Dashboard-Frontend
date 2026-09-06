@@ -5,7 +5,10 @@ import { toast } from 'sonner'
 import { createOpportunity, updateOpportunity } from '@/api/opportunities'
 import { getCreativeCategoriesList, getPaginatedSkills } from '@/api/portfolio'
 import { CreativeCategoryDTO, SkillDTO } from '@/api/types/portfolio'
-import { OpportunityDTO } from '@/api/types/opportunities'
+import {
+  CreateOpportunityDTO,
+  OpportunityDTO,
+} from '@/api/types/opportunities'
 import { RichTextEditor } from '@/components/editor'
 
 type EmploymentType = 'full-time' | 'part-time' | 'contract' | 'internship'
@@ -311,8 +314,7 @@ export function OpportunityWizard({
       const minEdVal =
         minEducation === NOT_APPLICABLE_VALUE ? undefined : minEducation
 
-      const dto = {
-        company_name: jobCompanyName,
+      const dto: CreateOpportunityDTO = {
         hiring_company_name: jobCompanyName,
         title: jobTitle,
         jobSubtitle: jobSubtitle || undefined,
