@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Clock, FileText, GraduationCap, X } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { createOpportunity, updateOpportunity } from '@/api/opportunities'
 import { getCreativeCategoriesList, getPaginatedSkills } from '@/api/portfolio'
 import { CreativeCategoryDTO, SkillDTO } from '@/api/types/portfolio'
-import { OpportunityDTO } from '@/api/types/opportunities'
+import {
+  CreateOpportunityDTO,
+  OpportunityDTO,
+} from '@/api/types/opportunities'
 import { RichTextEditor } from '@/components/editor'
 
 type EmploymentType = 'full-time' | 'part-time' | 'contract' | 'internship'
@@ -128,9 +131,12 @@ export function OpportunityWizard({
   const [budgetFrequency, setBudgetFrequency] = useState<BudgetFrequency>('MONTHLY')
   const [customBudgetFrequency, setCustomBudgetFrequency] = useState('')
 
-  // Populate form from initialData when editing
+  const initializedId = useRef<string | null>(null)
+
+  // Populate once per job so background refetches cannot overwrite unsaved edits.
   useEffect(() => {
-    if (!initialData) return
+    if (!initialData || initializedId.current === initialData.id) return
+    initializedId.current = initialData.id
     const initialDataRecord = initialData as Record<string, unknown>
 
     const fallbackSkillIds = readIdsFromRelationArray(
@@ -171,15 +177,12 @@ export function OpportunityWizard({
         : fallbackCategoryIds
     )
     setMinEducation(
-      String(
-        initialDataRecord.minimum_education_level ||
-        "Bachelor's Degree"
-      )
+      String(initialDataRecord.minimum_education_level || NOT_APPLICABLE_VALUE)
     )
     setYearsExperience(
-      initialDataRecord.years_of_experience !== undefined
+      initialDataRecord.years_of_experience != null
         ? String(initialDataRecord.years_of_experience)
-        : '3'
+        : NOT_APPLICABLE_VALUE
     )
     setResponsibilities(
       pickFirstString(initialDataRecord, ['responsibilities', 'responsibility'])
@@ -311,8 +314,7 @@ export function OpportunityWizard({
       const minEdVal =
         minEducation === NOT_APPLICABLE_VALUE ? undefined : minEducation
 
-      const dto = {
-        company_name: jobCompanyName,
+      const dto: CreateOpportunityDTO = {
         hiring_company_name: jobCompanyName,
         title: jobTitle,
         jobSubtitle: jobSubtitle || undefined,
@@ -361,31 +363,72 @@ export function OpportunityWizard({
       }
 
       if (mode === 'edit' && initialData?.id) {
-        return updateOpportunity(String(initialData.id), dto)
+        return updateOpportunity(String(initialData.id), {
+          ...dto,
+          opportunity_type: initialData.opportunity_type || dto.opportunity_type,
+          is_volunteer: initialData.is_volunteer ?? dto.is_volunteer,
+          // Explicit nulls clear optional fields; omitted properties preserve them.
+          jobSubtitle: jobSubtitle || null,
+          budget_min: hasBudget && budgetMin ? parseFloat(budgetMin) : null,
+          budget_max: hasBudget && budgetMax ? parseFloat(budgetMax) : null,
+          years_of_experience: yearsExpVal ?? null,
+          minimum_education_level: minEdVal ?? null,
+          bonus_skills: bonusSkills || null,
+          application_external_link: applicationExternalLink || null,
+          is_budget_negotiable: hasBudget && isBudgetNegotiable,
+          is_budget_tax_inclusive: hasBudget && isBudgetTaxInclusive,
+          budget_frequency: hasBudget ? budgetFrequency : null,
+          custom_budget_frequency:
+            hasBudget && budgetFrequency === 'CUSTOM'
+              ? customBudgetFrequency.trim() || null
+              : null,
+        })
       }
       return createOpportunity(dto)
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success(
         mode === 'edit'
           ? 'Opportunity updated successfully.'
           : 'Opportunity posted successfully.'
       )
-      queryClient.invalidateQueries({ queryKey: ['opportunities'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['opportunities'] }),
+        queryClient.invalidateQueries({ queryKey: ['opportunity'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'recent-opportunities'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'opportunity-detail'] }),
+      ])
       onSuccess?.()
     },
     onError: (err: unknown) => {
       const apiErr = err as {
-        response?: { data?: { message?: string } }
+        response?: { data?: { message?: string | string[] } }
       }
+      const message = apiErr?.response?.data?.message
       setError(
-        apiErr?.response?.data?.message ||
+        (Array.isArray(message) ? message.join('\n') : message) ||
           (mode === 'edit'
             ? 'Failed to update opportunity.'
             : 'Failed to post opportunity.')
       )
     },
   })
+
+  const validateTextLengths = (throughStep: number) => {
+    const fields = [
+      { value: jobCompanyName, label: 'Company name', min: 1, max: 255, step: 1 },
+      { value: jobTitle, label: 'Job title', min: 5, max: 255, step: 1 },
+      { value: jobSubtitle, label: 'Job subtitle', min: 0, max: 255, step: 1 },
+      { value: jobDescription, label: 'Job description', min: 50, max: 5000, step: 2 },
+    ]
+    const invalid = fields.find(({ value, min, max, step }) =>
+      step <= throughStep && (Array.from(value).length < min || Array.from(value).length > max)
+    )
+    if (!invalid) return true
+    setError(`${invalid.label} must be ${invalid.min ? `between ${invalid.min} and` : 'at most'} ${invalid.max} characters.${invalid.step === 2 ? ' Formatting counts toward this limit.' : ''}`)
+    setStep(invalid.step)
+    return false
+  }
 
   const handleNext = () => {
     setError('')
@@ -419,6 +462,7 @@ export function OpportunityWizard({
         return
       }
     }
+    if (!validateTextLengths(step)) return
     if (step < 4) setStep(step + 1)
   }
 
@@ -429,6 +473,7 @@ export function OpportunityWizard({
 
   const handleSubmit = () => {
     setError('')
+    if (!validateTextLengths(4)) return
     if (!applicationDeadline.trim()) {
       setError('Please provide an application deadline.')
       return
@@ -476,7 +521,8 @@ export function OpportunityWizard({
 
       {/* Error banner */}
       {error && (
-        <div className='mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm'>
+        <div role='alert'
+          className='whitespace-pre-line mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm'>
           {error}
         </div>
       )}
