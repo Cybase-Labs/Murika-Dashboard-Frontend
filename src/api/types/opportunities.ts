@@ -41,122 +41,119 @@ export enum EOpportunitySortBy {
 }
 
 export interface OpportunityDTO {
-  id: string;
-  title?: string;
-  description?: string;
-  opportunity_type?: `${EOpportunityType}`;
-  work_location?: `${EOpportunityWorkLocation}`;
-  target_audience?: `${EOpportunityTargetAudience}`;
-  employment_type?: `${EOpportunityEmploymentType}`;
-  status?: `${EOpportunityStatus}`;
-  budget_min?: number;
-  budget_max?: number;
-  budget_currency?: string;
-  is_volunteer?: boolean;
-  country?: string;
-  city?: string;
-  hiring_company_name?: string;
-  hiring_company_website?: string;
-  skill_ids?: string[];
-  created_at?: string;
-  deadline?: string;
-  [key: string]: unknown;
+  id: string
+  title?: string
+  description?: string
+  opportunity_type?: `${EOpportunityType}`
+  work_location?: `${EOpportunityWorkLocation}`
+  target_audience?: `${EOpportunityTargetAudience}`
+  employment_type?: `${EOpportunityEmploymentType}`
+  status?: `${EOpportunityStatus}`
+  budget_min?: number
+  budget_max?: number
+  budget_currency?: string
+  is_volunteer?: boolean
+  country?: string
+  city?: string
+  hiring_company_name?: string
+  hiring_company_website?: string
+  skill_ids?: string[]
+  created_at?: string
+  deadline?: string
+  [key: string]: unknown
 }
 
 export interface OpportunitiesFiltersDTO {
-  page?: number;
-  limit?: number;
-  opportunity_type?: `${EOpportunityType}`;
-  category_ids?: string;
-  work_location?: `${EOpportunityWorkLocation}`;
-  has_budget?: boolean;
-  min_budget?: number;
-  max_budget?: number;
-  target_audience?: `${EOpportunityTargetAudience}`;
-  employment_type?: `${EOpportunityEmploymentType}`;
-  keyword?: string;
-  skills?: string;
-  sort_by?: `${EOpportunitySortBy}`;
-  date_from?: string;
-  date_to?: string;
-  status?: `${EOpportunityStatus}`;
-  is_volunteer?: boolean;
-  country?: string;
-  city?: string;
+  page?: number
+  limit?: number
+  opportunity_type?: `${EOpportunityType}`
+  category_ids?: string
+  work_location?: `${EOpportunityWorkLocation}`
+  has_budget?: boolean
+  min_budget?: number
+  max_budget?: number
+  target_audience?: `${EOpportunityTargetAudience}`
+  employment_type?: `${EOpportunityEmploymentType}`
+  keyword?: string
+  skills?: string
+  sort_by?: `${EOpportunitySortBy}`
+  date_from?: string
+  date_to?: string
+  status?: `${EOpportunityStatus}`
+  is_volunteer?: boolean
+  country?: string
+  city?: string
 }
 
 export interface CreateOpportunityDTO {
-  title: string;
-  jobSubtitle?: string;
-  description?: string;
-  job_description?: string;
-  responsibilities?: string;
-  qualifications?: string;
-  opportunity_type?: `${EOpportunityType}`;
-  target_audience?: `${EOpportunityTargetAudience}`;
-  work_location?: `${EOpportunityWorkLocation}`;
-  employment_type?: `${EOpportunityEmploymentType}`;
-  category_ids?: string[];
-  has_budget?: boolean;
-  budget_min?: number;
-  budget_max?: number;
-  budget_currency?: string;
-  is_budget_negotiable?: boolean;
-  is_budget_tax_inclusive?: boolean;
-  budget_frequency?: string;
-  custom_budget_frequency?: string;
-  application_external_link?: string;
-  is_volunteer?: boolean;
-  city?: string;
-  country?: string;
-  skill_ids?: string[];
-  application_deadline?: string;
-  years_of_experience?: number;
-  minimum_education_level?: string;
-  bonus_skills?: string;
-  hiring_company_name?: string;
-  hiring_company_website?: string;
-  [key: string]: unknown;
+  title: string
+  jobSubtitle?: string
+  description?: string
+  job_description?: string
+  responsibilities?: string
+  qualifications?: string
+  opportunity_type?: `${EOpportunityType}`
+  target_audience?: `${EOpportunityTargetAudience}`
+  work_location?: `${EOpportunityWorkLocation}`
+  employment_type?: `${EOpportunityEmploymentType}`
+  category_ids?: string[]
+  has_budget?: boolean
+  budget_min?: number
+  budget_max?: number
+  budget_currency?: string
+  is_budget_negotiable?: boolean
+  is_budget_tax_inclusive?: boolean
+  budget_frequency?: string
+  custom_budget_frequency?: string
+  application_external_link?: string
+  is_volunteer?: boolean
+  city?: string
+  country?: string
+  skill_ids?: string[]
+  application_deadline?: string
+  years_of_experience?: number
+  minimum_education_level?: string
+  bonus_skills?: string
+  hiring_company_name?: string
+  hiring_company_website?: string
+  [key: string]: unknown
 }
 
 export interface UpdateOpportunityDTO {
-  title?: string;
-  jobSubtitle?: string;
-  description?: string;
-  job_description?: string;
-  responsibilities?: string;
-  qualifications?: string;
-  opportunity_type?: `${EOpportunityType}`;
-  target_audience?: `${EOpportunityTargetAudience}`;
-  work_location?: `${EOpportunityWorkLocation}`;
-  employment_type?: `${EOpportunityEmploymentType}`;
-  status?: `${EOpportunityStatus}`;
-  category_ids?: string[];
-  has_budget?: boolean;
-  budget_min?: number;
-  budget_max?: number;
-  budget_currency?: string;
-  is_budget_negotiable?: boolean;
-  is_budget_tax_inclusive?: boolean;
-  budget_frequency?: string;
-  custom_budget_frequency?: string;
-  application_external_link?: string;
-  is_volunteer?: boolean;
-  city?: string;
-  country?: string;
-  duration_weeks?: number;
-  start_date?: string;
-  skill_ids?: string[];
-  application_deadline?: string;
-  visibility?: string;
-  years_of_experience?: number;
-  minimum_education_level?: string;
-  bonus_skills?: string;
-  average_salary?: number;
-  company_website?: string;
-  hiring_company_name?: string;
-  hiring_company_website?: string;
-  profile_image_file_id?: string;
-  banner_image_file_id?: string;
-  [key: string]: unknown;
+  title?: string
+  jobSubtitle?: string | null
+  description?: string
+  job_description?: string
+  responsibilities?: string
+  qualifications?: string
+  opportunity_type?: `${EOpportunityType}`
+  target_audience?: `${EOpportunityTargetAudience}`
+  work_location?: `${EOpportunityWorkLocation}`
+  employment_type?: `${EOpportunityEmploymentType}`
+  category_ids?: string[]
+  has_budget?: boolean
+  budget_min?: number | null
+  budget_max?: number | null
+  budget_currency?: string
+  is_budget_negotiable?: boolean
+  is_budget_tax_inclusive?: boolean
+  budget_frequency?: string | null
+  custom_budget_frequency?: string | null
+  application_external_link?: string | null
+  is_volunteer?: boolean
+  city?: string
+  country?: string
+  duration_weeks?: number
+  start_date?: string
+  skill_ids?: string[]
+  application_deadline?: string
+  visibility?: string
+  years_of_experience?: number | null
+  minimum_education_level?: string | null
+  bonus_skills?: string | null
+  average_salary?: number
+  hiring_company_name?: string
+  hiring_company_website?: string
+  opportunityImageId?: string | null
+  opportunityImageUrl?: string | null
 }

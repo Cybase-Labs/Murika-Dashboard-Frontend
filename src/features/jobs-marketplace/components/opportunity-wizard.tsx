@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Clock, FileText, GraduationCap, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Clock, FileText, GraduationCap, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { createOpportunity, updateOpportunity } from '@/api/opportunities'
 import { getCreativeCategoriesList, getPaginatedSkills } from '@/api/portfolio'
-import { CreativeCategoryDTO, SkillDTO } from '@/api/types/portfolio'
-import {
+import type {
   CreateOpportunityDTO,
   OpportunityDTO,
 } from '@/api/types/opportunities'
+import type { CreativeCategoryDTO, SkillDTO } from '@/api/types/portfolio'
 import { RichTextEditor } from '@/components/editor'
 
 type EmploymentType = 'full-time' | 'part-time' | 'contract' | 'internship'
@@ -85,152 +85,187 @@ export interface OpportunityWizardProps {
   onCancel?: () => void
 }
 
-export function OpportunityWizard({
+export function OpportunityWizard(props: OpportunityWizardProps) {
+  return (
+    <OpportunityWizardForm key={props.initialData?.id ?? 'new'} {...props} />
+  )
+}
+
+function OpportunityWizardForm({
   mode,
   initialData,
   onSuccess,
   onCancel,
 }: OpportunityWizardProps) {
   const queryClient = useQueryClient()
+  const initialDataRecord = (initialData ?? {}) as Record<string, unknown>
+  const fallbackSkillIds = readIdsFromRelationArray(
+    initialDataRecord.opportunity_skills,
+    'skill_id'
+  )
+  const fallbackCategoryIds = readIdsFromRelationArray(
+    initialDataRecord.opportunity_categories,
+    'category_id'
+  )
+  const rawDeadline = String(
+    initialDataRecord.application_deadline || initialDataRecord.deadline || ''
+  )
 
   const [step, setStep] = useState(1)
   const [error, setError] = useState('')
 
   // Step 1
-  const [jobCompanyName, setJobCompanyName] = useState('')
-  const [jobTitle, setJobTitle] = useState('')
-  const [jobSubtitle, setJobSubtitle] = useState('')
-  const [employmentType, setEmploymentType] = useState<EmploymentType>('full-time')
-  const [workArrangement, setWorkArrangement] = useState<WorkArrangement>('onsite')
-  const [officeLocation, setOfficeLocation] = useState('')
+  const [jobCompanyName, setJobCompanyName] = useState(() =>
+    initialData
+      ? String(
+          initialData.hiring_company_name || initialData.company_name || ''
+        )
+      : ''
+  )
+  const [jobTitle, setJobTitle] = useState(() =>
+    initialData ? String(initialData.title || '') : ''
+  )
+  const [jobSubtitle, setJobSubtitle] = useState(() =>
+    initialData
+      ? pickFirstString(initialDataRecord, [
+          'jobSubtitle',
+          'job_subtitle',
+          'subtitle',
+        ])
+      : ''
+  )
+  const [employmentType, setEmploymentType] = useState<EmploymentType>(() =>
+    initialData
+      ? (REV_EMPLOYMENT_MAP[initialData.employment_type as string] ??
+        'full-time')
+      : 'full-time'
+  )
+  const [workArrangement, setWorkArrangement] = useState<WorkArrangement>(() =>
+    initialData
+      ? (REV_WORK_LOCATION_MAP[initialData.work_location as string] ?? 'onsite')
+      : 'onsite'
+  )
+  const [officeLocation, setOfficeLocation] = useState(() =>
+    initialData
+      ? [initialData.city, initialData.country].filter(Boolean).join(', ')
+      : ''
+  )
 
   // Step 2
-  const [jobDescription, setJobDescription] = useState('')
+  const [jobDescription, setJobDescription] = useState(() =>
+    initialData
+      ? pickFirstString(initialDataRecord, [
+          'job_description',
+          'description',
+          'jobDescription',
+        ])
+      : ''
+  )
 
   // Step 3
-  const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>([])
-  const [skillSearchTerm, setSkillSearchTerm] = useState('')
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
-  const [categorySearchTerm, setCategorySearchTerm] = useState('')
-  const [minEducation, setMinEducation] = useState("Bachelor's Degree")
-  const [yearsExperience, setYearsExperience] = useState('3')
-  const [responsibilities, setResponsibilities] = useState('')
-  const [qualifications, setQualifications] = useState('')
-  const [bonusSkills, setBonusSkills] = useState('')
-
-  // Step 4
-  const [hiringType, setHiringType] = useState<HiringType>('individual')
-  const [currency, setCurrency] = useState('RWF')
-  const [budgetMin, setBudgetMin] = useState('')
-  const [budgetMax, setBudgetMax] = useState('')
-  const [applicationDeadline, setApplicationDeadline] = useState('')
-  const [applicationExternalLink, setApplicationExternalLink] = useState('')
-  const [isBudgetNegotiable, setIsBudgetNegotiable] = useState(false)
-  const [hasBudget, setHasBudget] = useState(true)
-  const [isBudgetTaxInclusive, setIsBudgetTaxInclusive] = useState(false)
-  const [budgetFrequency, setBudgetFrequency] = useState<BudgetFrequency>('MONTHLY')
-  const [customBudgetFrequency, setCustomBudgetFrequency] = useState('')
-
-  // Populate form from initialData when editing
-  useEffect(() => {
-    if (!initialData) return
-    const initialDataRecord = initialData as Record<string, unknown>
-
-    const fallbackSkillIds = readIdsFromRelationArray(
-      initialDataRecord.opportunity_skills,
-      'skill_id'
-    )
-    const fallbackCategoryIds = readIdsFromRelationArray(
-      initialDataRecord.opportunity_categories,
-      'category_id'
-    )
-    setJobCompanyName(
-      String(initialData.hiring_company_name || initialData.company_name || '')
-    )
-    setJobTitle(String(initialData.title || ''))
-    setJobSubtitle(
-      pickFirstString(initialDataRecord, ['jobSubtitle', 'job_subtitle', 'subtitle'])
-    )
-    setEmploymentType(
-      REV_EMPLOYMENT_MAP[initialData.employment_type as string] ?? 'full-time'
-    )
-    setWorkArrangement(
-      REV_WORK_LOCATION_MAP[initialData.work_location as string] ?? 'onsite'
-    )
-    setOfficeLocation(
-      [initialData.city, initialData.country].filter(Boolean).join(', ')
-    )
-    setJobDescription(
-      pickFirstString(initialDataRecord, ['job_description', 'description', 'jobDescription'])
-    )
-    setSelectedSkillIds(
-      Array.isArray(initialData.skill_ids)
+  const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>(() =>
+    initialData
+      ? Array.isArray(initialData.skill_ids)
         ? initialData.skill_ids.map(String)
         : fallbackSkillIds
-    )
-    setSelectedCategoryIds(
-      Array.isArray(initialDataRecord.category_ids)
-        ? (initialDataRecord.category_ids as string[]).map(String)
-        : fallbackCategoryIds
-    )
-    setMinEducation(
-      String(
-        initialDataRecord.minimum_education_level ||
-        "Bachelor's Degree"
-      )
-    )
-    setYearsExperience(
-      initialDataRecord.years_of_experience !== undefined
+      : []
+  )
+  const [skillSearchTerm, setSkillSearchTerm] = useState('')
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(
+    () =>
+      initialData
+        ? Array.isArray(initialDataRecord.category_ids)
+          ? (initialDataRecord.category_ids as string[]).map(String)
+          : fallbackCategoryIds
+        : []
+  )
+  const [categorySearchTerm, setCategorySearchTerm] = useState('')
+  const [minEducation, setMinEducation] = useState(() =>
+    initialData
+      ? String(
+          initialDataRecord.minimum_education_level || NOT_APPLICABLE_VALUE
+        )
+      : "Bachelor's Degree"
+  )
+  const [yearsExperience, setYearsExperience] = useState(() =>
+    initialData
+      ? initialDataRecord.years_of_experience != null
         ? String(initialDataRecord.years_of_experience)
-        : '3'
-    )
-    setResponsibilities(
-      pickFirstString(initialDataRecord, ['responsibilities', 'responsibility'])
-    )
-    setQualifications(
-      pickFirstString(initialDataRecord, ['qualifications', 'qualification', 'requirements'])
-    )
-    setBonusSkills(
-      pickFirstString(initialDataRecord, ['bonus_skills', 'bonusSkills', 'preferred_skills'])
-    )
-    setHiringType(
-      REV_TARGET_AUDIENCE_MAP[initialData.target_audience as string] ?? 'individual'
-    )
-    setCurrency(String(initialData.budget_currency || 'RWF'))
-    setBudgetMin(
-      initialDataRecord.budget_min?.toString() ?? ''
-    )
-    setBudgetMax(
-      initialDataRecord.budget_max?.toString() ?? ''
-    )
-    const rawDeadline = String(
-      initialDataRecord.application_deadline ||
-      initialDataRecord.deadline ||
-      ''
-    )
-    setApplicationDeadline(rawDeadline ? rawDeadline.split('T')[0] : '')
-    setApplicationExternalLink(
-      pickFirstString(initialDataRecord, [
-        'application_external_link',
-        'applicationExternalLink',
-        'apply_link',
-      ])
-    )
-    setIsBudgetNegotiable(
-      Boolean(initialDataRecord.is_budget_negotiable)
-    )
-    setHasBudget(Boolean(initialDataRecord.has_budget))
-    setIsBudgetTaxInclusive(
-      Boolean(initialDataRecord.is_budget_tax_inclusive)
-    )
-    setBudgetFrequency(
-      (initialDataRecord.budget_frequency as BudgetFrequency) ||
-      'MONTHLY'
-    )
-    setCustomBudgetFrequency(
-      String(initialDataRecord.custom_budget_frequency || '')
-    )
-  }, [initialData])
+        : NOT_APPLICABLE_VALUE
+      : '3'
+  )
+  const [responsibilities, setResponsibilities] = useState(() =>
+    initialData
+      ? pickFirstString(initialDataRecord, [
+          'responsibilities',
+          'responsibility',
+        ])
+      : ''
+  )
+  const [qualifications, setQualifications] = useState(() =>
+    initialData
+      ? pickFirstString(initialDataRecord, [
+          'qualifications',
+          'qualification',
+          'requirements',
+        ])
+      : ''
+  )
+  const [bonusSkills, setBonusSkills] = useState(() =>
+    initialData
+      ? pickFirstString(initialDataRecord, [
+          'bonus_skills',
+          'bonusSkills',
+          'preferred_skills',
+        ])
+      : ''
+  )
+
+  // Step 4
+  const [hiringType, setHiringType] = useState<HiringType>(() =>
+    initialData
+      ? (REV_TARGET_AUDIENCE_MAP[initialData.target_audience as string] ??
+        'individual')
+      : 'individual'
+  )
+  const [currency, setCurrency] = useState(() =>
+    initialData ? String(initialData.budget_currency || 'RWF') : 'RWF'
+  )
+  const [budgetMin, setBudgetMin] = useState(() =>
+    initialData ? (initialDataRecord.budget_min?.toString() ?? '') : ''
+  )
+  const [budgetMax, setBudgetMax] = useState(() =>
+    initialData ? (initialDataRecord.budget_max?.toString() ?? '') : ''
+  )
+  const [applicationDeadline, setApplicationDeadline] = useState(() =>
+    initialData ? (rawDeadline ? rawDeadline.split('T')[0] : '') : ''
+  )
+  const [applicationExternalLink, setApplicationExternalLink] = useState(() =>
+    initialData
+      ? pickFirstString(initialDataRecord, [
+          'application_external_link',
+          'applicationExternalLink',
+          'apply_link',
+        ])
+      : ''
+  )
+  const [isBudgetNegotiable, setIsBudgetNegotiable] = useState(() =>
+    initialData ? Boolean(initialDataRecord.is_budget_negotiable) : false
+  )
+  const [hasBudget, setHasBudget] = useState(() =>
+    initialData ? Boolean(initialDataRecord.has_budget) : true
+  )
+  const [isBudgetTaxInclusive, setIsBudgetTaxInclusive] = useState(() =>
+    initialData ? Boolean(initialDataRecord.is_budget_tax_inclusive) : false
+  )
+  const [budgetFrequency, setBudgetFrequency] = useState<BudgetFrequency>(() =>
+    initialData
+      ? (initialDataRecord.budget_frequency as BudgetFrequency) || 'MONTHLY'
+      : 'MONTHLY'
+  )
+  const [customBudgetFrequency, setCustomBudgetFrequency] = useState(() =>
+    initialData ? String(initialDataRecord.custom_budget_frequency || '') : ''
+  )
 
   // Fetch all categories
   const categoriesQuery = useQuery({
@@ -257,15 +292,19 @@ export function OpportunityWizard({
     },
   })
 
-  const categories: CreativeCategoryDTO[] = categoriesQuery.data?.data ?? []
-  const allSkills: SkillDTO[] = skillsQuery.data ?? []
+  const categories = useMemo<CreativeCategoryDTO[]>(
+    () => categoriesQuery.data?.data ?? [],
+    [categoriesQuery.data]
+  )
+  const allSkills = useMemo<SkillDTO[]>(
+    () => skillsQuery.data ?? [],
+    [skillsQuery.data]
+  )
 
   const filteredCategories = useMemo(
     () =>
       categories.filter((c) =>
-        c.category_name
-          .toLowerCase()
-          .includes(categorySearchTerm.toLowerCase())
+        c.category_name.toLowerCase().includes(categorySearchTerm.toLowerCase())
       ),
     [categories, categorySearchTerm]
   )
@@ -335,10 +374,8 @@ export function OpportunityWizard({
           | 'VOLUNTEER_UNPAID',
         category_ids: selectedCategoryIds,
         has_budget: hasBudget ? !!budgetMin || !!budgetMax : false,
-        budget_min:
-          hasBudget && budgetMin ? parseFloat(budgetMin) : undefined,
-        budget_max:
-          hasBudget && budgetMax ? parseFloat(budgetMax) : undefined,
+        budget_min: hasBudget && budgetMin ? parseFloat(budgetMin) : undefined,
+        budget_max: hasBudget && budgetMax ? parseFloat(budgetMax) : undefined,
         budget_currency: hasBudget ? currency : undefined,
         is_volunteer: false,
         city: officeLocation.split(',')[0]?.trim() || 'Kigali',
@@ -363,25 +400,55 @@ export function OpportunityWizard({
       }
 
       if (mode === 'edit' && initialData?.id) {
-        return updateOpportunity(String(initialData.id), dto)
+        return updateOpportunity(String(initialData.id), {
+          ...dto,
+          opportunity_type:
+            initialData.opportunity_type || dto.opportunity_type,
+          is_volunteer: initialData.is_volunteer ?? dto.is_volunteer,
+          // Explicit nulls clear optional fields; omitted properties preserve them.
+          jobSubtitle: jobSubtitle || null,
+          budget_min: hasBudget && budgetMin ? parseFloat(budgetMin) : null,
+          budget_max: hasBudget && budgetMax ? parseFloat(budgetMax) : null,
+          years_of_experience: yearsExpVal ?? null,
+          minimum_education_level: minEdVal ?? null,
+          bonus_skills: bonusSkills || null,
+          application_external_link: applicationExternalLink || null,
+          is_budget_negotiable: hasBudget && isBudgetNegotiable,
+          is_budget_tax_inclusive: hasBudget && isBudgetTaxInclusive,
+          budget_frequency: hasBudget ? budgetFrequency : null,
+          custom_budget_frequency:
+            hasBudget && budgetFrequency === 'CUSTOM'
+              ? customBudgetFrequency.trim() || null
+              : null,
+        })
       }
       return createOpportunity(dto)
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success(
         mode === 'edit'
           ? 'Opportunity updated successfully.'
           : 'Opportunity posted successfully.'
       )
-      queryClient.invalidateQueries({ queryKey: ['opportunities'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['opportunities'] }),
+        queryClient.invalidateQueries({ queryKey: ['opportunity'] }),
+        queryClient.invalidateQueries({
+          queryKey: ['dashboard', 'recent-opportunities'],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['dashboard', 'opportunity-detail'],
+        }),
+      ])
       onSuccess?.()
     },
     onError: (err: unknown) => {
       const apiErr = err as {
-        response?: { data?: { message?: string } }
+        response?: { data?: { message?: string | string[] } }
       }
+      const message = apiErr?.response?.data?.message
       setError(
-        apiErr?.response?.data?.message ||
+        (Array.isArray(message) ? message.join('\n') : message) ||
           (mode === 'edit'
             ? 'Failed to update opportunity.'
             : 'Failed to post opportunity.')
@@ -389,10 +456,46 @@ export function OpportunityWizard({
     },
   })
 
+  const validateTextLengths = (throughStep: number) => {
+    const fields = [
+      {
+        value: jobCompanyName,
+        label: 'Company name',
+        min: 1,
+        max: 255,
+        step: 1,
+      },
+      { value: jobTitle, label: 'Job title', min: 5, max: 255, step: 1 },
+      { value: jobSubtitle, label: 'Job subtitle', min: 0, max: 255, step: 1 },
+      {
+        value: jobDescription,
+        label: 'Job description',
+        min: 50,
+        max: 5000,
+        step: 2,
+      },
+    ]
+    const invalid = fields.find(
+      ({ value, min, max, step }) =>
+        step <= throughStep &&
+        (Array.from(value).length < min || Array.from(value).length > max)
+    )
+    if (!invalid) return true
+    setError(
+      `${invalid.label} must be ${invalid.min ? `between ${invalid.min} and` : 'at most'} ${invalid.max} characters.${invalid.step === 2 ? ' Formatting counts toward this limit.' : ''}`
+    )
+    setStep(invalid.step)
+    return false
+  }
+
   const handleNext = () => {
     setError('')
     if (step === 1) {
-      if (!jobCompanyName.trim() || !jobTitle.trim() || !officeLocation.trim()) {
+      if (
+        !jobCompanyName.trim() ||
+        !jobTitle.trim() ||
+        !officeLocation.trim()
+      ) {
         setError('Please fill in Company Name, Job Title and Office Location.')
         return
       }
@@ -421,6 +524,7 @@ export function OpportunityWizard({
         return
       }
     }
+    if (!validateTextLengths(step)) return
     if (step < 4) setStep(step + 1)
   }
 
@@ -431,6 +535,7 @@ export function OpportunityWizard({
 
   const handleSubmit = () => {
     setError('')
+    if (!validateTextLengths(4)) return
     if (!applicationDeadline.trim()) {
       setError('Please provide an application deadline.')
       return
@@ -453,22 +558,22 @@ export function OpportunityWizard({
   const totalSteps = 4
 
   return (
-    <div className='w-full max-w-4xl border border-gray-200 rounded-lg p-8 mx-auto bg-background'>
+    <div className='mx-auto w-full max-w-4xl rounded-lg border border-gray-200 bg-background p-8'>
       {/* Progress indicator */}
       <div className='mb-8'>
-        <div className='flex items-center justify-between mb-4'>
-          <div className='text-primary font-medium text-sm'>
+        <div className='mb-4 flex items-center justify-between'>
+          <div className='text-sm font-medium text-primary'>
             Step {step} of {totalSteps}
           </div>
           <button
             type='button'
-            className='text-muted-foreground text-sm hover:text-foreground'
+            className='text-sm text-muted-foreground hover:text-foreground'
             onClick={() => onCancel?.()}
           >
             {mode === 'edit' ? 'Edit Opportunity' : 'Job Details'}
           </button>
         </div>
-        <div className='w-full h-1 bg-gray-200 rounded-full overflow-hidden'>
+        <div className='h-1 w-full overflow-hidden rounded-full bg-gray-200'>
           <div
             className='h-full bg-primary transition-all duration-300'
             style={{ width: `${(step / totalSteps) * 100}%` }}
@@ -478,7 +583,10 @@ export function OpportunityWizard({
 
       {/* Error banner */}
       {error && (
-        <div className='mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm'>
+        <div
+          role='alert'
+          className='mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm whitespace-pre-line text-red-600'
+        >
           {error}
         </div>
       )}
@@ -487,14 +595,14 @@ export function OpportunityWizard({
       {step === 1 && (
         <div className='space-y-6'>
           <div>
-            <p className='text-2xl font-bold mb-1'>Basic Information</p>
-            <p className='text-muted-foreground text-sm'>
+            <p className='mb-1 text-2xl font-bold'>Basic Information</p>
+            <p className='text-sm text-muted-foreground'>
               Tell us about the company and the role.
             </p>
           </div>
 
           <div>
-            <label className='block text-sm font-medium mb-2'>
+            <label className='mb-2 block text-sm font-medium'>
               Company Name <span className='text-red-500'>*</span>
             </label>
             <input
@@ -502,12 +610,12 @@ export function OpportunityWizard({
               placeholder='e.g. Bank of Kigali'
               value={jobCompanyName}
               onChange={(e) => setJobCompanyName(e.target.value)}
-              className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+              className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
             />
           </div>
 
           <div>
-            <label className='block text-sm font-medium mb-2'>
+            <label className='mb-2 block text-sm font-medium'>
               Job Title <span className='text-red-500'>*</span>
             </label>
             <input
@@ -515,12 +623,12 @@ export function OpportunityWizard({
               placeholder='e.g. Senior React Developer'
               value={jobTitle}
               onChange={(e) => setJobTitle(e.target.value)}
-              className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+              className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
             />
           </div>
 
           <div>
-            <label className='block text-sm font-medium mb-2'>
+            <label className='mb-2 block text-sm font-medium'>
               Job Subtitle{' '}
               <span className='text-muted-foreground'>(optional)</span>
             </label>
@@ -529,15 +637,15 @@ export function OpportunityWizard({
               placeholder='e.g. Full-time position with competitive benefits'
               value={jobSubtitle}
               onChange={(e) => setJobSubtitle(e.target.value)}
-              className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+              className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
             />
           </div>
 
           <div>
-            <label className='block text-sm font-medium mb-3'>
+            <label className='mb-3 block text-sm font-medium'>
               Employment Type
             </label>
-            <div className='grid grid-cols-2 md:grid-cols-4 gap-3'>
+            <div className='grid grid-cols-2 gap-3 md:grid-cols-4'>
               {(
                 [
                   { type: 'full-time', icon: Clock, label: 'Full-time' },
@@ -558,14 +666,14 @@ export function OpportunityWizard({
                   key={type}
                   type='button'
                   onClick={() => setEmploymentType(type)}
-                  className={`p-4 border-2 rounded-lg flex flex-col items-center gap-2 transition-all ${
+                  className={`flex flex-col items-center gap-2 rounded-lg border-2 p-4 transition-all ${
                     employmentType === type
                       ? 'border-primary bg-primary/5'
                       : 'border-gray-200 hover:border-gray-300'
                   }`}
                 >
                   <Icon
-                    className={`w-6 h-6 ${employmentType === type ? 'text-primary' : 'text-muted-foreground'}`}
+                    className={`h-6 w-6 ${employmentType === type ? 'text-primary' : 'text-muted-foreground'}`}
                   />
                   <span className='text-xs font-medium'>{label}</span>
                 </button>
@@ -574,7 +682,7 @@ export function OpportunityWizard({
           </div>
 
           <div>
-            <label className='block text-sm font-medium mb-3'>
+            <label className='mb-3 block text-sm font-medium'>
               Work Arrangement
             </label>
             <div className='flex gap-3'>
@@ -584,10 +692,10 @@ export function OpportunityWizard({
                     key={type}
                     type='button'
                     onClick={() => setWorkArrangement(type)}
-                    className={`flex-1 px-4 py-2 border rounded-lg font-medium capitalize transition-all ${
+                    className={`flex-1 rounded-lg border px-4 py-2 font-medium capitalize transition-all ${
                       workArrangement === type
-                        ? 'bg-primary text-primary-foreground border-primary'
-                        : 'bg-background border-gray-300 hover:border-gray-400'
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-gray-300 bg-background hover:border-gray-400'
                     }`}
                   >
                     {type}
@@ -598,7 +706,7 @@ export function OpportunityWizard({
           </div>
 
           <div>
-            <label className='block text-sm font-medium mb-2'>
+            <label className='mb-2 block text-sm font-medium'>
               Office Location <span className='text-red-500'>*</span>
             </label>
             <input
@@ -606,9 +714,9 @@ export function OpportunityWizard({
               placeholder='e.g. Kigali, Rwanda'
               value={officeLocation}
               onChange={(e) => setOfficeLocation(e.target.value)}
-              className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+              className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
             />
-            <p className='text-xs text-muted-foreground mt-2'>
+            <p className='mt-2 text-xs text-muted-foreground'>
               Format: City, Country
             </p>
           </div>
@@ -617,11 +725,11 @@ export function OpportunityWizard({
             <button
               type='button'
               onClick={handleNext}
-              className='px-8 py-3 bg-primary text-primary-foreground rounded-full font-medium hover:bg-primary/90 transition-colors flex items-center gap-2'
+              className='flex items-center gap-2 rounded-full bg-primary px-8 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90'
             >
               Continue to Description
               <svg
-                className='w-5 h-5'
+                className='h-5 w-5'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -642,8 +750,8 @@ export function OpportunityWizard({
       {step === 2 && (
         <div className='space-y-6'>
           <div>
-            <p className='text-2xl font-bold mb-1'>Job Description</p>
-            <p className='text-muted-foreground text-sm'>
+            <p className='mb-1 text-2xl font-bold'>Job Description</p>
+            <p className='text-sm text-muted-foreground'>
               Describe the role, responsibilities and key details.
             </p>
           </div>
@@ -662,10 +770,10 @@ export function OpportunityWizard({
             <button
               type='button'
               onClick={handleBack}
-              className='text-muted-foreground hover:text-foreground font-medium flex items-center gap-2'
+              className='flex items-center gap-2 font-medium text-muted-foreground hover:text-foreground'
             >
               <svg
-                className='w-5 h-5'
+                className='h-5 w-5'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -682,11 +790,11 @@ export function OpportunityWizard({
             <button
               type='button'
               onClick={handleNext}
-              className='px-8 py-3 bg-primary text-primary-foreground rounded-full font-medium hover:bg-primary/90 transition-colors flex items-center gap-2'
+              className='flex items-center gap-2 rounded-full bg-primary px-8 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90'
             >
               Continue to Qualifications
               <svg
-                className='w-5 h-5'
+                className='h-5 w-5'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -707,18 +815,18 @@ export function OpportunityWizard({
       {step === 3 && (
         <div className='space-y-6'>
           <div>
-            <p className='text-2xl font-bold mb-1'>Qualifications</p>
-            <p className='text-muted-foreground text-sm'>
+            <p className='mb-1 text-2xl font-bold'>Qualifications</p>
+            <p className='text-sm text-muted-foreground'>
               Specify the required skills, education and experience.
             </p>
           </div>
 
           {/* Categories */}
           <div>
-            <label className='block text-sm font-medium mb-1'>
+            <label className='mb-1 block text-sm font-medium'>
               Categories <span className='text-red-500'>*</span>
             </label>
-            <p className='text-xs text-muted-foreground mb-3'>
+            <p className='mb-3 text-xs text-muted-foreground'>
               Select the creative categories that apply to this opportunity.
             </p>
 
@@ -727,36 +835,36 @@ export function OpportunityWizard({
               value={categorySearchTerm}
               onChange={(e) => setCategorySearchTerm(e.target.value)}
               placeholder='Search categories...'
-              className='w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm mb-3 bg-background'
+              className='mb-3 w-full rounded-lg border border-gray-300 bg-background px-4 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none'
             />
 
             {selectedCategoryObjects.length > 0 && (
-              <div className='flex flex-wrap gap-2 mb-3 p-3 bg-muted/30 rounded-lg'>
+              <div className='mb-3 flex flex-wrap gap-2 rounded-lg bg-muted/30 p-3'>
                 {selectedCategoryObjects.map((cat) => (
                   <span
                     key={cat.id}
-                    className='px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-sm flex items-center gap-2'
+                    className='flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-sm text-emerald-700'
                   >
                     {cat.category_name}
                     <button
                       type='button'
                       onClick={() => toggleCategory(cat.id)}
-                      className='hover:text-emerald-900 cursor-pointer'
+                      className='cursor-pointer hover:text-emerald-900'
                     >
-                      <X className='w-3 h-3' />
+                      <X className='h-3 w-3' />
                     </button>
                   </span>
                 ))}
               </div>
             )}
 
-            <div className='border border-gray-300 rounded-lg max-h-48 overflow-y-auto'>
+            <div className='max-h-48 overflow-y-auto rounded-lg border border-gray-300'>
               {categoriesQuery.isLoading ? (
-                <div className='p-4 text-sm text-muted-foreground text-center'>
+                <div className='p-4 text-center text-sm text-muted-foreground'>
                   Loading categories...
                 </div>
               ) : filteredCategories.length === 0 ? (
-                <div className='p-4 text-sm text-muted-foreground text-center'>
+                <div className='p-4 text-center text-sm text-muted-foreground'>
                   No categories found.
                 </div>
               ) : (
@@ -765,8 +873,10 @@ export function OpportunityWizard({
                     key={cat.id}
                     type='button'
                     onClick={() => toggleCategory(cat.id)}
-                    className={`w-full px-4 py-2 text-left hover:bg-muted/50 border-b border-gray-200 last:border-b-0 flex items-center justify-between ${
-                      selectedCategoryIds.includes(cat.id) ? 'bg-emerald-50' : ''
+                    className={`flex w-full items-center justify-between border-b border-gray-200 px-4 py-2 text-left last:border-b-0 hover:bg-muted/50 ${
+                      selectedCategoryIds.includes(cat.id)
+                        ? 'bg-emerald-50'
+                        : ''
                     }`}
                   >
                     <span className='text-sm'>{cat.category_name}</span>
@@ -781,15 +891,15 @@ export function OpportunityWizard({
 
           {/* Skills */}
           <div>
-            <label className='block text-sm font-medium mb-1'>
+            <label className='mb-1 block text-sm font-medium'>
               Technical Skills <span className='text-red-500'>*</span>
             </label>
-            <p className='text-xs text-muted-foreground mb-3'>
+            <p className='mb-3 text-xs text-muted-foreground'>
               Select the skills required for this role.
             </p>
 
             {skillsQuery.isLoading ? (
-              <div className='text-sm text-muted-foreground py-4'>
+              <div className='py-4 text-sm text-muted-foreground'>
                 Loading skills...
               </div>
             ) : (
@@ -799,32 +909,32 @@ export function OpportunityWizard({
                   value={skillSearchTerm}
                   onChange={(e) => setSkillSearchTerm(e.target.value)}
                   placeholder='Search skills...'
-                  className='w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm mb-3 bg-background'
+                  className='mb-3 w-full rounded-lg border border-gray-300 bg-background px-4 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none'
                 />
 
                 {selectedSkillObjects.length > 0 && (
-                  <div className='flex flex-wrap gap-2 mb-3 p-3 bg-muted/30 rounded-lg'>
+                  <div className='mb-3 flex flex-wrap gap-2 rounded-lg bg-muted/30 p-3'>
                     {selectedSkillObjects.map((skill) => (
                       <span
                         key={skill.id}
-                        className='px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm flex items-center gap-2'
+                        className='flex items-center gap-2 rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-700'
                       >
                         {skill.skill_name}
                         <button
                           type='button'
                           onClick={() => toggleSkill(skill.id)}
-                          className='hover:text-blue-900 cursor-pointer'
+                          className='cursor-pointer hover:text-blue-900'
                         >
-                          <X className='w-3 h-3' />
+                          <X className='h-3 w-3' />
                         </button>
                       </span>
                     ))}
                   </div>
                 )}
 
-                <div className='border border-gray-300 rounded-lg max-h-48 overflow-y-auto'>
+                <div className='max-h-48 overflow-y-auto rounded-lg border border-gray-300'>
                   {filteredSkills.length === 0 ? (
-                    <div className='p-4 text-sm text-muted-foreground text-center'>
+                    <div className='p-4 text-center text-sm text-muted-foreground'>
                       No skills found.
                     </div>
                   ) : (
@@ -833,7 +943,7 @@ export function OpportunityWizard({
                         key={skill.id}
                         type='button'
                         onClick={() => toggleSkill(skill.id)}
-                        className={`w-full px-4 py-2 text-left hover:bg-muted/50 border-b border-gray-200 last:border-b-0 flex items-center justify-between ${
+                        className={`flex w-full items-center justify-between border-b border-gray-200 px-4 py-2 text-left last:border-b-0 hover:bg-muted/50 ${
                           selectedSkillIds.includes(skill.id)
                             ? 'bg-blue-50'
                             : ''
@@ -854,13 +964,13 @@ export function OpportunityWizard({
           {/* Education & Experience */}
           <div className='grid grid-cols-2 gap-4'>
             <div>
-              <label className='block text-sm font-medium mb-2'>
+              <label className='mb-2 block text-sm font-medium'>
                 Minimum Education
               </label>
               <select
                 value={minEducation}
                 onChange={(e) => setMinEducation(e.target.value)}
-                className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+                className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
               >
                 <option>High School</option>
                 <option>{"Bachelor's Degree"}</option>
@@ -870,13 +980,13 @@ export function OpportunityWizard({
               </select>
             </div>
             <div>
-              <label className='block text-sm font-medium mb-2'>
+              <label className='mb-2 block text-sm font-medium'>
                 Years of Experience
               </label>
               <select
                 value={yearsExperience}
                 onChange={(e) => setYearsExperience(e.target.value)}
-                className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+                className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
               >
                 <option value='0'>Entry Level (0–2 years)</option>
                 <option value='3'>Mid-Senior (3–5 years)</option>
@@ -888,7 +998,7 @@ export function OpportunityWizard({
 
           {/* Responsibilities */}
           <div>
-            <label className='block text-sm font-medium mb-2'>
+            <label className='mb-2 block text-sm font-medium'>
               Responsibilities <span className='text-red-500'>*</span>
             </label>
             <div className='h-[260px]'>
@@ -904,7 +1014,7 @@ export function OpportunityWizard({
 
           {/* Qualifications */}
           <div>
-            <label className='block text-sm font-medium mb-2'>
+            <label className='mb-2 block text-sm font-medium'>
               Qualifications <span className='text-red-500'>*</span>
             </label>
             <div className='h-[260px]'>
@@ -920,7 +1030,7 @@ export function OpportunityWizard({
 
           {/* Bonus Skills */}
           <div>
-            <label className='block text-sm font-medium mb-2'>
+            <label className='mb-2 block text-sm font-medium'>
               Bonus Skills{' '}
               <span className='text-muted-foreground'>(optional)</span>
             </label>
@@ -929,7 +1039,7 @@ export function OpportunityWizard({
               onChange={(e) => setBonusSkills(e.target.value)}
               placeholder='e.g. Experience with AWS, Docker'
               rows={3}
-              className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm bg-background resize-none'
+              className='w-full resize-none rounded-lg border border-gray-300 bg-background px-4 py-3 text-sm focus:ring-2 focus:ring-primary focus:outline-none'
             />
           </div>
 
@@ -937,10 +1047,10 @@ export function OpportunityWizard({
             <button
               type='button'
               onClick={handleBack}
-              className='text-muted-foreground hover:text-foreground font-medium flex items-center gap-2'
+              className='flex items-center gap-2 font-medium text-muted-foreground hover:text-foreground'
             >
               <svg
-                className='w-5 h-5'
+                className='h-5 w-5'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -957,11 +1067,11 @@ export function OpportunityWizard({
             <button
               type='button'
               onClick={handleNext}
-              className='px-8 py-3 bg-primary text-primary-foreground rounded-full font-medium hover:bg-primary/90 transition-colors flex items-center gap-2'
+              className='flex items-center gap-2 rounded-full bg-primary px-8 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90'
             >
               Continue to Budget
               <svg
-                className='w-5 h-5'
+                className='h-5 w-5'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -982,22 +1092,22 @@ export function OpportunityWizard({
       {step === 4 && (
         <div className='space-y-6'>
           <div>
-            <p className='text-2xl font-bold mb-1'>Budget & Application</p>
-            <p className='text-muted-foreground text-sm'>
+            <p className='mb-1 text-2xl font-bold'>Budget & Application</p>
+            <p className='text-sm text-muted-foreground'>
               Set budget expectations and application details.
             </p>
           </div>
 
           {/* Who are you hiring */}
           <div>
-            <label className='block text-sm font-semibold mb-4'>
+            <label className='mb-4 block text-sm font-semibold'>
               Who are you hiring?
             </label>
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+            <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
               <button
                 type='button'
                 onClick={() => setHiringType('creative-hub')}
-                className={`p-6 border-2 rounded-lg text-left transition-all ${
+                className={`rounded-lg border-2 p-6 text-left transition-all ${
                   hiringType === 'creative-hub'
                     ? 'border-primary bg-primary/5'
                     : 'border-gray-200 hover:border-gray-300'
@@ -1005,10 +1115,10 @@ export function OpportunityWizard({
               >
                 <div className='flex items-start gap-4'>
                   <div
-                    className={`p-3 rounded-lg ${hiringType === 'creative-hub' ? 'bg-blue-100' : 'bg-gray-100'}`}
+                    className={`rounded-lg p-3 ${hiringType === 'creative-hub' ? 'bg-blue-100' : 'bg-gray-100'}`}
                   >
                     <svg
-                      className='w-6 h-6 text-blue-600'
+                      className='h-6 w-6 text-blue-600'
                       fill='currentColor'
                       viewBox='0 0 24 24'
                     >
@@ -1016,7 +1126,9 @@ export function OpportunityWizard({
                     </svg>
                   </div>
                   <div className='flex-1'>
-                    <div className='font-semibold mb-1'>Creative Hub / Firm</div>
+                    <div className='mb-1 font-semibold'>
+                      Creative Hub / Firm
+                    </div>
                     <div className='text-sm text-muted-foreground'>
                       Hiring a company or creative agency
                     </div>
@@ -1033,7 +1145,7 @@ export function OpportunityWizard({
               <button
                 type='button'
                 onClick={() => setHiringType('individual')}
-                className={`p-6 border-2 rounded-lg text-left transition-all ${
+                className={`rounded-lg border-2 p-6 text-left transition-all ${
                   hiringType === 'individual'
                     ? 'border-primary bg-primary/5'
                     : 'border-gray-200 hover:border-gray-300'
@@ -1041,10 +1153,10 @@ export function OpportunityWizard({
               >
                 <div className='flex items-start gap-4'>
                   <div
-                    className={`p-3 rounded-lg ${hiringType === 'individual' ? 'bg-blue-100' : 'bg-gray-100'}`}
+                    className={`rounded-lg p-3 ${hiringType === 'individual' ? 'bg-blue-100' : 'bg-gray-100'}`}
                   >
                     <svg
-                      className='w-6 h-6 text-blue-600'
+                      className='h-6 w-6 text-blue-600'
                       fill='currentColor'
                       viewBox='0 0 24 24'
                     >
@@ -1052,7 +1164,7 @@ export function OpportunityWizard({
                     </svg>
                   </div>
                   <div className='flex-1'>
-                    <div className='font-semibold mb-1'>Individual</div>
+                    <div className='mb-1 font-semibold'>Individual</div>
                     <div className='text-sm text-muted-foreground'>
                       Hiring a freelancer or individual
                     </div>
@@ -1070,9 +1182,9 @@ export function OpportunityWizard({
 
           {/* Budget section */}
           <div className='rounded-lg'>
-            <label className='flex items-center gap-3 text-sm font-semibold mb-4'>
+            <label className='mb-4 flex items-center gap-3 text-sm font-semibold'>
               <svg
-                className='w-6 h-6 text-emerald-600'
+                className='h-6 w-6 text-emerald-600'
                 fill='currentColor'
                 viewBox='0 0 24 24'
               >
@@ -1083,7 +1195,7 @@ export function OpportunityWizard({
 
             <div className='space-y-4'>
               <div>
-                <label className='block text-sm text-muted-foreground mb-2'>
+                <label className='mb-2 block text-sm text-muted-foreground'>
                   Has Budget?
                 </label>
                 <select
@@ -1100,7 +1212,7 @@ export function OpportunityWizard({
                       setCustomBudgetFrequency('')
                     }
                   }}
-                  className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+                  className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
                 >
                   <option value='yes'>Yes</option>
                   <option value='no'>No</option>
@@ -1109,13 +1221,13 @@ export function OpportunityWizard({
 
               {hasBudget && (
                 <div>
-                  <label className='block text-sm text-muted-foreground mb-2'>
+                  <label className='mb-2 block text-sm text-muted-foreground'>
                     Currency
                   </label>
                   <select
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value)}
-                    className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+                    className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
                   >
                     <option value='RWF'>RWF — Rwandan Franc</option>
                     <option value='USD'>$ USD — US Dollar</option>
@@ -1127,7 +1239,7 @@ export function OpportunityWizard({
               {hasBudget && (
                 <div className='grid grid-cols-2 gap-4'>
                   <div>
-                    <label className='block text-sm text-muted-foreground mb-2'>
+                    <label className='mb-2 block text-sm text-muted-foreground'>
                       Minimum Budget
                     </label>
                     <input
@@ -1135,11 +1247,11 @@ export function OpportunityWizard({
                       value={budgetMin}
                       onChange={(e) => setBudgetMin(e.target.value)}
                       placeholder='e.g. 500000'
-                      className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+                      className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
                     />
                   </div>
                   <div>
-                    <label className='block text-sm text-muted-foreground mb-2'>
+                    <label className='mb-2 block text-sm text-muted-foreground'>
                       Maximum Budget
                     </label>
                     <input
@@ -1147,7 +1259,7 @@ export function OpportunityWizard({
                       value={budgetMax}
                       onChange={(e) => setBudgetMax(e.target.value)}
                       placeholder='e.g. 1000000'
-                      className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+                      className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
                     />
                   </div>
                 </div>
@@ -1155,7 +1267,7 @@ export function OpportunityWizard({
 
               {hasBudget && (
                 <div>
-                  <label className='block text-sm text-muted-foreground mb-2'>
+                  <label className='mb-2 block text-sm text-muted-foreground'>
                     Budget Frequency
                   </label>
                   <select
@@ -1163,7 +1275,7 @@ export function OpportunityWizard({
                     onChange={(e) =>
                       setBudgetFrequency(e.target.value as BudgetFrequency)
                     }
-                    className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+                    className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
                   >
                     <option value='DAILY'>Daily</option>
                     <option value='WEEKLY'>Weekly</option>
@@ -1175,7 +1287,7 @@ export function OpportunityWizard({
 
               {hasBudget && budgetFrequency === 'CUSTOM' && (
                 <div>
-                  <label className='block text-sm text-muted-foreground mb-2'>
+                  <label className='mb-2 block text-sm text-muted-foreground'>
                     Custom Frequency Label
                   </label>
                   <input
@@ -1184,14 +1296,14 @@ export function OpportunityWizard({
                     value={customBudgetFrequency}
                     onChange={(e) => setCustomBudgetFrequency(e.target.value)}
                     placeholder='e.g. Per project, USD 50/hour'
-                    className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+                    className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
                   />
                 </div>
               )}
             </div>
 
             {hasBudget && (
-              <p className='text-xs text-muted-foreground mt-3'>
+              <p className='mt-3 text-xs text-muted-foreground'>
                 Budget info helps applicants understand compensation
                 expectations.
               </p>
@@ -1199,9 +1311,9 @@ export function OpportunityWizard({
           </div>
 
           {/* Application Details */}
-          <div className='rounded-lg pt-2 space-y-4'>
+          <div className='space-y-4 rounded-lg pt-2'>
             <div>
-              <label className='block text-sm font-semibold mb-2'>
+              <label className='mb-2 block text-sm font-semibold'>
                 Application Deadline <span className='text-red-500'>*</span>
               </label>
               <input
@@ -1212,12 +1324,12 @@ export function OpportunityWizard({
                   if (error) setError('')
                 }}
                 required
-                className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+                className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
               />
             </div>
 
             <div>
-              <label className='block text-sm font-semibold mb-2'>
+              <label className='mb-2 block text-sm font-semibold'>
                 External Application Link{' '}
                 <span className='text-muted-foreground'>(optional)</span>
               </label>
@@ -1226,7 +1338,7 @@ export function OpportunityWizard({
                 value={applicationExternalLink}
                 onChange={(e) => setApplicationExternalLink(e.target.value)}
                 placeholder='https://company.com/apply/...'
-                className='w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background'
+                className='w-full rounded-lg border border-gray-300 bg-background px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none'
               />
             </div>
 
@@ -1236,7 +1348,7 @@ export function OpportunityWizard({
                   type='checkbox'
                   checked={isBudgetNegotiable}
                   onChange={(e) => setIsBudgetNegotiable(e.target.checked)}
-                  className='w-4 h-4'
+                  className='h-4 w-4'
                 />
                 <span className='text-sm'>Budget is negotiable</span>
               </label>
@@ -1248,7 +1360,7 @@ export function OpportunityWizard({
                   type='checkbox'
                   checked={isBudgetTaxInclusive}
                   onChange={(e) => setIsBudgetTaxInclusive(e.target.checked)}
-                  className='w-4 h-4'
+                  className='h-4 w-4'
                 />
                 <span className='text-sm'>Budget is tax inclusive</span>
               </label>
@@ -1259,10 +1371,10 @@ export function OpportunityWizard({
             <button
               type='button'
               onClick={handleBack}
-              className='text-muted-foreground hover:text-foreground font-medium flex items-center gap-2'
+              className='flex items-center gap-2 font-medium text-muted-foreground hover:text-foreground'
             >
               <svg
-                className='w-5 h-5'
+                className='h-5 w-5'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -1280,7 +1392,7 @@ export function OpportunityWizard({
               type='button'
               onClick={handleSubmit}
               disabled={mutation.isPending}
-              className='px-8 py-3 bg-primary text-primary-foreground rounded-full font-medium hover:bg-primary/90 transition-colors flex items-center gap-2 disabled:opacity-50'
+              className='flex items-center gap-2 rounded-full bg-primary px-8 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50'
             >
               {mutation.isPending
                 ? mode === 'edit'
@@ -1290,7 +1402,7 @@ export function OpportunityWizard({
                   ? 'Save Changes'
                   : 'Post Opportunity'}
               <svg
-                className='w-5 h-5'
+                className='h-5 w-5'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
