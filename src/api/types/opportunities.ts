@@ -114,7 +114,6 @@ export interface CreateOpportunityDTO {
   years_of_experience?: number;
   minimum_education_level?: string;
   bonus_skills?: string;
-  company_name?: string;
   hiring_company_name?: string;
   hiring_company_website?: string;
   [key: string]: unknown;
@@ -122,7 +121,7 @@ export interface CreateOpportunityDTO {
 
 export interface UpdateOpportunityDTO {
   title?: string;
-  jobSubtitle?: string;
+  jobSubtitle?: string | null;
   description?: string;
   job_description?: string;
   responsibilities?: string;
@@ -134,14 +133,14 @@ export interface UpdateOpportunityDTO {
   status?: `${EOpportunityStatus}`;
   category_ids?: string[];
   has_budget?: boolean;
-  budget_min?: number;
-  budget_max?: number;
+  budget_min?: number | null;
+  budget_max?: number | null;
   budget_currency?: string;
   is_budget_negotiable?: boolean;
   is_budget_tax_inclusive?: boolean;
-  budget_frequency?: string;
-  custom_budget_frequency?: string;
-  application_external_link?: string;
+  budget_frequency?: string | null;
+  custom_budget_frequency?: string | null;
+  application_external_link?: string | null;
   is_volunteer?: boolean;
   city?: string;
   country?: string;
@@ -150,11 +149,10 @@ export interface UpdateOpportunityDTO {
   skill_ids?: string[];
   application_deadline?: string;
   visibility?: string;
-  years_of_experience?: number;
-  minimum_education_level?: string;
-  bonus_skills?: string;
+  years_of_experience?: number | null;
+  minimum_education_level?: string | null;
+  bonus_skills?: string | null;
   average_salary?: number;
-  company_name?: string;
   company_website?: string;
   hiring_company_name?: string;
   hiring_company_website?: string;
