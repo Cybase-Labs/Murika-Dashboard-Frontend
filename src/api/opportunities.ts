@@ -33,7 +33,49 @@ export async function getPaginatedOpportunities(filters: OpportunitiesFiltersDTO
 }
 
 export async function updateOpportunity(id: string, dto: UpdateOpportunityDTO): Promise<ResBodyDTO<OpportunityDTO>> {
-    return apiClient.put(`/v1/opportunities/${id}`, dto)
+    // Allow only documented update fields, including when callers spread API responses.
+    const allowedFields = {
+        title: true,
+        jobSubtitle: true,
+        description: true,
+        opportunity_type: true,
+        target_audience: true,
+        work_location: true,
+        employment_type: true,
+        category_ids: true,
+        has_budget: true,
+        budget_min: true,
+        budget_max: true,
+        budget_currency: true,
+        is_budget_negotiable: true,
+        is_budget_tax_inclusive: true,
+        budget_frequency: true,
+        custom_budget_frequency: true,
+        application_external_link: true,
+        is_volunteer: true,
+        city: true,
+        country: true,
+        skill_ids: true,
+        duration_weeks: true,
+        start_date: true,
+        application_deadline: true,
+        years_of_experience: true,
+        minimum_education_level: true,
+        bonus_skills: true,
+        job_description: true,
+        responsibilities: true,
+        qualifications: true,
+        average_salary: true,
+        visibility: true,
+        hiring_company_name: true,
+        hiring_company_website: true,
+        opportunityImageId: true,
+        opportunityImageUrl: true,
+    } satisfies Record<keyof UpdateOpportunityDTO, true>;
+    const payload = Object.fromEntries(
+        Object.entries(dto).filter(([key]) => Object.prototype.hasOwnProperty.call(allowedFields, key))
+    );
+    return apiClient.put(`/v1/opportunities/${id}`, payload)
     .then(response => {
         return response.data;
     })
