@@ -56,4 +56,4 @@ export default defineConfig(
       'no-duplicate-imports': 'error',
     },
   }
-);
+)
