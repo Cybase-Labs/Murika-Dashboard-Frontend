@@ -1,0 +1,76 @@
+
+name: Verify Murika Staging SSH
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Verify SSH key and deployment account
+        env:
+          BACKEND_KEY: ${{ secrets.STAGING_VPS_SSH_KEY }}
+          BACKEND_USER: ${{ secrets.STAGING_VPS_USER }}
+          BACKEND_HOST: ${{ secrets.STAGING_VPS_HOST }}
+          FRONTEND_KEY: ${{ secrets.VPS_SSH_KEY }}
+          FRONTEND_USER: ${{ secrets.VPS_USER }}
+          FRONTEND_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          set -euo pipefail
+          umask 077
+
+          case "$GITHUB_REPOSITORY" in
+            Cybase-Labs/Murika-Frontend)
+              SSH_KEY="$FRONTEND_KEY"
+              SSH_USER="$FRONTEND_USER"
+              SSH_HOST="$FRONTEND_HOST"
+              EXPECTED="AAAAC3NzaC1lZDI1NTE5AAAAIDswKavHjtyY/I/V7mmO14lGXCZUc31aYpyVLZCzvO+E"
+              ;;
+            Cybase-Labs/Murika-Backend)
+              SSH_KEY="$BACKEND_KEY"
+              SSH_USER="$BACKEND_USER"
+              SSH_HOST="$BACKEND_HOST"
+              EXPECTED="AAAAC3NzaC1lZDI1NTE5AAAAIIDalbEDnN+Xsk9La+SsM3zV6B2ihYnJBoukkfYMMcYB"
+              ;;
+            Cybase-Labs/Murika-Dashboard-Frontend)
+              SSH_KEY="$BACKEND_KEY"
+              SSH_USER="$BACKEND_USER"
+              SSH_HOST="$BACKEND_HOST"
+              EXPECTED="AAAAC3NzaC1lZDI1NTE5AAAAIPiXdFnYVlOUGjZ0HNodWNKDdmMapr0plot/1pezs2B5"
+              ;;
+            *)
+              echo "Unexpected repository"
+              exit 1
+              ;;
+          esac
+
+          test "$SSH_HOST" = "206.189.211.25"
+          test "$SSH_USER" = "deploy"
+
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/key"
+
+          ACTUAL=$(ssh-keygen -y -f "$HOME/.ssh/key" | awk '{print $2}')
+          test "$ACTUAL" = "$EXPECTED"
+
+          echo "Correct Murika staging private key verified"
+
+          # Authentication-only connection.
+          # Host-key pinning will be required before
+          # restoring permanent deployment workflows.
+          ssh-keyscan -T 10 "$SSH_HOST" > "$HOME/.ssh/known_hosts" 2>/dev/null
+
+          ssh -i "$HOME/.ssh/key" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=10 \
+            "$SSH_USER@$SSH_HOST" \
+            'test "$(id -un)" = deploy'
+
+          echo "Murika staging SSH authentication verified"
