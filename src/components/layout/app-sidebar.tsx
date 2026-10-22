@@ -6,15 +6,18 @@ import {
   SidebarHeader,
 } from '@/components/ui/sidebar'
 import { AppTitle } from './app-title'
-import { sidebarData } from './data/sidebar-data'
+import { mailchimpSidebarData, sidebarData } from './data/sidebar-data'
 import { NavGroup } from './nav-group'
 import { NavUser } from './nav-user'
 import { useAuthStore } from '@/stores/auth-store'
+import { useLocation } from '@tanstack/react-router'
 // import { TeamSwitcher } from './team-switcher'
 
 export function AppSidebar() {
   const { collapsible } = useLayout()
   const { auth } = useAuthStore()
+  const location = useLocation()
+  const currentSidebarData = location.pathname.startsWith('/mailchimp-dashboard') ? mailchimpSidebarData : sidebarData
 
   // If user is not authenticated, do not render the sidebar
   if (!auth.accessToken || !auth.user) {
@@ -30,7 +33,7 @@ export function AppSidebar() {
         <AppTitle />
       </SidebarHeader>
       <SidebarContent className='px-3 pb-3 pt-2'>
-        {sidebarData.navGroups.map((props) => (
+        {currentSidebarData.navGroups.map((props) => (
           <NavGroup key={props.title} {...props} />
         ))}
       </SidebarContent>
