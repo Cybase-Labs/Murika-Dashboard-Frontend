@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedMailchimpDashboardRouteImport } from './routes/_authenticated/mailchimp-dashboard'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
@@ -69,6 +70,12 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMailchimpDashboardRoute =
+  AuthenticatedMailchimpDashboardRouteImport.update({
+    id: '/mailchimp-dashboard',
+    path: '/mailchimp-dashboard',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const errors503Route = errors503RouteImport.update({
   id: '/(errors)/503',
   path: '/503',
@@ -346,6 +353,7 @@ const AuthenticatedContentResourcesResourceIdEditRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof AuthenticatedIndexRoute
   '/market-ecommerce': typeof AuthenticatedMarketEcommerceRouteRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/email-sign-in': typeof authEmailSignInRoute
@@ -359,7 +367,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
-  '/': typeof AuthenticatedIndexRoute
+  '/mailchimp-dashboard': typeof AuthenticatedMailchimpDashboardRoute
   '/community/groups': typeof AuthenticatedCommunityGroupsRoute
   '/community/reports': typeof AuthenticatedCommunityReportsRoute
   '/community/settings': typeof AuthenticatedCommunitySettingsRoute
@@ -376,25 +384,25 @@ export interface FileRoutesByFullPath {
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
-  '/events': typeof AuthenticatedEventsIndexRoute
-  '/help-center': typeof AuthenticatedHelpCenterIndexRoute
-  '/jobs-marketplace': typeof AuthenticatedJobsMarketplaceIndexRoute
-  '/moderation': typeof AuthenticatedModerationIndexRoute
-  '/payments': typeof AuthenticatedPaymentsIndexRoute
+  '/events/': typeof AuthenticatedEventsIndexRoute
+  '/help-center/': typeof AuthenticatedHelpCenterIndexRoute
+  '/jobs-marketplace/': typeof AuthenticatedJobsMarketplaceIndexRoute
+  '/moderation/': typeof AuthenticatedModerationIndexRoute
+  '/payments/': typeof AuthenticatedPaymentsIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
-  '/support': typeof AuthenticatedSupportIndexRoute
-  '/users': typeof AuthenticatedUsersIndexRoute
-  '/verification-center': typeof AuthenticatedVerificationCenterIndexRoute
+  '/support/': typeof AuthenticatedSupportIndexRoute
+  '/users/': typeof AuthenticatedUsersIndexRoute
+  '/verification-center/': typeof AuthenticatedVerificationCenterIndexRoute
   '/content/resources/new-resource': typeof AuthenticatedContentResourcesNewResourceRoute
   '/events/$eventId/edit': typeof AuthenticatedEventsEventIdEditRoute
   '/jobs-marketplace/$opportunityId/applications': typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute
-  '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
-  '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
-  '/content/resources': typeof AuthenticatedContentResourcesIndexRoute
-  '/content/skills': typeof AuthenticatedContentSkillsIndexRoute
-  '/content/tags': typeof AuthenticatedContentTagsIndexRoute
+  '/content/categories/': typeof AuthenticatedContentCategoriesIndexRoute
+  '/content/featured/': typeof AuthenticatedContentFeaturedIndexRoute
+  '/content/resources/': typeof AuthenticatedContentResourcesIndexRoute
+  '/content/skills/': typeof AuthenticatedContentSkillsIndexRoute
+  '/content/tags/': typeof AuthenticatedContentTagsIndexRoute
   '/content/resources/$resourceId/edit': typeof AuthenticatedContentResourcesResourceIdEditRoute
-  '/content/resources/$resourceId': typeof AuthenticatedContentResourcesResourceIdIndexRoute
+  '/content/resources/$resourceId/': typeof AuthenticatedContentResourcesResourceIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/market-ecommerce': typeof AuthenticatedMarketEcommerceRouteRouteWithChildren
@@ -409,6 +417,7 @@ export interface FileRoutesByTo {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/mailchimp-dashboard': typeof AuthenticatedMailchimpDashboardRoute
   '/': typeof AuthenticatedIndexRoute
   '/community/groups': typeof AuthenticatedCommunityGroupsRoute
   '/community/reports': typeof AuthenticatedCommunityReportsRoute
@@ -462,6 +471,7 @@ export interface FileRoutesById {
   '/(errors)/404': typeof errors404Route
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
+  '/_authenticated/mailchimp-dashboard': typeof AuthenticatedMailchimpDashboardRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/community/groups': typeof AuthenticatedCommunityGroupsRoute
   '/_authenticated/community/reports': typeof AuthenticatedCommunityReportsRoute
@@ -502,6 +512,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/'
     | '/market-ecommerce'
     | '/settings'
     | '/email-sign-in'
@@ -515,7 +526,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
-    | '/'
+    | '/mailchimp-dashboard'
     | '/community/groups'
     | '/community/reports'
     | '/community/settings'
@@ -532,25 +543,25 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/display'
     | '/settings/notifications'
-    | '/events'
-    | '/help-center'
-    | '/jobs-marketplace'
-    | '/moderation'
-    | '/payments'
+    | '/events/'
+    | '/help-center/'
+    | '/jobs-marketplace/'
+    | '/moderation/'
+    | '/payments/'
     | '/settings/'
-    | '/support'
-    | '/users'
-    | '/verification-center'
+    | '/support/'
+    | '/users/'
+    | '/verification-center/'
     | '/content/resources/new-resource'
     | '/events/$eventId/edit'
     | '/jobs-marketplace/$opportunityId/applications'
-    | '/content/categories'
-    | '/content/featured'
-    | '/content/resources'
-    | '/content/skills'
-    | '/content/tags'
+    | '/content/categories/'
+    | '/content/featured/'
+    | '/content/resources/'
+    | '/content/skills/'
+    | '/content/tags/'
     | '/content/resources/$resourceId/edit'
-    | '/content/resources/$resourceId'
+    | '/content/resources/$resourceId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/market-ecommerce'
@@ -565,6 +576,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/mailchimp-dashboard'
     | '/'
     | '/community/groups'
     | '/community/reports'
@@ -617,6 +629,7 @@ export interface FileRouteTypes {
     | '/(errors)/404'
     | '/(errors)/500'
     | '/(errors)/503'
+    | '/_authenticated/mailchimp-dashboard'
     | '/_authenticated/'
     | '/_authenticated/community/groups'
     | '/_authenticated/community/reports'
@@ -675,7 +688,7 @@ declare module '@tanstack/react-router' {
     '/_authenticated': {
       id: '/_authenticated'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
@@ -684,6 +697,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mailchimp-dashboard': {
+      id: '/_authenticated/mailchimp-dashboard'
+      path: '/mailchimp-dashboard'
+      fullPath: '/mailchimp-dashboard'
+      preLoaderRoute: typeof AuthenticatedMailchimpDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/(errors)/503': {
@@ -780,21 +800,21 @@ declare module '@tanstack/react-router' {
     '/_authenticated/verification-center/': {
       id: '/_authenticated/verification-center/'
       path: '/verification-center'
-      fullPath: '/verification-center'
+      fullPath: '/verification-center/'
       preLoaderRoute: typeof AuthenticatedVerificationCenterIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/users/': {
       id: '/_authenticated/users/'
       path: '/users'
-      fullPath: '/users'
+      fullPath: '/users/'
       preLoaderRoute: typeof AuthenticatedUsersIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/support/': {
       id: '/_authenticated/support/'
       path: '/support'
-      fullPath: '/support'
+      fullPath: '/support/'
       preLoaderRoute: typeof AuthenticatedSupportIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
@@ -808,35 +828,35 @@ declare module '@tanstack/react-router' {
     '/_authenticated/payments/': {
       id: '/_authenticated/payments/'
       path: '/payments'
-      fullPath: '/payments'
+      fullPath: '/payments/'
       preLoaderRoute: typeof AuthenticatedPaymentsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/moderation/': {
       id: '/_authenticated/moderation/'
       path: '/moderation'
-      fullPath: '/moderation'
+      fullPath: '/moderation/'
       preLoaderRoute: typeof AuthenticatedModerationIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/jobs-marketplace/': {
       id: '/_authenticated/jobs-marketplace/'
       path: '/jobs-marketplace'
-      fullPath: '/jobs-marketplace'
+      fullPath: '/jobs-marketplace/'
       preLoaderRoute: typeof AuthenticatedJobsMarketplaceIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/help-center/': {
       id: '/_authenticated/help-center/'
       path: '/help-center'
-      fullPath: '/help-center'
+      fullPath: '/help-center/'
       preLoaderRoute: typeof AuthenticatedHelpCenterIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/events/': {
       id: '/_authenticated/events/'
       path: '/events'
-      fullPath: '/events'
+      fullPath: '/events/'
       preLoaderRoute: typeof AuthenticatedEventsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
@@ -955,35 +975,35 @@ declare module '@tanstack/react-router' {
     '/_authenticated/content/tags/': {
       id: '/_authenticated/content/tags/'
       path: '/content/tags'
-      fullPath: '/content/tags'
+      fullPath: '/content/tags/'
       preLoaderRoute: typeof AuthenticatedContentTagsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/content/skills/': {
       id: '/_authenticated/content/skills/'
       path: '/content/skills'
-      fullPath: '/content/skills'
+      fullPath: '/content/skills/'
       preLoaderRoute: typeof AuthenticatedContentSkillsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/content/resources/': {
       id: '/_authenticated/content/resources/'
       path: '/content/resources'
-      fullPath: '/content/resources'
+      fullPath: '/content/resources/'
       preLoaderRoute: typeof AuthenticatedContentResourcesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/content/featured/': {
       id: '/_authenticated/content/featured/'
       path: '/content/featured'
-      fullPath: '/content/featured'
+      fullPath: '/content/featured/'
       preLoaderRoute: typeof AuthenticatedContentFeaturedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/content/categories/': {
       id: '/_authenticated/content/categories/'
       path: '/content/categories'
-      fullPath: '/content/categories'
+      fullPath: '/content/categories/'
       preLoaderRoute: typeof AuthenticatedContentCategoriesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
@@ -1011,7 +1031,7 @@ declare module '@tanstack/react-router' {
     '/_authenticated/content/resources/$resourceId/': {
       id: '/_authenticated/content/resources/$resourceId/'
       path: '/content/resources/$resourceId'
-      fullPath: '/content/resources/$resourceId'
+      fullPath: '/content/resources/$resourceId/'
       preLoaderRoute: typeof AuthenticatedContentResourcesResourceIdIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
@@ -1072,6 +1092,7 @@ const AuthenticatedSettingsRouteRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedMarketEcommerceRouteRoute: typeof AuthenticatedMarketEcommerceRouteRouteWithChildren
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
+  AuthenticatedMailchimpDashboardRoute: typeof AuthenticatedMailchimpDashboardRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedCommunityGroupsRoute: typeof AuthenticatedCommunityGroupsRoute
   AuthenticatedCommunityReportsRoute: typeof AuthenticatedCommunityReportsRoute
@@ -1106,6 +1127,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMarketEcommerceRouteRoute:
     AuthenticatedMarketEcommerceRouteRouteWithChildren,
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
+  AuthenticatedMailchimpDashboardRoute: AuthenticatedMailchimpDashboardRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedCommunityGroupsRoute: AuthenticatedCommunityGroupsRoute,
   AuthenticatedCommunityReportsRoute: AuthenticatedCommunityReportsRoute,
