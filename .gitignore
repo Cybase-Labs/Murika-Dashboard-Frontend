@@ -25,8 +25,20 @@ dist-ssr
 *.sw?
 package-lock.json
 config.bat
+<<<<<<< HEAD
 # Environment files (safe, non-secret templates remain trackable)
 .env
 .env.*
 !.env.example
 !.env.*.example
+=======
+# env files
+.env.local
+.env.development.local
+.env.production.local
+.env.test.local
+.env
+branch_structure.json
+temp_auto_push.bat
+temp_interactive_push.bat
+>>>>>>> 191a72aa8cf5dbb988d6c7e7baa92bc1cf59f598
