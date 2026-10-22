@@ -23,6 +23,7 @@ import { Route as authOtpRouteImport } from './routes/(auth)/otp'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as authEmailSignInRouteImport } from './routes/(auth)/email-sign-in'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
+import { Route as AuthenticatedMarketEcommerceRouteRouteImport } from './routes/_authenticated/market-ecommerce/route'
 import { Route as AuthenticatedVerificationCenterIndexRouteImport } from './routes/_authenticated/verification-center/index'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedSupportIndexRouteImport } from './routes/_authenticated/support/index'
@@ -129,6 +130,12 @@ const AuthenticatedSettingsRouteRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMarketEcommerceRouteRoute =
+  AuthenticatedMarketEcommerceRouteRouteImport.update({
+    id: '/market-ecommerce',
+    path: '/market-ecommerce',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedVerificationCenterIndexRoute =
   AuthenticatedVerificationCenterIndexRouteImport.update({
     id: '/verification-center/',
@@ -226,21 +233,21 @@ const AuthenticatedPaymentsEventsRoute =
   } as any)
 const AuthenticatedMarketEcommerceSizesRoute =
   AuthenticatedMarketEcommerceSizesRouteImport.update({
-    id: '/market-ecommerce/sizes',
-    path: '/market-ecommerce/sizes',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/sizes',
+    path: '/sizes',
+    getParentRoute: () => AuthenticatedMarketEcommerceRouteRoute,
   } as any)
 const AuthenticatedMarketEcommerceColorsRoute =
   AuthenticatedMarketEcommerceColorsRouteImport.update({
-    id: '/market-ecommerce/colors',
-    path: '/market-ecommerce/colors',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/colors',
+    path: '/colors',
+    getParentRoute: () => AuthenticatedMarketEcommerceRouteRoute,
   } as any)
 const AuthenticatedMarketEcommerceCategoriesRoute =
   AuthenticatedMarketEcommerceCategoriesRouteImport.update({
-    id: '/market-ecommerce/categories',
-    path: '/market-ecommerce/categories',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/categories',
+    path: '/categories',
+    getParentRoute: () => AuthenticatedMarketEcommerceRouteRoute,
   } as any)
 const AuthenticatedJobsMarketplacePostRoute =
   AuthenticatedJobsMarketplacePostRouteImport.update({
@@ -339,6 +346,7 @@ const AuthenticatedContentResourcesResourceIdEditRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
+  '/market-ecommerce': typeof AuthenticatedMarketEcommerceRouteRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/email-sign-in': typeof authEmailSignInRoute
   '/forgot-password': typeof authForgotPasswordRoute
@@ -389,6 +397,7 @@ export interface FileRoutesByFullPath {
   '/content/resources/$resourceId': typeof AuthenticatedContentResourcesResourceIdIndexRoute
 }
 export interface FileRoutesByTo {
+  '/market-ecommerce': typeof AuthenticatedMarketEcommerceRouteRouteWithChildren
   '/email-sign-in': typeof authEmailSignInRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
@@ -440,6 +449,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_authenticated/market-ecommerce': typeof AuthenticatedMarketEcommerceRouteRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/(auth)/email-sign-in': typeof authEmailSignInRoute
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
@@ -492,6 +502,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/market-ecommerce'
     | '/settings'
     | '/email-sign-in'
     | '/forgot-password'
@@ -542,6 +553,7 @@ export interface FileRouteTypes {
     | '/content/resources/$resourceId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/market-ecommerce'
     | '/email-sign-in'
     | '/forgot-password'
     | '/otp'
@@ -592,6 +604,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authenticated'
+    | '/_authenticated/market-ecommerce'
     | '/_authenticated/settings'
     | '/(auth)/email-sign-in'
     | '/(auth)/forgot-password'
@@ -757,6 +770,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/market-ecommerce': {
+      id: '/_authenticated/market-ecommerce'
+      path: '/market-ecommerce'
+      fullPath: '/market-ecommerce'
+      preLoaderRoute: typeof AuthenticatedMarketEcommerceRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/verification-center/': {
       id: '/_authenticated/verification-center/'
       path: '/verification-center'
@@ -871,24 +891,24 @@ declare module '@tanstack/react-router' {
     }
     '/_authenticated/market-ecommerce/sizes': {
       id: '/_authenticated/market-ecommerce/sizes'
-      path: '/market-ecommerce/sizes'
+      path: '/sizes'
       fullPath: '/market-ecommerce/sizes'
       preLoaderRoute: typeof AuthenticatedMarketEcommerceSizesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedMarketEcommerceRouteRoute
     }
     '/_authenticated/market-ecommerce/colors': {
       id: '/_authenticated/market-ecommerce/colors'
-      path: '/market-ecommerce/colors'
+      path: '/colors'
       fullPath: '/market-ecommerce/colors'
       preLoaderRoute: typeof AuthenticatedMarketEcommerceColorsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedMarketEcommerceRouteRoute
     }
     '/_authenticated/market-ecommerce/categories': {
       id: '/_authenticated/market-ecommerce/categories'
-      path: '/market-ecommerce/categories'
+      path: '/categories'
       fullPath: '/market-ecommerce/categories'
       preLoaderRoute: typeof AuthenticatedMarketEcommerceCategoriesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedMarketEcommerceRouteRoute
     }
     '/_authenticated/jobs-marketplace/post': {
       id: '/_authenticated/jobs-marketplace/post'
@@ -1005,6 +1025,27 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedMarketEcommerceRouteRouteChildren {
+  AuthenticatedMarketEcommerceCategoriesRoute: typeof AuthenticatedMarketEcommerceCategoriesRoute
+  AuthenticatedMarketEcommerceColorsRoute: typeof AuthenticatedMarketEcommerceColorsRoute
+  AuthenticatedMarketEcommerceSizesRoute: typeof AuthenticatedMarketEcommerceSizesRoute
+}
+
+const AuthenticatedMarketEcommerceRouteRouteChildren: AuthenticatedMarketEcommerceRouteRouteChildren =
+  {
+    AuthenticatedMarketEcommerceCategoriesRoute:
+      AuthenticatedMarketEcommerceCategoriesRoute,
+    AuthenticatedMarketEcommerceColorsRoute:
+      AuthenticatedMarketEcommerceColorsRoute,
+    AuthenticatedMarketEcommerceSizesRoute:
+      AuthenticatedMarketEcommerceSizesRoute,
+  }
+
+const AuthenticatedMarketEcommerceRouteRouteWithChildren =
+  AuthenticatedMarketEcommerceRouteRoute._addFileChildren(
+    AuthenticatedMarketEcommerceRouteRouteChildren,
+  )
+
 interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
   AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
@@ -1029,6 +1070,7 @@ const AuthenticatedSettingsRouteRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedMarketEcommerceRouteRoute: typeof AuthenticatedMarketEcommerceRouteRouteWithChildren
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedCommunityGroupsRoute: typeof AuthenticatedCommunityGroupsRoute
@@ -1037,9 +1079,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
   AuthenticatedEventsNewRoute: typeof AuthenticatedEventsNewRoute
   AuthenticatedJobsMarketplacePostRoute: typeof AuthenticatedJobsMarketplacePostRoute
-  AuthenticatedMarketEcommerceCategoriesRoute: typeof AuthenticatedMarketEcommerceCategoriesRoute
-  AuthenticatedMarketEcommerceColorsRoute: typeof AuthenticatedMarketEcommerceColorsRoute
-  AuthenticatedMarketEcommerceSizesRoute: typeof AuthenticatedMarketEcommerceSizesRoute
   AuthenticatedPaymentsEventsRoute: typeof AuthenticatedPaymentsEventsRoute
   AuthenticatedPaymentsProductsRoute: typeof AuthenticatedPaymentsProductsRoute
   AuthenticatedPaymentsVideosRoute: typeof AuthenticatedPaymentsVideosRoute
@@ -1064,6 +1103,8 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedMarketEcommerceRouteRoute:
+    AuthenticatedMarketEcommerceRouteRouteWithChildren,
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedCommunityGroupsRoute: AuthenticatedCommunityGroupsRoute,
@@ -1072,12 +1113,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
   AuthenticatedEventsNewRoute: AuthenticatedEventsNewRoute,
   AuthenticatedJobsMarketplacePostRoute: AuthenticatedJobsMarketplacePostRoute,
-  AuthenticatedMarketEcommerceCategoriesRoute:
-    AuthenticatedMarketEcommerceCategoriesRoute,
-  AuthenticatedMarketEcommerceColorsRoute:
-    AuthenticatedMarketEcommerceColorsRoute,
-  AuthenticatedMarketEcommerceSizesRoute:
-    AuthenticatedMarketEcommerceSizesRoute,
   AuthenticatedPaymentsEventsRoute: AuthenticatedPaymentsEventsRoute,
   AuthenticatedPaymentsProductsRoute: AuthenticatedPaymentsProductsRoute,
   AuthenticatedPaymentsVideosRoute: AuthenticatedPaymentsVideosRoute,
