@@ -1,183 +1,720 @@
-import { Link } from '@tanstack/react-router'
-import { Button } from '@/components/ui/button'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import {
-  ArrowLeft,
-  ArrowUpRight,
+  ArrowRight,
+  BarChart3,
   CalendarDays,
   Check,
-  ChevronRight,
-  HelpCircle,
+  ChevronDown,
+  Copy,
+  House,
   Mail,
+  Megaphone,
+  Menu,
+  PanelLeftClose,
   Search,
+  Trash2,
+  UsersRound,
+  X,
 } from 'lucide-react'
+import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import './mailchimp.css'
+
+type Campaign = { id: string; name: string; subject: string; body: string }
+type View = 'Home' | 'Campaigns' | 'Audience' | 'Analytics'
+type Detail = { title: string; description: string } | null
+
+const initialCampaigns: Campaign[] = [
+  { id: 'draft-1', name: 'Untitled', subject: '', body: '' },
+  { id: 'draft-2', name: 'Email Campaign - Mar...', subject: '', body: '' },
+  { id: 'draft-3', name: 'Untitled', subject: '', body: '' },
+]
+const navigation = [
+  { label: 'Home', icon: House },
+  { label: 'Campaigns', icon: Megaphone },
+  { label: 'Audience', icon: UsersRound },
+] as const
+
+function BotFiltered() {
+  return (
+    <span className='mc-bot-filtered'>
+      <i />
+      Bot filtered data
+    </span>
+  )
+}
+
+function ActionMenu({
+  label,
+  children,
+  className = '',
+  ariaLabel,
+}: {
+  label: ReactNode
+  children: ReactNode
+  className?: string
+  ariaLabel?: string
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type='button'
+          aria-label={ariaLabel}
+          className={`mc-button ${className}`}
+        >
+          {label}
+          <ChevronDown size={16} />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end' className='mc-menu'>
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function readCampaigns(): Campaign[] {
+  try {
+    const saved: unknown = JSON.parse(
+      localStorage.getItem('murika-mailchimp-drafts') || 'null'
+    )
+    if (
+      Array.isArray(saved) &&
+      saved.every(
+        (item) =>
+          item &&
+          typeof item.id === 'string' &&
+          typeof item.name === 'string' &&
+          typeof item.subject === 'string' &&
+          typeof item.body === 'string'
+      )
+    )
+      return saved
+  } catch {
+    /* Start with the reference drafts when local storage is unavailable. */
+  }
+  return initialCampaigns
+}
 
 export function MailchimpHome() {
-  return (
-    <div className='min-h-screen bg-[#f6f6f4] text-[#1b1b1b]'>
-      <header className='border-b border-[#e4e3df] bg-[#f7f6f5]'>
-        <div className='flex h-16 items-center justify-between gap-4 px-5'>
-          <div className='flex items-center gap-3'>
-            <Link
-              to='/'
-              className='inline-flex items-center gap-2 rounded-xl border border-[#d7d5d2] bg-white px-3 py-2 text-sm font-medium text-[#2d2d2d] transition-colors hover:bg-[#f3f3f1]'
+  const [view, setView] = useState<View>('Home')
+  const [search, setSearch] = useState('')
+  const [showDrafts, setShowDrafts] = useState(true)
+  const [period, setPeriod] = useState('Last 30 days')
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [campaigns, setCampaigns] = useState<Campaign[]>(readCampaigns)
+  const [editor, setEditor] = useState<Campaign | null>(null)
+  const [detail, setDetail] = useState<Detail>(null)
+  const [pendingDelete, setPendingDelete] = useState<Campaign | null>(null)
+
+  const filteredCampaigns = showDrafts
+    ? campaigns.filter((campaign) =>
+        campaign.name.toLowerCase().includes(search.toLowerCase())
+      )
+    : []
+
+  function updateCampaigns(next: Campaign[]) {
+    setCampaigns(next)
+    try {
+      localStorage.setItem('murika-mailchimp-drafts', JSON.stringify(next))
+    } catch {
+      /* Drafts remain available for this session. */
+    }
+  }
+
+  function createEmail() {
+    setEditor({ id: crypto.randomUUID(), name: '', subject: '', body: '' })
+  }
+
+  function saveDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!editor) return
+    const saved = { ...editor, name: editor.name.trim() || 'Untitled' }
+    const exists = campaigns.some((campaign) => campaign.id === saved.id)
+    updateCampaigns(
+      exists
+        ? campaigns.map((campaign) =>
+            campaign.id === saved.id ? saved : campaign
+          )
+        : [saved, ...campaigns]
+    )
+    setEditor(null)
+    setShowDrafts(true)
+    toast.success('Email draft saved')
+  }
+
+  function selectNavigation(label: View) {
+    setSidebarOpen(false)
+    setView(label)
+    setSearch('')
+  }
+
+  const audience = (
+    <section
+      className='mc-card mc-audience'
+      aria-labelledby='mc-audience-title'
+    >
+      <div className='mc-card-heading'>
+        <h2 id='mc-audience-title'>Audience</h2>
+        <button
+          className='mc-button mc-button-small'
+          onClick={() => setView('Audience')}
+        >
+          Audience analytics
+          <ArrowRight size={17} />
+        </button>
+      </div>
+      <div className='mc-audience-metric mc-audience-total'>
+        <span
+          className='mc-metric-label'
+          title='The total number of contacts in your audience'
+        >
+          Total contacts
+        </span>
+        <div>
+          <strong>135</strong>
+          <span>–</span>
+        </div>
+      </div>
+      <div className='mc-audience-metric mc-audience-growth'>
+        <span
+          className='mc-metric-label'
+          title='New subscribers minus unsubscribed contacts during the selected period'
+        >
+          Net subscriber growth
+        </span>
+        <div>
+          <strong>0</strong>
+          <span>–</span>
+        </div>
+      </div>
+      <div className='mc-audience-rule' />
+    </section>
+  )
+
+  const campaignTable = (
+    <section
+      className='mc-card mc-campaigns'
+      aria-labelledby='mc-campaigns-title'
+    >
+      <div className='mc-campaigns-heading'>
+        <h2 id='mc-campaigns-title'>
+          {view === 'Campaigns' ? 'All campaigns' : 'Recent campaigns'}
+        </h2>
+        <BotFiltered />
+        <div className='mc-campaign-controls'>
+          <label className='mc-draft-control'>
+            Show drafts
+            <button
+              type='button'
+              role='switch'
+              aria-label='Show drafts'
+              aria-checked={showDrafts}
+              className='mc-switch'
+              onClick={() => setShowDrafts(!showDrafts)}
             >
-              <ArrowLeft className='h-4 w-4' />
-              <span>Go back</span>
-            </Link>
-          </div>
-
-          <div className='flex flex-1 items-center justify-center px-2'>
-            <div className='flex w-full max-w-[680px] items-center gap-3 rounded-xl border border-[#d9d7d3] bg-white px-3 py-2.5 shadow-[0_1px_0_rgba(15,23,42,0.02)]'>
-              <Search className='h-4 w-4 text-[#6b6b6b]' />
-              <input
-                aria-label='Search'
-                className='w-full border-0 bg-transparent text-sm text-[#1b1b1b] placeholder:text-[#7a7a7a] focus:outline-none'
-                placeholder='Search...'
-              />
-            </div>
-          </div>
-
-          <div className='flex items-center gap-3'>
-            <button className='flex items-center gap-2 rounded-full border border-[#d7d5d2] bg-white px-3 py-1.5 text-sm font-medium text-[#2d2d2d]'>
-              <HelpCircle className='h-4 w-4' />
-              <span>Live expert help</span>
+              <span />
             </button>
-            <div className='flex h-9 w-9 items-center justify-center rounded-full bg-[#f1c27d] text-sm font-bold text-[#2a1d12]'>
-              M
-            </div>
+          </label>
+          <span className='mc-email-tag'>Email</span>
+        </div>
+        {view === 'Home' && (
+          <button
+            className='mc-button mc-button-small mc-all-campaigns'
+            onClick={() => setView('Campaigns')}
+          >
+            All campaigns
+            <ArrowRight size={17} />
+          </button>
+        )}
+      </div>
+      <div className='mc-table-scroll'>
+        <table className='mc-table'>
+          <thead>
+            <tr>
+              <th scope='col'>Name</th>
+              <th scope='col'>Status</th>
+              <th scope='col'>Recipients</th>
+              <th scope='col'>Open rate</th>
+              <th scope='col'>Click rate</th>
+              <th scope='col'>
+                <span className='mc-visually-hidden'>Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredCampaigns.map((campaign) => (
+              <tr key={campaign.id}>
+                <td>
+                  <button
+                    className='mc-campaign-name'
+                    onClick={() => setEditor({ ...campaign })}
+                  >
+                    <Mail size={16} />
+                    <span title={campaign.name}>{campaign.name}</span>
+                  </button>
+                </td>
+                <td>
+                  <span className='mc-status'>Draft</span>
+                </td>
+                <td>--</td>
+                <td>--</td>
+                <td>--</td>
+                <td>
+                  <div className='mc-split-button'>
+                    <button
+                      className='mc-button mc-button-small'
+                      onClick={() => setEditor({ ...campaign })}
+                    >
+                      Edit
+                    </button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          className='mc-button mc-button-small mc-row-menu'
+                          aria-label={`More actions for ${campaign.name}`}
+                        >
+                          <ChevronDown size={16} />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align='end' className='mc-menu'>
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            updateCampaigns([
+                              {
+                                ...campaign,
+                                id: crypto.randomUUID(),
+                                name: `${campaign.name} (copy)`,
+                              },
+                              ...campaigns,
+                            ])
+                            toast.success('Campaign duplicated')
+                          }}
+                        >
+                          <Copy />
+                          Duplicate
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => setPendingDelete(campaign)}
+                        >
+                          <Trash2 />
+                          Delete draft
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!filteredCampaigns.length && (
+          <div className='mc-table-empty'>
+            <Mail size={25} />
+            <strong>
+              {search ? 'No matching campaigns' : 'No campaigns to show'}
+            </strong>
+            <span>
+              {search
+                ? 'Try a different campaign name.'
+                : showDrafts
+                  ? 'Create an email to get started.'
+                  : 'Turn on Show drafts to see your draft campaigns.'}
+            </span>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+
+  const snapshot = (
+    <section
+      className='mc-card mc-snapshot'
+      aria-labelledby='mc-snapshot-title'
+    >
+      <div className='mc-card-heading'>
+        <div className='mc-snapshot-title'>
+          <h2 id='mc-snapshot-title'>Marketing snapshot</h2>
+          <BotFiltered />
+        </div>
+        <button
+          className='mc-button mc-button-small'
+          onClick={() => setView('Analytics')}
+        >
+          Marketing dashboard
+          <ArrowRight size={17} />
+        </button>
+      </div>
+      <div className='mc-snapshot-empty'>
+        <strong>No emails yet</strong>
+        <p>There is no data available for the filters provided.</p>
+        <button className='mc-button' onClick={createEmail}>
+          Create email
+        </button>
+      </div>
+    </section>
+  )
+
+  return (
+    <div className={cn('mc-app', sidebarCollapsed && 'mc-sidebar-collapsed')}>
+      <a className='mc-skip-link' href='#mc-main'>
+        Skip to content
+      </a>
+      <header className='mc-topbar'>
+        <div className='mc-brand'>
+          <button
+            className='mc-icon-button mc-mobile-menu'
+            aria-label={sidebarOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={sidebarOpen}
+            aria-controls='mc-sidebar'
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+          >
+            <Menu />
+          </button>
+          <button
+            className='mc-logo'
+            aria-label='Murika home'
+            onClick={() => setView('Home')}
+          >
+            <span className='mc-wordmark'>murika</span>
+          </button>
+        </div>
+        <div className='mc-search'>
+          <Search size={21} />
+          <input
+            aria-label='Search campaigns'
+            placeholder='Search...'
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              if (view !== 'Home' && view !== 'Campaigns') setView('Campaigns')
+            }}
+          />
+          {search && (
+            <button
+              className='mc-icon-button'
+              aria-label='Clear search'
+              onClick={() => setSearch('')}
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+        <div className='mc-topbar-actions'>
+          <button
+            className='mc-icon-button mc-invite'
+            aria-label='Invite a team member'
+            onClick={() =>
+              setDetail({
+                title: 'Invite your team',
+                description:
+                  'Manage your Mailchimp account and team permissions from your account settings.',
+              })
+            }
+          >
+            <UsersRound size={21} />
+            <span>+</span>
+          </button>
+          <button
+            className='mc-button mc-expert-help'
+            onClick={() =>
+              setDetail({
+                title: 'Live expert help',
+                description:
+                  'Get help with your campaigns, audience, and account from the Mailchimp support team.',
+              })
+            }
+          >
+            <i />
+            Live expert help
+          </button>
+          <div className='mc-admin-profile'>
+            <ProfileDropdown />
           </div>
         </div>
       </header>
-
-      <main className='mx-auto w-full max-w-[1280px] px-6 pb-10 pt-8'>
-        <div className='flex items-center justify-between gap-4 pb-6'>
-          <h1 className='text-4xl font-semibold tracking-[-0.04em] text-[#1b1b1b]'>Home</h1>
-
-          <div className='flex items-center gap-3'>
-            <button className='flex items-center gap-2 rounded-xl border border-[#d7d5d2] bg-[#f3f3f1] px-3 py-2 text-sm font-medium text-[#1e1e1e]'>
-              <span>Last 30 days</span>
-              <CalendarDays className='h-4 w-4 text-[#525252]' />
+      {sidebarOpen && (
+        <button
+          className='mc-sidebar-overlay'
+          aria-label='Close navigation'
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+      <aside
+        id='mc-sidebar'
+        className={cn('mc-sidebar', sidebarOpen && 'mc-sidebar-open')}
+        aria-label='Main navigation'
+      >
+        <nav>
+          {navigation.map(({ label, icon: Icon }) => (
+            <button
+              key={label}
+              className={cn('mc-nav-item', label === view && 'mc-nav-active')}
+              aria-current={label === view ? 'page' : undefined}
+              title={label}
+              onClick={() => selectNavigation(label)}
+            >
+              <Icon
+                size={20}
+                strokeWidth={1.65}
+                fill={
+                  label === 'Home' && view === 'Home' ? 'currentColor' : 'none'
+                }
+              />
+              <span>{label}</span>
             </button>
-            <button className='rounded-xl border border-[#d7d5d2] bg-[#f3f3f1] px-3 py-2 text-sm font-medium text-[#1e1e1e]'>
-              Quick actions
-            </button>
-            <Button className='rounded-xl bg-[#2aa7a1] px-4 py-2 text-sm font-medium text-white hover:bg-[#228f8b]'>
+          ))}
+        </nav>
+        <button
+          className='mc-collapse mc-icon-button'
+          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+        >
+          <PanelLeftClose size={21} />
+        </button>
+      </aside>
+      <div className='mc-workspace'>
+        <div className='mc-pagebar'>
+          <h1>{view}</h1>
+          <div className='mc-page-actions'>
+            <ActionMenu
+              className='mc-date-select'
+              label={
+                <>
+                  <span>{period}</span>
+                  <CalendarDays size={19} />
+                </>
+              }
+            >
+              {['Last 7 days', 'Last 30 days', 'Last 90 days', 'This year'].map(
+                (option) => (
+                  <DropdownMenuItem
+                    key={option}
+                    onSelect={() => setPeriod(option)}
+                  >
+                    {option}
+                    {period === option && (
+                      <Check size={15} className='mc-selected-check' />
+                    )}
+                  </DropdownMenuItem>
+                )
+              )}
+            </ActionMenu>
+            <span className='mc-action-divider' />
+            <ActionMenu label='Quick actions'>
+              <DropdownMenuItem onSelect={createEmail}>
+                <Mail />
+                Create email
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setView('Campaigns')}>
+                <Megaphone />
+                View campaigns
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setView('Audience')}>
+                <UsersRound />
+                View audience
+              </DropdownMenuItem>
+            </ActionMenu>
+            <button
+              className='mc-button mc-button-primary'
+              onClick={createEmail}
+            >
               Create email
-            </Button>
+            </button>
           </div>
         </div>
-
-        <section className='rounded-[22px] border border-[#dfe2dc] bg-[#f4f5f2] p-6'>
-          <div className='flex items-center justify-between gap-3 pb-5'>
-            <div className='flex items-center gap-3'>
-              <h2 className='text-[28px] font-semibold tracking-[-0.04em] text-[#1d1d1d]'>Marketing snapshot</h2>
-              <span className='flex items-center gap-2 text-sm text-[#525252]'>
-                <span className='h-2.5 w-2.5 rounded-full bg-[#28c1d0]' />
-                <span>Bot filtered data</span>
-              </span>
+        <main id='mc-main' className='mc-main'>
+          {(view === 'Home' || view === 'Analytics') && snapshot}
+          {view === 'Home' && (
+            <div className='mc-overview-grid'>
+              {audience}
+              {campaignTable}
             </div>
-
-            <button className='flex items-center gap-2 rounded-xl border border-[#d7d5d2] bg-white px-3 py-2 text-sm text-[#2f2f2f]'>
-              <span>Marketing dashboard</span>
-              <ArrowUpRight className='h-4 w-4' />
-            </button>
-          </div>
-
-          <div className='flex min-h-[310px] items-center justify-center rounded-2xl border border-dashed border-[#d3d3d1] bg-[#f0f2ef]'>
-            <div className='text-center'>
-              <p className='text-[24px] font-medium text-[#202020]'>No emails yet</p>
-              <p className='mt-2 text-[#6d6d6d]'>There is no data available for the filters provided.</p>
-              <button className='mt-5 rounded-xl border border-[#d5d5d2] bg-[#f7f7f6] px-4 py-2.5 text-sm font-medium text-[#1f1f1f]'>
+          )}
+          {view === 'Analytics' && (
+            <div className='mc-analytics-note'>
+              <BarChart3 size={22} />
+              <div>
+                <h2>Your next campaign starts here</h2>
+                <p>
+                  Once an email has been sent, its performance will appear in
+                  your marketing snapshot.
+                </p>
+              </div>
+              <button className='mc-button' onClick={createEmail}>
                 Create email
               </button>
             </div>
-          </div>
-        </section>
-
-        <div className='mt-8 grid gap-7 lg:grid-cols-[1.05fr_1.6fr]'>
-          <section className='rounded-[22px] border border-[#dfe2dc] bg-[#f4f5f2] p-5'>
-            <div className='flex items-center justify-between gap-3'>
-              <h3 className='text-[28px] font-semibold tracking-[-0.04em] text-[#1f1f1f]'>Audience</h3>
-              <button className='flex items-center gap-1 rounded-xl border border-[#d3d3d1] bg-white px-2.5 py-2 text-sm text-[#2d2d2d]'>
-                <span>Audience analytics</span>
-                <ChevronRight className='h-4 w-4' />
-              </button>
-            </div>
-
-            <div className='mt-5 rounded-2xl border border-[#e5e5e1] bg-[#f0f1ee] p-5'>
-              <p className='text-sm text-[#5e5e5e]'>Total contacts</p>
-              <p className='mt-4 text-5xl font-semibold tracking-[-0.06em] text-[#171717]'>135</p>
-              <p className='mt-6 text-lg text-[#171717]'>—</p>
-            </div>
-
-            <div className='mt-5 rounded-2xl border border-[#e5e5e1] bg-[#f0f1ee] p-5'>
-              <p className='text-sm text-[#5e5e5e]'>Net subscriber growth</p>
-              <p className='mt-4 text-5xl font-semibold tracking-[-0.06em] text-[#171717]'>0</p>
-            </div>
-          </section>
-
-          <section className='rounded-[22px] border border-[#dfe2dc] bg-[#f4f5f2] p-5'>
-            <div className='flex items-center justify-between gap-3'>
-              <div className='flex items-center gap-3'>
-                <h3 className='text-[28px] font-semibold tracking-[-0.04em] text-[#1f1f1f]'>Recent campaigns</h3>
-                <span className='flex items-center gap-2 text-sm text-[#525252]'>
-                  <span className='h-2.5 w-2.5 rounded-full bg-[#28c1d0]' />
-                  <span>Bot filtered data</span>
-                </span>
-              </div>
-
-              <div className='flex items-center gap-3'>
-                <button className='flex items-center gap-2 rounded-full border border-[#d7d5d2] bg-[#f3f3f1] px-3 py-1.5 text-sm text-[#2a2a2a]'>
-                  <span className='h-5 w-5 rounded-full border border-[#3fc8c0] bg-[#3fc8c0] p-0.5'>
-                    <Check className='h-full w-full text-white' />
-                  </span>
-                  <span>Show drafts</span>
-                </button>
-
-                <button className='rounded-xl border border-[#d7d5d2] bg-white px-3 py-2 text-sm text-[#2d2d2d]'>
-                  All campaigns
+          )}
+          {view === 'Home' && (
+            <section
+              className='mc-card mc-next-panel'
+              aria-label='Marketing resources'
+            >
+              <div className='mc-next-panel-inner'>
+                <h2>Make your next big move</h2>
+                <p>Bring your ideas to life with your next email campaign.</p>
+                <button className='mc-button' onClick={createEmail}>
+                  Create email
+                  <ArrowRight size={16} />
                 </button>
               </div>
-            </div>
-
-            <div className='mt-5 overflow-hidden rounded-2xl border border-[#dfe2dc] bg-[#fbfbf9]'>
-              <div className='grid grid-cols-[1.4fr_0.8fr_0.7fr_0.7fr_0.7fr_0.6fr] items-center gap-3 bg-[#eff1ee] px-4 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-[#616161]'>
-                <span>Name</span>
-                <span>Status</span>
-                <span>Recipients</span>
-                <span>Open rate</span>
-                <span>Click rate</span>
-                <span className='text-right'>Edit</span>
-              </div>
-
-              {[
-                ['Untitled', 'Draft', '--', '--', '--'],
-                ['Email Campaign - Mar...', 'Draft', '--', '--', '--'],
-                ['Untitled', 'Draft', '--', '--', '--'],
-              ].map(([name, status, recipients, open, click], index) => (
-                <div
-                  key={`${name}-${index}`}
-                  className='grid grid-cols-[1.4fr_0.8fr_0.7fr_0.7fr_0.7fr_0.6fr] items-center gap-3 border-t border-[#eceae5] bg-white px-4 py-3 text-sm text-[#2a2a2a]'
+            </section>
+          )}
+        </main>
+      </div>
+      <Dialog
+        open={editor !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditor(null)
+        }}
+      >
+        <DialogContent className='mc-dialog'>
+          <DialogHeader>
+            <DialogTitle>
+              {campaigns.some((campaign) => campaign.id === editor?.id)
+                ? 'Edit email'
+                : 'Create email'}
+            </DialogTitle>
+            <DialogDescription>
+              Build your email and save it as a draft.
+            </DialogDescription>
+          </DialogHeader>
+          {editor && (
+            <form className='mc-editor-form' onSubmit={saveDraft}>
+              <label>
+                Campaign name
+                <input
+                  autoFocus
+                  value={editor.name}
+                  placeholder='Untitled'
+                  onChange={(event) =>
+                    setEditor({ ...editor, name: event.target.value })
+                  }
+                  maxLength={150}
+                />
+              </label>
+              <label>
+                Subject line
+                <input
+                  value={editor.subject}
+                  placeholder='Give your email a subject'
+                  onChange={(event) =>
+                    setEditor({ ...editor, subject: event.target.value })
+                  }
+                  maxLength={200}
+                />
+              </label>
+              <label>
+                Email content
+                <textarea
+                  value={editor.body}
+                  placeholder='What would you like to share with your audience?'
+                  onChange={(event) =>
+                    setEditor({ ...editor, body: event.target.value })
+                  }
+                  rows={7}
+                />
+              </label>
+              <div className='mc-dialog-actions'>
+                <button
+                  className='mc-button'
+                  type='button'
+                  onClick={() => setEditor(null)}
                 >
-                  <div className='flex items-center gap-2'>
-                    <Mail className='h-4 w-4 text-[#38bdf0]' />
-                    <span>{name}</span>
-                  </div>
-                  <span className='rounded-full bg-[#f0f1ee] px-2 py-1 text-center text-xs font-medium text-[#4a4a4a]'>{status}</span>
-                  <span>{recipients}</span>
-                  <span>{open}</span>
-                  <span>{click}</span>
-                  <div className='flex justify-end'>
-                    <button className='rounded-lg border border-[#d2d2d1] bg-[#f6f6f5] px-2.5 py-1.5 text-sm font-medium text-[#2d2d2d]'>
-                      Edit
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-      </main>
+                  Cancel
+                </button>
+                <button className='mc-button mc-button-primary' type='submit'>
+                  Save draft
+                </button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={detail !== null}
+        onOpenChange={(open) => {
+          if (!open) setDetail(null)
+        }}
+      >
+        <DialogContent className='mc-dialog'>
+          <DialogHeader>
+            <DialogTitle>{detail?.title}</DialogTitle>
+            <DialogDescription>{detail?.description}</DialogDescription>
+          </DialogHeader>
+          <p className='mc-detail-note'>
+            Connect with your live account to use this feature in Mailchimp.
+          </p>
+          <div className='mc-dialog-actions'>
+            <button className='mc-button' onClick={() => setDetail(null)}>
+              Close
+            </button>
+            <a
+              className='mc-button mc-button-primary'
+              href='https://login.mailchimp.com/'
+              target='_blank'
+              rel='noreferrer'
+            >
+              Open Mailchimp
+              <ArrowRight size={16} />
+            </a>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null)
+        }}
+      >
+        <DialogContent className='mc-dialog'>
+          <DialogHeader>
+            <DialogTitle>Delete draft?</DialogTitle>
+            <DialogDescription>
+              “{pendingDelete?.name}” will be removed from your saved drafts.
+            </DialogDescription>
+          </DialogHeader>
+          <div className='mc-dialog-actions'>
+            <button
+              className='mc-button'
+              onClick={() => setPendingDelete(null)}
+            >
+              Cancel
+            </button>
+            <button
+              className='mc-button mc-button-danger'
+              onClick={() => {
+                updateCampaigns(
+                  campaigns.filter(
+                    (campaign) => campaign.id !== pendingDelete?.id
+                  )
+                )
+                setPendingDelete(null)
+                toast.success('Draft deleted')
+              }}
+            >
+              Delete draft
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
