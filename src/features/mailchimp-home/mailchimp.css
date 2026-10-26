@@ -1168,6 +1168,7 @@
   border-top: 1px solid #dce5e9;
 }
 .mc-tag-badge {
+  font-size: 12px;
   display: inline-block;
   padding: 6px 8px;
   border-radius: 7px;
@@ -1175,7 +1176,7 @@
 }
 .mc-tag-date p {
   margin-top: 3px;
-  font-size: 18px;
+  font-size: 14px;
 }
 .mc-tag-view {
   padding: 0;
@@ -1204,7 +1205,7 @@
 .mc-tag-menu [role='menuitem'] {
   min-height: 56px;
   padding: 12px;
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 400;
   color: #292e31;
 }
@@ -1261,32 +1262,32 @@
   background: white;
 }
 .mc-contacts-page .mc-pagebar {
-  min-height: 90px;
+  min-height: 80px;
 }
 .mc-contacts-page .mc-pagebar h1 {
-  font-size: 26px;
+  font-size: 20px;
   color: #111;
 }
 .mc-contacts-page .mc-pagebar .mc-button {
-  min-height: 42px;
-  padding: 8px 16px;
+  min-height: 32px;
+  padding: 5px 12px;
 }
 .mc-contacts-content {
-  padding: 56px 32px 32px;
+  padding: 10px 32px 32px;
 }
 .mc-contact-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 22px;
+  gap: 8px;
+  margin-bottom: 24px;
 }
 .mc-contact-search {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 270px;
-  height: 44px;
+  width: 200px;
+  height: 32px;
   border: 1px solid #bdcdd5;
   border-radius: 8px;
   padding: 0 12px;
@@ -1321,14 +1322,16 @@
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  margin-bottom: 6px;
-  font-size: 18px;
+  margin-bottom: 0;
+  font-size: 14px;
 }
 .mc-contact-summary strong {
   color: #007c89;
 }
 .mc-contact-summary .mc-button {
-  font-size: 16px;
+  min-height: 24px;
+  padding: 0;
+  font-size: 14px;
 }
 .mc-contact-footnote {
   margin-top: 18px !important;
@@ -1373,7 +1376,7 @@
 }
 @media (max-width: 700px) {
   .mc-contacts-content {
-    padding: 28px 16px;
+    padding: 10px 16px 24px;
   }
   .mc-contacts-page .mc-pagebar {
     padding: 16px;
@@ -1390,10 +1393,10 @@
 }
 
 .mc-contact-filter-trigger {
-  min-width: 150px;
-  height: 44px;
+  min-width: 120px;
+  height: 32px;
   justify-content: space-between;
-  font-size: 16px;
+  font-size: 14px;
   padding: 0 12px;
   border-color: #bdcdd5;
 }
@@ -1439,7 +1442,7 @@
   width: 100%;
   min-width: 0;
   font: inherit;
-  font-size: 17px;
+  font-size: 14px;
   border: 0;
   outline: 0;
   background: transparent;
@@ -1454,7 +1457,7 @@
 .mc-filter-heading {
   margin: 12px 0 8px;
   color: #526670;
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 600;
 }
 .mc-filter-option {
@@ -1463,7 +1466,7 @@
   gap: 12px;
   padding: 11px 0;
   cursor: pointer;
-  font-size: 16px;
+  font-size: 14px;
 }
 .mc-filter-option:hover {
   background: #f5f8f8;
@@ -1498,7 +1501,7 @@
   color: #007c89;
   padding: 20px 18px;
   font: inherit;
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -1526,7 +1529,7 @@
 .mc-contact-add-menu [role='menuitem'] {
   min-height: 52px;
   padding: 12px;
-  font-size: 17px;
+  font-size: 14px;
 }
 .mc-contact-status {
   display: inline-block;
@@ -1619,7 +1622,7 @@
   border: 1px solid var(--mc-border);
   border-radius: 8px;
   background: white;
-  font-family: 'DM Sans', Arial, sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
 }
 .mc-contact-table-scroll {
   overflow-x: auto;
@@ -1658,7 +1661,7 @@
   gap: 12px;
 }
 .mc-contact-table-actions .mc-button {
-  font-size: 16px;
+  font-size: 14px;
   padding: 4px 6px;
   gap: 6px;
 }
@@ -1667,7 +1670,7 @@
   min-width: 0;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 16px;
+  font-size: 14px;
   color: #11181c;
   text-align: left;
 }
@@ -1686,6 +1689,7 @@
   padding: 0 16px;
   background: #eff4f6;
   font-weight: 400;
+  font-size: 12px;
 }
 .mc-contact-table th:first-child,
 .mc-contact-table td:first-child {
@@ -1708,7 +1712,7 @@
 .mc-contact-table a {
   font-weight: 500;
   text-decoration: none;
-  color: #007c89;
+  color: var(--mc-teal, #111111);
 }
 .mc-contact-table input[type='checkbox'] {
   appearance: none;
@@ -1729,7 +1733,7 @@
 .mc-contact-table input[type='checkbox']:checked::after {
   content: '\2713';
   color: white;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1;
 }
 .mc-contact-table input[type='checkbox']:focus-visible {
@@ -1774,7 +1778,7 @@
 .mc-contact-tags > span {
   padding: 3px 8px;
   background: #e2e9ed;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 21px;
 }
 @media (max-width: 700px) {
@@ -1857,11 +1861,11 @@
   padding-right: 26px;
   margin-right: 20px;
   border-right: 1px solid var(--mc-border);
-  font-size: 18px;
+  font-size: 14px;
   white-space: nowrap;
 }
 .mc-contact-bulk-actions .mc-button {
-  font-size: 16px;
+  font-size: 14px;
 }
 .mc-contact-bulk-actions .mc-contact-more {
   padding: 4px;
@@ -1877,7 +1881,7 @@
 .mc-contact-more-menu [role='menuitem'] {
   min-height: 40px;
   gap: 8px;
-  font-size: 16px;
+  font-size: 14px;
 }
 .mc-bulk-dialog-actions {
   display: flex;
@@ -1940,8 +1944,8 @@
 }
 
 .mc-tags-list {
-  font-family: 'DM Sans', Arial, sans-serif;
-  font-size: 16px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
 }
 .mc-tags-selection {
   gap: 20px;
@@ -1960,7 +1964,7 @@
   background: transparent;
   color: #11181c;
   gap: 10px;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 500;
 }
 .mc-tags-selection .mc-tags-delete-selected:hover {
@@ -1989,7 +1993,7 @@
 .mc-tags-list input[type='checkbox']:checked::after {
   content: '\2713';
   color: white;
-  font-size: 17px;
+  font-size: 14px;
   line-height: 1;
 }
 .mc-tags-list input[type='checkbox']:focus-visible {
@@ -2009,7 +2013,7 @@
 .mc-tag-row-selected .mc-tag-badge {
   padding: 3px 7px;
   border-radius: 5px;
-  font-size: 14px;
+  font-size: 12px;
 }
 @media (max-width: 640px) {
   .mc-tag-row.mc-tag-row-selected {
@@ -2030,7 +2034,7 @@
   display: block;
   border: 1px solid #8297a1;
   border-radius: 14px;
-  font-family: 'DM Sans', Arial, sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
 }
 .mc-create-tag-dialog [data-slot='dialog-header'] {
   min-height: 90px;
@@ -2041,7 +2045,7 @@
 }
 .mc-create-tag-dialog [data-slot='dialog-title'] {
   margin: 0;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 600;
   line-height: 22px;
   color: #11181c;
@@ -2070,7 +2074,7 @@
   gap: 6px;
   min-height: 222px;
   padding: 56px 36px;
-  font-size: 16px;
+  font-size: 14px;
 }
 .mc-create-tag-body input {
   width: 100%;
@@ -2082,8 +2086,8 @@
   font: inherit;
 }
 .mc-create-tag-body input:focus-visible {
-  outline: 2px solid #007c89;
-  outline-offset: 1px;
+  outline: none;
+  border-color: #8297a1;
 }
 .mc-create-tag-body p {
   margin: 0;
@@ -2103,7 +2107,7 @@
 .mc-create-tag-footer .mc-button {
   min-height: 36px;
   padding: 7px 16px;
-  font-size: 16px;
+  font-size: 14px;
 }
 .mc-create-tag-footer .mc-button:not(.mc-button-primary) {
   border-color: transparent;
@@ -2130,3 +2134,11 @@
     padding-right: 64px;
   }
 }
+
+@media (max-width: 760px) {
+  .mc-contacts-page .mc-pagebar .mc-button { font-size: 12px; }
+}
+
+.mc-contact-filters .mc-contact-filter-trigger:nth-of-type(2) { min-width: 172px; }
+.mc-contact-filters .mc-contact-filter-trigger:nth-of-type(4) { min-width: 140px; }
+.mc-contact-filters > .mc-contact-text-button { min-height: 32px; padding-block: 4px; }
