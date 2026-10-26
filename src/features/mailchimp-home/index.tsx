@@ -33,9 +33,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import './mailchimp.css'
+import { AudienceTags } from './tags'
 
 type Campaign = { id: string; name: string; subject: string; body: string }
-type View = 'Home' | 'Campaigns' | 'Audience' | 'Analytics'
+type View = 'Home' | 'Campaigns' | 'Audience' | 'Tags' | 'Analytics'
 type Detail = { title: string; description: string } | null
 
 const initialCampaigns: Campaign[] = [
@@ -467,6 +468,14 @@ export function MailchimpHome() {
               key={label}
               className={cn('mc-nav-item', label === view && 'mc-nav-active')}
               aria-current={label === view ? 'page' : undefined}
+              aria-expanded={
+                label === 'Audience'
+                  ? view === 'Audience' || view === 'Tags'
+                  : undefined
+              }
+              aria-controls={
+                label === 'Audience' ? 'mc-audience-tags-nav' : undefined
+              }
               title={label}
               onClick={() => selectNavigation(label)}
             >
@@ -480,6 +489,19 @@ export function MailchimpHome() {
               <span>{label}</span>
             </button>
           ))}
+          {(view === 'Audience' || view === 'Tags') && (
+            <button
+              id='mc-audience-tags-nav'
+              className={cn(
+                'mc-nav-item mc-tags-nav',
+                view === 'Tags' && 'mc-nav-active'
+              )}
+              aria-current={view === 'Tags' ? 'page' : undefined}
+              onClick={() => selectNavigation('Tags')}
+            >
+              <span>Tags</span>
+            </button>
+          )}
         </nav>
         <button
           className='mc-collapse mc-icon-button'
@@ -490,94 +512,106 @@ export function MailchimpHome() {
         </button>
       </aside>
       <div className='mc-workspace'>
-        <div className='mc-pagebar'>
-          <h1>{view}</h1>
-          <div className='mc-page-actions'>
-            <ActionMenu
-              className='mc-date-select'
-              label={
-                <>
-                  <span>{period}</span>
-                  <CalendarDays size={19} />
-                </>
-              }
-            >
-              {['Last 7 days', 'Last 30 days', 'Last 90 days', 'This year'].map(
-                (option) => (
-                  <DropdownMenuItem
-                    key={option}
-                    onSelect={() => setPeriod(option)}
-                  >
-                    {option}
-                    {period === option && (
-                      <Check size={15} className='mc-selected-check' />
-                    )}
-                  </DropdownMenuItem>
-                )
-              )}
-            </ActionMenu>
-            <span className='mc-action-divider' />
-            <ActionMenu label='Quick actions'>
-              <DropdownMenuItem onSelect={createEmail}>
-                <Mail />
-                Create email
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setView('Campaigns')}>
-                <Megaphone />
-                View campaigns
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setView('Audience')}>
-                <UsersRound />
-                View audience
-              </DropdownMenuItem>
-            </ActionMenu>
-            <button
-              className='mc-button mc-button-primary'
-              onClick={createEmail}
-            >
-              Create email
-            </button>
-          </div>
+        <div hidden={view !== 'Tags'}>
+          <AudienceTags />
         </div>
-        <main id='mc-main' className='mc-main'>
-          {(view === 'Home' || view === 'Analytics') && snapshot}
-          {view === 'Home' && (
-            <div className='mc-overview-grid'>
-              {audience}
-              {campaignTable}
-            </div>
-          )}
-          {view === 'Analytics' && (
-            <div className='mc-analytics-note'>
-              <BarChart3 size={22} />
-              <div>
-                <h2>Your next campaign starts here</h2>
-                <p>
-                  Once an email has been sent, its performance will appear in
-                  your marketing snapshot.
-                </p>
-              </div>
-              <button className='mc-button' onClick={createEmail}>
-                Create email
-              </button>
-            </div>
-          )}
-          {view === 'Home' && (
-            <section
-              className='mc-card mc-next-panel'
-              aria-label='Marketing resources'
-            >
-              <div className='mc-next-panel-inner'>
-                <h2>Make your next big move</h2>
-                <p>Bring your ideas to life with your next email campaign.</p>
-                <button className='mc-button' onClick={createEmail}>
+        {view !== 'Tags' && (
+          <>
+            <div className='mc-pagebar'>
+              <h1>{view}</h1>
+              <div className='mc-page-actions'>
+                <ActionMenu
+                  className='mc-date-select'
+                  label={
+                    <>
+                      <span>{period}</span>
+                      <CalendarDays size={19} />
+                    </>
+                  }
+                >
+                  {[
+                    'Last 7 days',
+                    'Last 30 days',
+                    'Last 90 days',
+                    'This year',
+                  ].map((option) => (
+                    <DropdownMenuItem
+                      key={option}
+                      onSelect={() => setPeriod(option)}
+                    >
+                      {option}
+                      {period === option && (
+                        <Check size={15} className='mc-selected-check' />
+                      )}
+                    </DropdownMenuItem>
+                  ))}
+                </ActionMenu>
+                <span className='mc-action-divider' />
+                <ActionMenu label='Quick actions'>
+                  <DropdownMenuItem onSelect={createEmail}>
+                    <Mail />
+                    Create email
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setView('Campaigns')}>
+                    <Megaphone />
+                    View campaigns
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setView('Audience')}>
+                    <UsersRound />
+                    View audience
+                  </DropdownMenuItem>
+                </ActionMenu>
+                <button
+                  className='mc-button mc-button-primary'
+                  onClick={createEmail}
+                >
                   Create email
-                  <ArrowRight size={16} />
                 </button>
               </div>
-            </section>
-          )}
-        </main>
+            </div>
+            <main id='mc-main' className='mc-main'>
+              {(view === 'Home' || view === 'Analytics') && snapshot}
+              {view === 'Home' && (
+                <div className='mc-overview-grid'>
+                  {audience}
+                  {campaignTable}
+                </div>
+              )}
+              {view === 'Analytics' && (
+                <div className='mc-analytics-note'>
+                  <BarChart3 size={22} />
+                  <div>
+                    <h2>Your next campaign starts here</h2>
+                    <p>
+                      Once an email has been sent, its performance will appear
+                      in your marketing snapshot.
+                    </p>
+                  </div>
+                  <button className='mc-button' onClick={createEmail}>
+                    Create email
+                  </button>
+                </div>
+              )}
+              {view === 'Home' && (
+                <section
+                  className='mc-card mc-next-panel'
+                  aria-label='Marketing resources'
+                >
+                  <div className='mc-next-panel-inner'>
+                    <h2>Make your next big move</h2>
+                    <p>
+                      Bring your ideas to life with your next email campaign.
+                    </p>
+                    <button className='mc-button' onClick={createEmail}>
+                      Create email
+                      <ArrowRight size={16} />
+                    </button>
+                  </div>
+                </section>
+              )}
+            </main>
+          </>
+        )}
       </div>
       <Dialog
         open={editor !== null}
