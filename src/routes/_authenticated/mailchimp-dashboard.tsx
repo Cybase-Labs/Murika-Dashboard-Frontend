@@ -1,6 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { MailchimpHome } from '@/features/mailchimp-home'
+import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { MailchimpNavigationProvider } from '@/features/mailchimp-home/navigation'
 
 export const Route = createFileRoute('/_authenticated/mailchimp-dashboard')({
-  component: MailchimpHome,
+  component: () => (
+    <MailchimpNavigationProvider>
+      <Outlet />
+    </MailchimpNavigationProvider>
+  ),
 })

@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
   BarChart3,
@@ -32,11 +33,18 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ProfileDropdown } from '@/components/profile-dropdown'
+import { AudienceContacts } from './contacts'
 import './mailchimp.css'
+import { useMailchimpNavigation } from './navigation'
 import { AudienceTags } from './tags'
 
 type Campaign = { id: string; name: string; subject: string; body: string }
 type View = 'Home' | 'Campaigns' | 'Audience' | 'Tags' | 'Analytics'
+const pagePaths = {
+  Home: '/mailchimp-dashboard',
+  Audience: '/mailchimp-dashboard/audience/contacts',
+  Tags: '/mailchimp-dashboard/audience/tags',
+} as const
 type Detail = { title: string; description: string } | null
 
 const initialCampaigns: Campaign[] = [
@@ -112,9 +120,23 @@ function readCampaigns(): Campaign[] {
   return initialCampaigns
 }
 
-export function MailchimpHome() {
-  const [view, setView] = useState<View>('Home')
-  const [search, setSearch] = useState('')
+export function MailchimpHome({
+  view: routeView = 'Home',
+}: {
+  view?: 'Home' | 'Audience' | 'Tags'
+}) {
+  const navigate = useNavigate()
+  const navigationState = useMailchimpNavigation()
+  const { search, setSearch } = navigationState
+  const view: View = routeView === 'Home' ? navigationState.view : routeView
+  function navigateTo(next: View) {
+    if (next === 'Audience' || next === 'Tags') {
+      void navigate({ to: pagePaths[next] })
+    } else {
+      navigationState.setView(next)
+      if (routeView !== 'Home') void navigate({ to: pagePaths.Home })
+    }
+  }
   const [showDrafts, setShowDrafts] = useState(true)
   const [period, setPeriod] = useState('Last 30 days')
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -160,9 +182,8 @@ export function MailchimpHome() {
     toast.success('Email draft saved')
   }
 
-  function selectNavigation(label: View) {
+  function closeNavigation() {
     setSidebarOpen(false)
-    setView(label)
     setSearch('')
   }
 
@@ -175,7 +196,7 @@ export function MailchimpHome() {
         <h2 id='mc-audience-title'>Audience</h2>
         <button
           className='mc-button mc-button-small'
-          onClick={() => setView('Audience')}
+          onClick={() => navigateTo('Analytics')}
         >
           Audience analytics
           <ArrowRight size={17} />
@@ -238,7 +259,7 @@ export function MailchimpHome() {
         {view === 'Home' && (
           <button
             className='mc-button mc-button-small mc-all-campaigns'
-            onClick={() => setView('Campaigns')}
+            onClick={() => navigateTo('Campaigns')}
           >
             All campaigns
             <ArrowRight size={17} />
@@ -356,7 +377,7 @@ export function MailchimpHome() {
         </div>
         <button
           className='mc-button mc-button-small'
-          onClick={() => setView('Analytics')}
+          onClick={() => navigateTo('Analytics')}
         >
           Marketing dashboard
           <ArrowRight size={17} />
@@ -374,7 +395,10 @@ export function MailchimpHome() {
 
   return (
     <div className={cn('mc-app', sidebarCollapsed && 'mc-sidebar-collapsed')}>
-      <a className='mc-skip-link' href='#mc-main'>
+      <a
+        className='mc-skip-link'
+        href={view === 'Audience' ? '#mc-contacts-main' : '#mc-main'}
+      >
         Skip to content
       </a>
       <header className='mc-topbar'>
@@ -388,13 +412,14 @@ export function MailchimpHome() {
           >
             <Menu />
           </button>
-          <button
+          <Link
             className='mc-logo'
             aria-label='Murika home'
-            onClick={() => setView('Home')}
+            to={pagePaths.Home}
+            onClick={() => navigationState.setView('Home')}
           >
             <span className='mc-wordmark'>murika</span>
-          </button>
+          </Link>
         </div>
         <div className='mc-search'>
           <Search size={21} />
@@ -404,7 +429,8 @@ export function MailchimpHome() {
             value={search}
             onChange={(event) => {
               setSearch(event.target.value)
-              if (view !== 'Home' && view !== 'Campaigns') setView('Campaigns')
+              if (view !== 'Home' && view !== 'Campaigns')
+                navigateTo('Campaigns')
             }}
           />
           {search && (
@@ -463,44 +489,66 @@ export function MailchimpHome() {
         aria-label='Main navigation'
       >
         <nav>
-          {navigation.map(({ label, icon: Icon }) => (
-            <button
-              key={label}
-              className={cn('mc-nav-item', label === view && 'mc-nav-active')}
-              aria-current={label === view ? 'page' : undefined}
-              aria-expanded={
-                label === 'Audience'
-                  ? view === 'Audience' || view === 'Tags'
-                  : undefined
-              }
-              aria-controls={
-                label === 'Audience' ? 'mc-audience-tags-nav' : undefined
-              }
-              title={label}
-              onClick={() => selectNavigation(label)}
-            >
-              <Icon
-                size={20}
-                strokeWidth={1.65}
-                fill={
-                  label === 'Home' && view === 'Home' ? 'currentColor' : 'none'
-                }
-              />
-              <span>{label}</span>
-            </button>
-          ))}
+          {navigation.map(({ label, icon: Icon }) => {
+            const content = (
+              <>
+                <Icon
+                  size={20}
+                  strokeWidth={1.65}
+                  fill={
+                    label === 'Home' && view === 'Home'
+                      ? 'currentColor'
+                      : 'none'
+                  }
+                />
+                <span>{label}</span>
+              </>
+            )
+            const className = cn(
+              'mc-nav-item',
+              label === view && 'mc-nav-active'
+            )
+            return label === 'Audience' ? (
+              <Link
+                key={label}
+                to={pagePaths.Audience}
+                className={className}
+                aria-current={view === 'Audience' ? 'page' : undefined}
+                aria-expanded={view === 'Audience' || view === 'Tags'}
+                aria-controls='mc-audience-tags-nav'
+                title={label}
+                onClick={closeNavigation}
+              >
+                {content}
+              </Link>
+            ) : (
+              <button
+                key={label}
+                className={className}
+                aria-current={label === view ? 'page' : undefined}
+                title={label}
+                onClick={() => {
+                  closeNavigation()
+                  navigateTo(label)
+                }}
+              >
+                {content}
+              </button>
+            )
+          })}
           {(view === 'Audience' || view === 'Tags') && (
-            <button
+            <Link
+              to={pagePaths.Tags}
               id='mc-audience-tags-nav'
               className={cn(
                 'mc-nav-item mc-tags-nav',
                 view === 'Tags' && 'mc-nav-active'
               )}
               aria-current={view === 'Tags' ? 'page' : undefined}
-              onClick={() => selectNavigation('Tags')}
+              onClick={closeNavigation}
             >
               <span>Tags</span>
-            </button>
+            </Link>
           )}
         </nav>
         <button
@@ -512,10 +560,14 @@ export function MailchimpHome() {
         </button>
       </aside>
       <div className='mc-workspace'>
-        <div hidden={view !== 'Tags'}>
-          <AudienceTags />
-        </div>
-        {view !== 'Tags' && (
+        {view === 'Tags' && <AudienceTags />}
+        {view === 'Audience' && (
+          <AudienceContacts
+            onAnalytics={() => navigateTo('Analytics')}
+            onManageTags={() => navigateTo('Tags')}
+          />
+        )}
+        {view !== 'Tags' && view !== 'Audience' && (
           <>
             <div className='mc-pagebar'>
               <h1>{view}</h1>
@@ -552,11 +604,11 @@ export function MailchimpHome() {
                     <Mail />
                     Create email
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setView('Campaigns')}>
+                  <DropdownMenuItem onSelect={() => navigateTo('Campaigns')}>
                     <Megaphone />
                     View campaigns
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setView('Audience')}>
+                  <DropdownMenuItem onSelect={() => navigateTo('Audience')}>
                     <UsersRound />
                     View audience
                   </DropdownMenuItem>
@@ -577,6 +629,7 @@ export function MailchimpHome() {
                   {campaignTable}
                 </div>
               )}
+              {view === 'Campaigns' && campaignTable}
               {view === 'Analytics' && (
                 <div className='mc-analytics-note'>
                   <BarChart3 size={22} />
