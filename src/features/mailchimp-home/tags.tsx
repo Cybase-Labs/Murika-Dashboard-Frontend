@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { ChevronDown, Search } from 'lucide-react'
+import { ChevronDown, Search, Trash2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import {
   Dialog,
   DialogContent,
@@ -54,6 +55,7 @@ export function AudienceTags() {
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
+  const creatingSingleTag = editor !== null && !editor.id && !editor.bulk
   const visible = tags
     .filter((tag) => tag.name.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) =>
@@ -140,7 +142,12 @@ export function AudienceTags() {
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <div className='mc-tags-list'>
+        <div
+          className={cn(
+            'mc-tags-list',
+            selected.length > 0 && 'mc-tags-has-selection'
+          )}
+        >
           <div className='mc-tags-list-header'>
             <div className='mc-tags-selection'>
               <input
@@ -164,17 +171,20 @@ export function AudienceTags() {
               />
               {selected.length > 0 && (
                 <>
-                  <span>{selected.length} selected</span>
+                  <span className='mc-tags-selected-count' aria-live='polite'>
+                    {selected.length} Selected
+                  </span>
                   <button
-                    className='mc-button'
+                    className='mc-button mc-tags-delete-selected'
                     onClick={() => remove(selected)}
                   >
-                    Delete selected
+                    <Trash2 size={25} strokeWidth={1.8} />
+                    Delete {selected.length === 1 ? 'tag' : 'tags'}
                   </button>
                 </>
               )}
             </div>
-            <label>
+            <label hidden={selected.length > 0}>
               <strong>Sort by:</strong>{' '}
               <select
                 aria-label='Sort tags'
@@ -188,7 +198,13 @@ export function AudienceTags() {
             </label>
           </div>
           {visible.map((tag) => (
-            <div className='mc-tag-row' key={tag.id}>
+            <div
+              className={cn(
+                'mc-tag-row',
+                selected.includes(tag.id) && 'mc-tag-row-selected'
+              )}
+              key={tag.id}
+            >
               <input
                 type='checkbox'
                 aria-label={`Select ${tag.name}`}
@@ -269,32 +285,75 @@ export function AudienceTags() {
           if (!value) setEditor(null)
         }}
       >
-        <DialogContent className='mc-dialog'>
+        <DialogContent
+          className={cn(
+            'mc-dialog',
+            creatingSingleTag && 'mc-create-tag-dialog'
+          )}
+        >
           <DialogHeader>
             <DialogTitle>
               {editor?.id
                 ? 'Rename tag'
                 : editor?.bulk
                   ? 'Bulk tag'
-                  : 'Create new tag'}
+                  : 'What should we name this tag?'}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription
+              className={creatingSingleTag ? 'sr-only' : undefined}
+            >
               {editor?.bulk
                 ? 'Enter tag names separated by commas or new lines.'
                 : 'Create a label to organize your audience.'}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={save} className='mc-tag-form'>
-            <label htmlFor='mc-tag-name'>Tag name</label>
-            <textarea
-              id='mc-tag-name'
-              autoFocus
-              rows={editor?.bulk ? 4 : 1}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-            {error && <p role='alert'>{error}</p>}
-            <div>
+          <form
+            onSubmit={save}
+            className={creatingSingleTag ? 'mc-create-tag-form' : 'mc-tag-form'}
+          >
+            <div
+              className={
+                creatingSingleTag
+                  ? 'mc-create-tag-body'
+                  : 'mc-tag-editor-fields'
+              }
+            >
+              <label htmlFor='mc-tag-name'>Tag name</label>
+              {editor?.bulk ? (
+                <textarea
+                  id='mc-tag-name'
+                  autoFocus
+                  rows={4}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  aria-invalid={!!error}
+                />
+              ) : (
+                <input
+                  id='mc-tag-name'
+                  autoFocus
+                  type='text'
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value)
+                    if (error) setError('')
+                  }}
+                  aria-invalid={!!error}
+                  aria-describedby={
+                    creatingSingleTag ? 'mc-tag-name-examples' : undefined
+                  }
+                />
+              )}
+              {creatingSingleTag && (
+                <p id='mc-tag-name-examples'>
+                  Examples: Conference Lead, Influencer, or Donor
+                </p>
+              )}
+              {error && <p role='alert'>{error}</p>}
+            </div>
+            <div
+              className={creatingSingleTag ? 'mc-create-tag-footer' : undefined}
+            >
               <button
                 type='button'
                 className='mc-button'
