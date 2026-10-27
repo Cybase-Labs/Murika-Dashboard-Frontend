@@ -1,0 +1,87 @@
+export type MailchimpTab = 'home' | 'campaigns' | 'audience'
+
+export type CampaignPage =
+  | 'overview'
+  | 'create'
+  | 'editor'
+  | 'templates'
+  | 'analytics'
+
+export type CampaignStatus =
+  | 'draft'
+  | 'scheduled'
+  | 'sent'
+  | 'failed'
+  | 'cancelled'
+export type CampaignType =
+  | 'regular'
+  | 'multivariate'
+  | 'automation'
+  | 'transactional'
+export type CampaignView = 'list' | 'calendar'
+
+export type CampaignAudience = {
+  id: string
+  name: string
+  recipientCount: number
+  senderName: string
+  senderEmail: string
+  replyToEmail: string
+}
+
+export type Campaign = {
+  id: string
+  name: string
+  type: CampaignType
+  status: CampaignStatus
+  subject: string
+  previewText: string
+  body: string
+  fromName: string
+  fromEmail: string
+  replyToEmail: string
+  audienceId: string
+  audienceName: string
+  recipients: number
+  createdAt: string
+  updatedAt: string
+  scheduledFor?: string
+  sentAt?: string
+  openRate: number
+  clickRate: number
+  folder: string
+  tags: string[]
+  templateId?: string
+}
+
+export type CampaignCreateInput = {
+  name: string
+  type: CampaignType
+  audienceId: string
+  senderName: string
+  senderEmail: string
+  replyToEmail: string
+}
+
+export type AudienceTag = {
+  id: string
+  name: string
+  contacts: number
+  createdAt: string
+}
+
+export type EmailTemplate = {
+  id: string
+  name: string
+  category: string
+  description: string
+  eyebrow: string
+  headline: string
+  body: string
+  accent: string
+}
+
+export type CampaignDraftInput = Pick<
+  Campaign,
+  'name' | 'type' | 'subject' | 'previewText' | 'body' | 'templateId'
+>
