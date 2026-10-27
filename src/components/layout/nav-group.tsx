@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import {
   Collapsible,
   CollapsibleContent,
@@ -32,7 +33,6 @@ import {
   type NavLink,
   type NavGroup as NavGroupProps,
 } from './types'
-import { cn } from '@/lib/utils'
 
 export function NavGroup({ title, items }: NavGroupProps) {
   const { state, isMobile } = useSidebar()
@@ -45,7 +45,7 @@ export function NavGroup({ title, items }: NavGroupProps) {
       )}
     >
       {title !== 'General' && (
-        <SidebarGroupLabel className='px-4 text-[13px] font-normal tracking-[0.12em] uppercase text-sidebar-foreground/45 [font-family:-apple-system,system-ui,"Segoe_UI",Roboto,"Helvetica_Neue",Arial,"Apple_Color_Emoji","Segoe_UI_Emoji","Segoe_UI_Symbol",sans-serif] antialiased'>
+        <SidebarGroupLabel className='px-4 [font-family:-apple-system,system-ui,"Segoe_UI",Roboto,"Helvetica_Neue",Arial,"Apple_Color_Emoji","Segoe_UI_Emoji","Segoe_UI_Symbol",sans-serif] text-[13px] font-normal tracking-[0.12em] text-sidebar-foreground/45 uppercase antialiased'>
           {title}
         </SidebarGroupLabel>
       )}
@@ -83,8 +83,12 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
         className='group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0'
       >
         <Link to={item.url} onClick={() => setOpenMobile(false)}>
-          {item.icon && <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
-          <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85 group-data-[collapsible=icon]:hidden'>{item.title}</span>
+          {item.icon && (
+            <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />
+          )}
+          <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85 group-data-[collapsible=icon]:hidden'>
+            {item.title}
+          </span>
           {item.badge && <NavBadge>{item.badge}</NavBadge>}
         </Link>
       </SidebarMenuButton>
@@ -112,10 +116,14 @@ function SidebarMenuCollapsible({
             tooltip={item.title}
             className='group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0'
           >
-            {item.icon && <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
-            <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85 group-data-[collapsible=icon]:hidden'>{item.title}</span>
+            {item.icon && (
+              <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />
+            )}
+            <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85 group-data-[collapsible=icon]:hidden'>
+              {item.title}
+            </span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
-            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 group-data-[collapsible=icon]:hidden rtl:rotate-180' />
+            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[collapsible=icon]:hidden group-data-[state=open]/collapsible:rotate-90 rtl:rotate-180' />
           </SidebarMenuButton>
         </CollapsibleTrigger>
         <CollapsibleContent className='CollapsibleContent'>
@@ -127,8 +135,12 @@ function SidebarMenuCollapsible({
                   isActive={checkIsActive(href, subItem)}
                 >
                   <Link to={subItem.url} onClick={() => setOpenMobile(false)}>
-                    {subItem.icon && <subItem.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
-                    <span className='flex-1 truncate text-[15px] leading-6 font-normal text-sidebar-foreground/85'>{subItem.title}</span>
+                    {subItem.icon && (
+                      <subItem.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />
+                    )}
+                    <span className='flex-1 truncate text-[15px] leading-6 font-normal text-sidebar-foreground/85'>
+                      {subItem.title}
+                    </span>
                     {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
                   </Link>
                 </SidebarMenuSubButton>
@@ -157,7 +169,9 @@ function SidebarMenuCollapsedDropdown({
             isActive={checkIsActive(href, item)}
             className='justify-center gap-0'
           >
-            {item.icon && <item.icon className='h-4.5! w-4.5! text-sidebar-foreground' />}
+            {item.icon && (
+              <item.icon className='h-4.5! w-4.5! text-sidebar-foreground' />
+            )}
           </SidebarMenuButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent side='right' align='start' sideOffset={4}>
@@ -185,15 +199,30 @@ function SidebarMenuCollapsedDropdown({
   )
 }
 
-function checkIsActive(href: string, item: NavItem, mainNav = false) {
+function checkIsActive(href: string, item: NavItem, mainNav = false): boolean {
   const currentPath = href.split('?')[0]
   const itemPath = item.url?.split('?')[0]
+  const itemHasSearch = item.url?.includes('?')
+  const currentSearch = new URLSearchParams(href.split('?')[1] ?? '')
+  const queryMatches = itemHasSearch
+    ? [...new URLSearchParams(item.url?.split('?')[1] ?? '').entries()].every(
+        ([key, value]) => {
+          const currentValue = currentSearch.get(key)
+          const routeDefault =
+            currentPath === '/mailchimp-dashboard' && key === 'tab'
+              ? 'home'
+              : null
+
+          return (currentValue ?? routeDefault) === value
+        }
+      )
+    : true
 
   return (
     href === item.url || // /endpint?search=param
-    currentPath === itemPath || // endpoint
+    (currentPath === itemPath && queryMatches) || // endpoint and any query-specific nav state
     (itemPath !== '/payments' && href.startsWith(item.url + '/')) || // /endpoint/sub
-    !!item?.items?.filter((i) => i.url === href).length || // if child nav is active
+    !!item?.items?.some((child) => checkIsActive(href, child)) || // if child nav is active
     (mainNav &&
       href.split('/')[1] !== '' &&
       href.split('/')[1] === item?.url?.split('/')[1])

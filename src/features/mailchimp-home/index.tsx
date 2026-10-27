@@ -1,27 +1,69 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
 import {
-  ArrowRight,
+  Activity,
+  ArrowUpRight,
   BarChart3,
+  CalendarClock,
   CalendarDays,
-  Check,
+  CheckCheck,
+  CircleAlert,
+  Clock3,
   ChevronDown,
-  Copy,
-  House,
-  Mail,
+  FilePenLine,
+  LayoutDashboard,
+  LoaderCircle,
   Megaphone,
-  Menu,
-  PanelLeftClose,
-  Search,
-  Trash2,
+  RefreshCw,
+  Send,
+  Tags,
   UsersRound,
-  X,
+  TrendingUp,
+  type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { cn } from '@/lib/utils'
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import {
+  createCampaign,
+  deleteCampaign,
+  duplicateCampaign,
+  getCampaign,
+  getCampaignReport,
+  listAudiences,
+  listCampaigns,
+  listContacts,
+  scheduleCampaign,
+  sendCampaign,
+  updateCampaign as updateCampaignApi,
+} from '@/api/campaigns'
+import type { CampaignDTO } from '@/api/types/campaigns'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -29,692 +71,1356 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { ConfigDrawer } from '@/components/config-drawer'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
+import { ThemeSwitch } from '@/components/theme-switch'
+import {
+  toCampaign,
+  toCampaignAudience,
+  toCreateCampaignDto,
+  toUpdateCampaignDto,
+} from './api-adapter'
+import { AudienceTagsPage } from './components/audience-tags-page'
+import { CampaignAnalytics } from './components/campaign-analytics'
+import { CampaignCreatePage } from './components/campaign-create-page'
+import { CampaignEditor } from './components/campaign-editor'
+import { CampaignsPage } from './components/campaigns-page'
+import { TemplateLibrary } from './components/template-library'
+import { emailTemplates } from './data'
 import './mailchimp.css'
+import { loadAudienceTags, saveAudienceTags } from './storage'
+import type {
+  AudienceTag,
+  Campaign,
+  CampaignCreateInput,
+  CampaignPage,
+  EmailTemplate,
+  MailchimpTab,
+} from './types'
 
-type Campaign = { id: string; name: string; subject: string; body: string }
-type View = 'Home' | 'Campaigns' | 'Audience' | 'Analytics'
-type Detail = { title: string; description: string } | null
+const route = getRouteApi('/_authenticated/mailchimp-dashboard')
 
-const initialCampaigns: Campaign[] = [
-  { id: 'draft-1', name: 'Untitled', subject: '', body: '' },
-  { id: 'draft-2', name: 'Email Campaign - Mar...', subject: '', body: '' },
-  { id: 'draft-3', name: 'Untitled', subject: '', body: '' },
-]
-const navigation = [
-  { label: 'Home', icon: House },
-  { label: 'Campaigns', icon: Megaphone },
-  { label: 'Audience', icon: UsersRound },
-] as const
+type DateRange = '7' | '30' | '90' | 'all'
 
-function BotFiltered() {
+const dateRangeLabels: Record<DateRange, string> = {
+  '7': 'Last 7 days',
+  '30': 'Last 30 days',
+  '90': 'Last 90 days',
+  all: 'All time',
+}
+
+const CAMPAIGNS_QUERY_KEY = ['marketing', 'campaigns'] as const
+const AUDIENCES_QUERY_KEY = ['marketing', 'audiences'] as const
+const CONTACTS_QUERY_KEY = ['marketing', 'contacts'] as const
+
+function campaignDetailQueryKey(id: string) {
+  return [...CAMPAIGNS_QUERY_KEY, id] as const
+}
+
+type SaveCampaignInput = {
+  campaign: Campaign
+  successMessage?: string
+  afterSave?: () => void
+}
+
+type DeliveryInput = {
+  campaign: Campaign
+  kind: 'send' | 'schedule'
+}
+
+// Dashboard cards and charts are declared in this same page file.
+type DashboardProps = {
+  campaigns: Campaign[]
+  dateRange: DateRange
+  onEdit: (campaign: Campaign) => void
+  onViewCampaigns: () => void
+  onViewAnalytics: () => void
+}
+
+type Bucket = {
+  label: string
+  start: number
+  end: number
+  drafts: number
+  sent: number
+  scheduled: number
+  other: number
+  total: number
+  withRecipients: number
+}
+
+type Stat = {
+  title: string
+  value: number
+  icon: LucideIcon
+  color: string
+}
+
+const COLORS = {
+  pink: '#f71849',
+  orange: '#ff8b21',
+  yellow: '#ffd21c',
+  lime: '#a8e600',
+  violet: '#9867f6',
+  purple: '#5a2b9d',
+}
+
+const formatNumber = (value: number) => new Intl.NumberFormat().format(value)
+
+function campaignCreatedDate(campaign: Campaign): Date | null {
+  // Some adapters only expose updatedAt. Prefer createdAt where available.
+  const record = campaign as Campaign & { createdAt?: string | null }
+  const value = record.createdAt || campaign.updatedAt
+  if (!value) return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+function recipientCount(campaign: Campaign): number {
+  const n = Number(campaign.recipients ?? 0)
+  return Number.isFinite(n) ? Math.max(0, n) : 0
+}
+
+function getAudienceId(campaign: Campaign): string | null {
+  const record = campaign as Campaign & { audienceId?: string | number | null }
+  return record.audienceId === undefined || record.audienceId === null
+    ? null
+    : String(record.audienceId)
+}
+
+function getStatus(campaign: Campaign): 'drafts' | 'sent' | 'scheduled' | 'other' {
+  const status = String(campaign.status).toLowerCase()
+  if (status === 'draft') return 'drafts'
+  if (status === 'sent') return 'sent'
+  if (status === 'scheduled') return 'scheduled'
+  return 'other'
+}
+
+function getPeriodStart(range: DateRange, now: Date): number | null {
+  if (range === 'all') return null
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  start.setDate(start.getDate() - (Number(range) - 1))
+  return start.getTime()
+}
+
+function createBuckets(
+  range: DateRange,
+  campaigns: Campaign[],
+  now: Date
+): Bucket[] {
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  const result: Bucket[] = []
+  let start: Date
+  let stepDays = 1
+
+  if (range === 'all') {
+    const firstTimestamp = campaigns
+      .map(campaignCreatedDate)
+      .filter((date): date is Date => date !== null)
+      .reduce((min, date) => Math.min(min, date.getTime()), now.getTime())
+    const first = new Date(firstTimestamp)
+    start = new Date(first.getFullYear(), first.getMonth(), 1)
+    while (start.getTime() < tomorrow.getTime()) {
+      const next = new Date(start.getFullYear(), start.getMonth() + 1, 1)
+      result.push({
+        label: start.toLocaleDateString(undefined, { month: 'short', year: '2-digit' }),
+        start: start.getTime(),
+        end: next.getTime(),
+        drafts: 0,
+        sent: 0,
+        scheduled: 0,
+        other: 0,
+        total: 0,
+        withRecipients: 0,
+      })
+      start = next
+    }
+  } else {
+    const days = Number(range)
+    stepDays = range === '90' ? 7 : range === '30' ? 5 : 1
+    start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1)
+
+    while (start.getTime() < tomorrow.getTime()) {
+      const next = new Date(start.getFullYear(), start.getMonth(), start.getDate() + stepDays)
+      result.push({
+        label: start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        start: start.getTime(),
+        end: Math.min(next.getTime(), tomorrow.getTime()),
+        drafts: 0,
+        sent: 0,
+        scheduled: 0,
+        other: 0,
+        total: 0,
+        withRecipients: 0,
+      })
+      start = next
+    }
+  }
+
+  for (const campaign of campaigns) {
+    const date = campaignCreatedDate(campaign)
+    if (!date) continue
+    const timestamp = date.getTime()
+    const bucket = result.find((item) => timestamp >= item.start && timestamp < item.end)
+    if (!bucket) continue
+    bucket.total += 1
+    bucket[getStatus(campaign)] += 1
+    if (recipientCount(campaign) > 0) bucket.withRecipients += 1
+  }
+
+  return result
+}
+
+function SectionHeading({
+  label,
+  icon: Icon,
+  color,
+}: {
+  label: string
+  icon: LucideIcon
+  color: string
+}) {
   return (
-    <span className='mc-bot-filtered'>
-      <i />
-      Bot filtered data
+    <div className='flex items-center gap-3'>
+      <div className='flex size-9 shrink-0 items-center justify-center rounded-xl' style={{ color, backgroundColor: `${color}12` }}>
+        <Icon className='size-[18px]' />
+      </div>
+      <span className='whitespace-nowrap text-xs font-bold uppercase tracking-[.12em] text-slate-500 dark:text-slate-400'>
+        {label}
+      </span>
+      <div className='h-px flex-1 bg-slate-200 dark:bg-slate-800' />
+    </div>
+  )
+}
+
+function StatCard({ title, value, icon: Icon, color }: Stat) {
+  return (
+    <div
+      className='relative flex min-h-[137px] flex-col justify-between overflow-hidden rounded-[22px] border border-slate-200 bg-white px-6 py-6 shadow-[0_2px_3px_rgba(16,24,40,0.10)] dark:border-slate-700 dark:bg-slate-900'
+      style={{ borderTop: `2px solid ${color}` }}
+    >
+      <span className='pr-[68px] text-xs font-bold uppercase tracking-[.10em] text-slate-500 dark:text-slate-400'>
+        {title}
+      </span>
+      <span className='mt-3 text-[38px] font-medium leading-none tracking-tight text-slate-950 dark:text-white'>
+        {formatNumber(value)}
+      </span>
+      <span
+        className='absolute right-6 top-6 flex size-[54px] items-center justify-center rounded-[18px] text-white shadow-[0_8px_18px_rgba(16,24,40,.14)]'
+        style={{ backgroundColor: color }}
+      >
+        <Icon className='size-[23px]' strokeWidth={1.8} />
+      </span>
+    </div>
+  )
+}
+
+function LegendPill({ label, value, color }: { label: string; value: number; color: string }) {
+  return (
+    <span className='inline-flex items-center gap-2 rounded-full border border-slate-200 bg-[#eef3f9] px-4 py-2 text-sm font-medium text-slate-500 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'>
+      <span className='size-3 rounded-full' style={{ backgroundColor: color }} />
+      {label}
+      <strong className='ml-1 font-bold text-slate-950 dark:text-white'>{formatNumber(value)}</strong>
     </span>
   )
 }
 
-function ActionMenu({
-  label,
+function ChartPanel({
+  title,
+  subtitle,
   children,
-  className = '',
-  ariaLabel,
+  legends,
 }: {
-  label: ReactNode
+  title: string
+  subtitle: string
   children: ReactNode
-  className?: string
-  ariaLabel?: string
+  legends: { label: string; value: number; color: string }[]
 }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type='button'
-          aria-label={ariaLabel}
-          className={`mc-button ${className}`}
-        >
-          {label}
-          <ChevronDown size={16} />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align='end' className='mc-menu'>
+    <section className='overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-[0_2px_5px_rgba(16,24,40,.09)] dark:border-slate-700 dark:bg-slate-900'>
+      <div className='border-b border-slate-200 bg-[#f8fafc] px-6 py-7 dark:border-slate-700 dark:bg-slate-800/50 sm:px-8'>
+        <div className='flex flex-wrap items-start justify-between gap-4'>
+          <div>
+            <h3 className='text-[24px] font-semibold tracking-tight text-slate-950 dark:text-white'>{title}</h3>
+            <p className='mt-1 text-sm text-slate-500 dark:text-slate-400'>{subtitle}</p>
+          </div>
+          <span className='inline-flex items-center gap-2 rounded-full border border-slate-200 bg-[#eef3f9] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'>
+            <TrendingUp className='size-4' /> Trend
+          </span>
+        </div>
+        <div className='mt-6 flex flex-wrap gap-2'>
+          {legends.map((legend) => <LegendPill key={legend.label} {...legend} />)}
+        </div>
+      </div>
+      <div className='h-[330px] min-w-0 px-2 pb-5 pt-6 sm:h-[385px] sm:px-5'>
         {children}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </div>
+    </section>
   )
 }
 
-function readCampaigns(): Campaign[] {
-  try {
-    const saved: unknown = JSON.parse(
-      localStorage.getItem('murika-mailchimp-drafts') || 'null'
-    )
-    if (
-      Array.isArray(saved) &&
-      saved.every(
-        (item) =>
-          item &&
-          typeof item.id === 'string' &&
-          typeof item.name === 'string' &&
-          typeof item.subject === 'string' &&
-          typeof item.body === 'string'
-      )
-    )
-      return saved
-  } catch {
-    /* Start with the reference drafts when local storage is unavailable. */
-  }
-  return initialCampaigns
+function EmptyState({ description }: { description: string }) {
+  return <div className='rounded-2xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-500 dark:border-slate-700'>{description}</div>
+}
+
+function CampaignOperationsDashboard({
+  campaigns,
+  dateRange,
+  onEdit,
+  onViewCampaigns,
+  onViewAnalytics,
+}: DashboardProps) {
+  const [activeTab, setActiveTab] = useState<'overview' | 'actions' | 'activity'>('overview')
+
+  const { filtered, chartData, totals, actionable, recent } = useMemo(() => {
+    const now = new Date()
+    const start = getPeriodStart(dateRange, now)
+    const filteredCampaigns = campaigns.filter((campaign) => {
+      const date = campaignCreatedDate(campaign)
+      if (!date) return dateRange === 'all'
+      return date.getTime() <= now.getTime() && (start === null || date.getTime() >= start)
+    })
+    const buckets = createBuckets(dateRange, filteredCampaigns, now)
+    const recipients = filteredCampaigns.reduce((sum, campaign) => sum + recipientCount(campaign), 0)
+    const audiences = new Set(filteredCampaigns.map(getAudienceId).filter(Boolean))
+    const drafts = filteredCampaigns.filter((campaign) => getStatus(campaign) === 'drafts')
+
+    return {
+      filtered: filteredCampaigns,
+      chartData: buckets,
+      totals: {
+        total: filteredCampaigns.length,
+        sent: filteredCampaigns.filter((campaign) => getStatus(campaign) === 'sent').length,
+        scheduled: filteredCampaigns.filter((campaign) => getStatus(campaign) === 'scheduled').length,
+        drafts: drafts.length,
+        recipients,
+        audiences: audiences.size,
+        withRecipients: filteredCampaigns.filter((campaign) => recipientCount(campaign) > 0).length,
+        needsRecipients: drafts.filter((campaign) => recipientCount(campaign) === 0).length,
+        other: filteredCampaigns.filter((campaign) => getStatus(campaign) === 'other').length,
+      },
+      actionable: drafts.filter((campaign) => recipientCount(campaign) === 0),
+      recent: [...filteredCampaigns].sort((left, right) =>
+        new Date(right.updatedAt ?? 0).getTime() - new Date(left.updatedAt ?? 0).getTime()
+      ),
+    }
+  }, [campaigns, dateRange])
+
+  const campaignStats: Stat[] = [
+    { title: 'Campaigns created', value: totals.total, icon: Megaphone, color: COLORS.pink },
+    { title: 'Sent campaigns', value: totals.sent, icon: Send, color: COLORS.orange },
+    { title: 'Scheduled campaigns', value: totals.scheduled, icon: CalendarClock, color: COLORS.yellow },
+    { title: 'Draft campaigns', value: totals.drafts, icon: FilePenLine, color: COLORS.lime },
+    { title: 'Targeted recipient slots', value: totals.recipients, icon: UsersRound, color: COLORS.violet },
+    { title: 'Audiences targeted', value: totals.audiences, icon: Tags, color: COLORS.purple },
+  ]
+  const audienceStats: Stat[] = [
+    { title: 'Campaigns with recipients', value: totals.withRecipients, icon: CheckCheck, color: COLORS.lime },
+    { title: 'Drafts missing recipients', value: totals.needsRecipients, icon: CircleAlert, color: COLORS.orange },
+    { title: 'Other campaign statuses', value: totals.other, icon: Activity, color: COLORS.purple },
+  ]
+
+  return (
+    <div className='flex w-full min-w-0 flex-col gap-9 pb-8'>
+      <div>
+        <div className='flex flex-wrap items-center justify-between gap-4'>
+          <div>
+            <h2 className='text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl'>
+              Marketing Operations Dashboard
+            </h2>
+            <p className='mt-3 max-w-2xl text-sm leading-relaxed text-slate-500 dark:text-slate-400 sm:text-base'>
+              Action-focused overview of campaigns, recipients, and delivery workflows. Currently showing {dateRangeLabels[dateRange].toLowerCase()}.
+            </p>
+          </div>
+        </div>
+
+        <div className='mt-9 flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800'>
+          {([
+            ['overview', 'Overview'],
+            ['actions', 'Action Center'],
+            ['activity', 'Activity Feed'],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type='button'
+              onClick={() => setActiveTab(key)}
+              className={`border-b-2 px-5 py-3 text-sm font-semibold transition-colors ${activeTab === key ? 'border-slate-900 text-slate-950 dark:border-white dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {activeTab === 'overview' && (
+        <>
+          <section className='space-y-5'>
+            <SectionHeading label='Campaign growth' icon={TrendingUp} color={COLORS.pink} />
+            <div className='grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
+              {campaignStats.map((stat) => <StatCard key={stat.title} {...stat} />)}
+            </div>
+          </section>
+
+          <section className='space-y-5'>
+            <SectionHeading label='Audience and delivery activity' icon={Activity} color={COLORS.orange} />
+            <div className='grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
+              {audienceStats.map((stat) => <StatCard key={stat.title} {...stat} />)}
+            </div>
+          </section>
+
+          <ChartPanel
+            title='Campaign Creation Over Time'
+            subtitle='Campaigns grouped by creation date and current delivery status'
+            legends={[
+              { label: 'Drafts', value: totals.drafts, color: COLORS.pink },
+              { label: 'Sent', value: totals.sent, color: COLORS.orange },
+              { label: 'Scheduled', value: totals.scheduled, color: COLORS.violet },
+              { label: 'Other', value: totals.other, color: COLORS.purple },
+            ]}
+          >
+            <ResponsiveContainer width='100%' height='100%'>
+              <LineChart data={chartData} margin={{ top: 12, right: 16, bottom: 0, left: -23 }}>
+                <CartesianGrid stroke='transparent' />
+                <XAxis dataKey='label' axisLine={false} tickLine={false} tick={{ fill: '#98a2b3', fontSize: 12 }} minTickGap={18} />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#98a2b3', fontSize: 12 }} width={45} />
+                <Tooltip contentStyle={{ borderRadius: 14, border: '1px solid #eaecf0', boxShadow: '0 6px 25px #00000012' }} />
+                <Line type='monotone' dataKey='drafts' name='Drafts' stroke={COLORS.pink} strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
+                <Line type='monotone' dataKey='sent' name='Sent' stroke={COLORS.orange} strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
+                <Line type='monotone' dataKey='scheduled' name='Scheduled' stroke={COLORS.violet} strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
+                <Line type='monotone' dataKey='other' name='Other' stroke={COLORS.purple} strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </ChartPanel>
+
+          <ChartPanel
+            title='Campaigns & Delivery Activity'
+            subtitle='Campaign creation volume (bars) compared with sent campaign count (line)'
+            legends={[
+              { label: 'Campaigns created', value: totals.total, color: COLORS.lime },
+              { label: 'Sent campaigns', value: totals.sent, color: COLORS.pink },
+            ]}
+          >
+            <ResponsiveContainer width='100%' height='100%'>
+              <ComposedChart data={chartData} margin={{ top: 12, right: 16, bottom: 0, left: -23 }}>
+                <CartesianGrid stroke='transparent' />
+                <XAxis dataKey='label' axisLine={false} tickLine={false} tick={{ fill: '#98a2b3', fontSize: 12 }} minTickGap={18} />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#98a2b3', fontSize: 12 }} width={45} />
+                <Tooltip contentStyle={{ borderRadius: 14, border: '1px solid #eaecf0', boxShadow: '0 6px 25px #00000012' }} />
+                <Bar dataKey='total' name='Campaigns created' fill={COLORS.lime} maxBarSize={40} radius={[5, 5, 0, 0]} />
+                <Line type='monotone' dataKey='sent' name='Sent campaigns' stroke={COLORS.pink} strokeWidth={3.5} dot={{ r: 3, fill: COLORS.pink }} activeDot={{ r: 5 }} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </ChartPanel>
+
+          <div className='flex flex-wrap justify-end gap-3'>
+            <button type='button' onClick={onViewCampaigns} className='inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'>
+              View all campaigns <ArrowUpRight className='size-4' />
+            </button>
+            <button type='button' onClick={onViewAnalytics} className='inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'>
+              Detailed analytics <ArrowUpRight className='size-4' />
+            </button>
+          </div>
+        </>
+      )}
+
+      {activeTab === 'actions' && (
+        <section className='space-y-5'>
+          <SectionHeading label='Needs attention' icon={CircleAlert} color={COLORS.orange} />
+          <p className='text-sm text-slate-500'>Draft campaigns that have no recipient count assigned in the selected period.</p>
+          {actionable.length === 0 ? <EmptyState description='No drafts missing recipients in this period.' /> : (
+            <div className='space-y-3'>
+              {actionable.map((campaign) => (
+                <div key={campaign.id} className='flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900'>
+                  <div>
+                    <p className='font-semibold text-slate-950 dark:text-white'>{campaign.name}</p>
+                    <p className='mt-1 text-xs text-slate-500'>Draft · Recipients not selected</p>
+                  </div>
+                  <button type='button' onClick={() => onEdit(campaign)} className='rounded-xl px-4 py-2 text-sm font-semibold text-white' style={{ backgroundColor: COLORS.pink }}>Edit campaign</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeTab === 'activity' && (
+        <section className='space-y-5'>
+          <SectionHeading label='Recent campaign activity' icon={Clock3} color={COLORS.purple} />
+          {recent.length === 0 ? <EmptyState description='No campaign activity in this period.' /> : (
+            <div className='overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'>
+              {recent.slice(0, 15).map((campaign, index) => (
+                <div key={campaign.id} className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 ${index ? 'border-t border-slate-100 dark:border-slate-800' : ''}`}>
+                  <div>
+                    <p className='font-semibold text-slate-950 dark:text-white'>{campaign.name}</p>
+                    <p className='mt-1 text-xs capitalize text-slate-500'>
+                      {campaign.status} · {formatNumber(recipientCount(campaign))} recipients · Updated {new Date(campaign.updatedAt ?? 0).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <button type='button' onClick={() => campaign.status === 'sent' ? onViewAnalytics() : onEdit(campaign)} className='text-sm font-semibold hover:underline' style={{ color: COLORS.pink }}>
+                    {campaign.status === 'sent' ? 'View analytics' : 'Open'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      <p className='text-xs leading-relaxed text-slate-400'>
+        Charts count campaigns by creation date and their current status. Recipient slots are the sum of per-campaign targets, not unique contacts or confirmed deliveries.
+        {filtered.some((campaign) => !getAudienceId(campaign)) ? ' Campaigns without an audience assignment are excluded from “Audiences targeted.”' : ''}
+      </p>
+    </div>
+  )
 }
 
 export function MailchimpHome() {
-  const [view, setView] = useState<View>('Home')
-  const [search, setSearch] = useState('')
-  const [showDrafts, setShowDrafts] = useState(true)
-  const [period, setPeriod] = useState('Last 30 days')
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [campaigns, setCampaigns] = useState<Campaign[]>(readCampaigns)
-  const [editor, setEditor] = useState<Campaign | null>(null)
-  const [detail, setDetail] = useState<Detail>(null)
+  const search = route.useSearch()
+  const navigate = route.useNavigate()
+  const queryClient = useQueryClient()
+  const [audienceTags, setAudienceTags] =
+    useState<AudienceTag[]>(loadAudienceTags)
+  const [dateRange, setDateRange] = useState<DateRange>('30')
   const [pendingDelete, setPendingDelete] = useState<Campaign | null>(null)
+  const [pendingDelivery, setPendingDelivery] = useState<DeliveryInput | null>(
+    null
+  )
+  const [settingsDraft, setSettingsDraft] = useState<Campaign | null>(null)
+  const [campaignOverrides, setCampaignOverrides] = useState<
+    Record<string, Partial<Campaign>>
+  >({})
+  const campaignOverridesRef = useRef(campaignOverrides)
+  const remoteWorkspaceActive = !(
+    search.page === 'overview' && search.tab === 'audience'
+  )
 
-  const filteredCampaigns = showDrafts
-    ? campaigns.filter((campaign) =>
-        campaign.name.toLowerCase().includes(search.toLowerCase())
-      )
-    : []
+  const campaignsQuery = useQuery({
+    queryKey: CAMPAIGNS_QUERY_KEY,
+    queryFn: listCampaigns,
+    enabled: remoteWorkspaceActive,
+  })
+  const audiencesQuery = useQuery({
+    queryKey: AUDIENCES_QUERY_KEY,
+    queryFn: listAudiences,
+    enabled: remoteWorkspaceActive,
+  })
+  const contactsQuery = useQuery({
+    queryKey: CONTACTS_QUERY_KEY,
+    queryFn: listContacts,
+    enabled: remoteWorkspaceActive,
+  })
+  const requiresCampaign =
+    search.page === 'editor' || search.page === 'templates'
+  const campaignDetailQuery = useQuery({
+    queryKey: campaignDetailQueryKey(search.campaignId ?? 'none'),
+    queryFn: () => getCampaign(search.campaignId!),
+    enabled: requiresCampaign && Boolean(search.campaignId),
+  })
 
-  function updateCampaigns(next: Campaign[]) {
-    setCampaigns(next)
-    try {
-      localStorage.setItem('murika-mailchimp-drafts', JSON.stringify(next))
-    } catch {
-      /* Drafts remain available for this session. */
+  const audiences = useMemo(
+    () => (audiencesQuery.data ?? []).map(toCampaignAudience),
+    [audiencesQuery.data]
+  )
+  const serverCampaigns = useMemo(
+    () =>
+      (campaignsQuery.data ?? []).map((campaign) =>
+        toCampaign(campaign, audiences)
+      ),
+    [audiences, campaignsQuery.data]
+  )
+  const campaigns = useMemo(
+    () =>
+      serverCampaigns.map((campaign) => ({
+        ...campaign,
+        ...campaignOverrides[campaign.id],
+      })),
+    [campaignOverrides, serverCampaigns]
+  )
+  const selectedServerCampaign = useMemo(() => {
+    if (!search.campaignId) return null
+    if (campaignDetailQuery.data)
+      return toCampaign(campaignDetailQuery.data, audiences)
+    return (
+      serverCampaigns.find((campaign) => campaign.id === search.campaignId) ??
+      null
+    )
+  }, [audiences, campaignDetailQuery.data, search.campaignId, serverCampaigns])
+  const selectedCampaign = selectedServerCampaign
+    ? {
+        ...selectedServerCampaign,
+        ...campaignOverrides[selectedServerCampaign.id],
+      }
+    : null
+
+  function goTo(
+    tab: MailchimpTab,
+    page: CampaignPage = 'overview',
+    campaignId?: string
+  ) {
+    navigate({
+      search: {
+        tab,
+        page,
+        campaignId,
+      },
+    })
+  }
+
+  function clearCampaignOverride(id: string) {
+    const rest = { ...campaignOverridesRef.current }
+    delete rest[id]
+    campaignOverridesRef.current = rest
+    setCampaignOverrides(rest)
+  }
+
+  function updateCampaignDraft(id: string, patch: Partial<Campaign>) {
+    const next = {
+      ...campaignOverridesRef.current,
+      [id]: {
+        ...campaignOverridesRef.current[id],
+        ...patch,
+        updatedAt: new Date().toISOString(),
+      },
+    }
+    campaignOverridesRef.current = next
+    setCampaignOverrides(next)
+  }
+
+  function withCampaignPatch(
+    campaign: Campaign,
+    patch: Partial<Campaign>
+  ): Campaign {
+    return {
+      ...campaign,
+      ...patch,
+      updatedAt: new Date().toISOString(),
     }
   }
 
-  function createEmail() {
-    setEditor({ id: crypto.randomUUID(), name: '', subject: '', body: '' })
+  function getCurrentCampaign(campaign: Campaign): Campaign {
+    return {
+      ...campaign,
+      ...campaignOverridesRef.current[campaign.id],
+    }
   }
 
-  function saveDraft(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!editor) return
-    const saved = { ...editor, name: editor.name.trim() || 'Untitled' }
-    const exists = campaigns.some((campaign) => campaign.id === saved.id)
-    updateCampaigns(
-      exists
-        ? campaigns.map((campaign) =>
-            campaign.id === saved.id ? saved : campaign
+  const createMutation = useMutation({
+    mutationFn: async (input: CampaignCreateInput) => ({
+      input,
+      campaign: await createCampaign(toCreateCampaignDto(input)),
+    }),
+    onSuccess: async ({ campaign, input }) => {
+      if (campaign) {
+        queryClient.setQueryData(campaignDetailQueryKey(campaign.id), campaign)
+      }
+      await queryClient.invalidateQueries({ queryKey: CAMPAIGNS_QUERY_KEY })
+
+      const refreshed =
+        queryClient.getQueryData<CampaignDTO[]>(CAMPAIGNS_QUERY_KEY) ?? []
+      const created =
+        campaign ??
+        [...refreshed]
+          .sort(
+            (left, right) =>
+              new Date(right.createdAt ?? 0).getTime() -
+              new Date(left.createdAt ?? 0).getTime()
           )
-        : [saved, ...campaigns]
+          .find(
+            (item) =>
+              item.name === input.name && item.audienceId === input.audienceId
+          )
+
+      toast.success('Campaign draft created')
+      goTo('campaigns', created ? 'editor' : 'overview', created?.id)
+    },
+  })
+
+  const saveMutation = useMutation({
+    mutationFn: async ({ campaign }: SaveCampaignInput) => ({
+      id: campaign.id,
+      campaign: await updateCampaignApi(
+        campaign.id,
+        toUpdateCampaignDto(campaign)
+      ),
+    }),
+    onSuccess: async ({ id, campaign }, variables) => {
+      if (campaign) {
+        queryClient.setQueryData(campaignDetailQueryKey(id), campaign)
+        queryClient.setQueryData<CampaignDTO[]>(
+          CAMPAIGNS_QUERY_KEY,
+          (current) =>
+            current?.map((item) => (item.id === id ? campaign : item)) ?? []
+        )
+      }
+
+      await queryClient.invalidateQueries({ queryKey: CAMPAIGNS_QUERY_KEY })
+      clearCampaignOverride(id)
+      if (variables.successMessage) toast.success(variables.successMessage)
+      variables.afterSave?.()
+    },
+  })
+
+  const duplicateMutation = useMutation({
+    mutationFn: async (source: Campaign) => ({
+      source,
+      campaign: await duplicateCampaign(source.id),
+    }),
+    onSuccess: async ({ source, campaign }) => {
+      if (campaign) {
+        queryClient.setQueryData(campaignDetailQueryKey(campaign.id), campaign)
+      }
+      await queryClient.invalidateQueries({ queryKey: CAMPAIGNS_QUERY_KEY })
+
+      const refreshed =
+        queryClient.getQueryData<CampaignDTO[]>(CAMPAIGNS_QUERY_KEY) ?? []
+      const duplicate =
+        campaign ??
+        [...refreshed]
+          .filter((item) => item.id !== source.id)
+          .sort(
+            (left, right) =>
+              new Date(right.createdAt ?? 0).getTime() -
+              new Date(left.createdAt ?? 0).getTime()
+          )
+          .find(
+            (item) =>
+              item.name.includes(source.name) &&
+              item.audienceId === source.audienceId
+          )
+
+      toast.success('Campaign duplicated')
+      if (duplicate) goTo('campaigns', 'editor', duplicate.id)
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (campaign: Campaign) => deleteCampaign(campaign.id),
+    onSuccess: async (_result, campaign) => {
+      clearCampaignOverride(campaign.id)
+      setPendingDelete(null)
+      await queryClient.invalidateQueries({ queryKey: CAMPAIGNS_QUERY_KEY })
+      toast.success('Campaign deleted')
+    },
+  })
+
+  const deliveryMutation = useMutation({
+    mutationFn: async ({ campaign, kind }: DeliveryInput) => {
+      await updateCampaignApi(campaign.id, toUpdateCampaignDto(campaign))
+
+      if (kind === 'schedule') {
+        if (!campaign.scheduledFor) {
+          throw new TypeError('A scheduled delivery time is required')
+        }
+        return scheduleCampaign(campaign.id, {
+          scheduledAt: campaign.scheduledFor,
+        })
+      }
+
+      return sendCampaign(campaign.id)
+    },
+    onSuccess: async (_result, variables) => {
+      clearCampaignOverride(variables.campaign.id)
+      setPendingDelivery(null)
+      await queryClient.invalidateQueries({ queryKey: CAMPAIGNS_QUERY_KEY })
+      toast.success(
+        variables.kind === 'schedule'
+          ? 'Campaign scheduled'
+          : 'Campaign queued for sending'
+      )
+      goTo('campaigns')
+    },
+  })
+
+  useEffect(() => {
+    if (requiresCampaign && !search.campaignId) {
+      navigate({
+        replace: true,
+        search: { tab: 'campaigns', page: 'overview', campaignId: undefined },
+      })
+      return
+    }
+
+    if (requiresCampaign && selectedCampaign?.status === 'sent') {
+      navigate({
+        replace: true,
+        search: { tab: 'campaigns', page: 'analytics', campaignId: undefined },
+      })
+      return
+    }
+
+    if (search.page !== 'overview' && search.tab !== 'campaigns') {
+      navigate({
+        replace: true,
+        search: { ...search, tab: 'campaigns' },
+      })
+    }
+  }, [navigate, requiresCampaign, search, selectedCampaign])
+
+  const rangedCampaigns = useMemo(() => {
+    if (dateRange === 'all') return campaigns
+    const start = new Date()
+    start.setDate(start.getDate() - Number(dateRange))
+    return campaigns.filter(
+      (campaign) => new Date(campaign.updatedAt).getTime() >= start.getTime()
     )
-    setEditor(null)
-    setShowDrafts(true)
-    toast.success('Email draft saved')
+  }, [campaigns, dateRange])
+
+  function commitTags(next: AudienceTag[]) {
+    setAudienceTags(next)
+    saveAudienceTags(next)
   }
 
-  function selectNavigation(label: View) {
-    setSidebarOpen(false)
-    setView(label)
-    setSearch('')
+  function beginCampaign(input: CampaignCreateInput) {
+    if (!createMutation.isPending) createMutation.mutate(input)
   }
 
-  const audience = (
-    <section
-      className='mc-card mc-audience'
-      aria-labelledby='mc-audience-title'
-    >
-      <div className='mc-card-heading'>
-        <h2 id='mc-audience-title'>Audience</h2>
-        <button
-          className='mc-button mc-button-small'
-          onClick={() => setView('Audience')}
-        >
-          Audience analytics
-          <ArrowRight size={17} />
-        </button>
-      </div>
-      <div className='mc-audience-metric mc-audience-total'>
-        <span
-          className='mc-metric-label'
-          title='The total number of contacts in your audience'
-        >
-          Total contacts
-        </span>
-        <div>
-          <strong>135</strong>
-          <span>–</span>
-        </div>
-      </div>
-      <div className='mc-audience-metric mc-audience-growth'>
-        <span
-          className='mc-metric-label'
-          title='New subscribers minus unsubscribed contacts during the selected period'
-        >
-          Net subscriber growth
-        </span>
-        <div>
-          <strong>0</strong>
-          <span>–</span>
-        </div>
-      </div>
-      <div className='mc-audience-rule' />
-    </section>
-  )
+  function replicateCampaign(source: Campaign) {
+    if (!duplicateMutation.isPending) duplicateMutation.mutate(source)
+  }
 
-  const campaignTable = (
-    <section
-      className='mc-card mc-campaigns'
-      aria-labelledby='mc-campaigns-title'
-    >
-      <div className='mc-campaigns-heading'>
-        <h2 id='mc-campaigns-title'>
-          {view === 'Campaigns' ? 'All campaigns' : 'Recent campaigns'}
-        </h2>
-        <BotFiltered />
-        <div className='mc-campaign-controls'>
-          <label className='mc-draft-control'>
-            Show drafts
-            <button
-              type='button'
-              role='switch'
-              aria-label='Show drafts'
-              aria-checked={showDrafts}
-              className='mc-switch'
-              onClick={() => setShowDrafts(!showDrafts)}
-            >
-              <span />
-            </button>
-          </label>
-          <span className='mc-email-tag'>Email</span>
-        </div>
-        {view === 'Home' && (
-          <button
-            className='mc-button mc-button-small mc-all-campaigns'
-            onClick={() => setView('Campaigns')}
-          >
-            All campaigns
-            <ArrowRight size={17} />
-          </button>
-        )}
-      </div>
-      <div className='mc-table-scroll'>
-        <table className='mc-table'>
-          <thead>
-            <tr>
-              <th scope='col'>Name</th>
-              <th scope='col'>Status</th>
-              <th scope='col'>Recipients</th>
-              <th scope='col'>Open rate</th>
-              <th scope='col'>Click rate</th>
-              <th scope='col'>
-                <span className='mc-visually-hidden'>Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredCampaigns.map((campaign) => (
-              <tr key={campaign.id}>
-                <td>
-                  <button
-                    className='mc-campaign-name'
-                    onClick={() => setEditor({ ...campaign })}
-                  >
-                    <Mail size={16} />
-                    <span title={campaign.name}>{campaign.name}</span>
-                  </button>
-                </td>
-                <td>
-                  <span className='mc-status'>Draft</span>
-                </td>
-                <td>--</td>
-                <td>--</td>
-                <td>--</td>
-                <td>
-                  <div className='mc-split-button'>
-                    <button
-                      className='mc-button mc-button-small'
-                      onClick={() => setEditor({ ...campaign })}
-                    >
-                      Edit
-                    </button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button
-                          className='mc-button mc-button-small mc-row-menu'
-                          aria-label={`More actions for ${campaign.name}`}
-                        >
-                          <ChevronDown size={16} />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align='end' className='mc-menu'>
-                        <DropdownMenuItem
-                          onSelect={() => {
-                            updateCampaigns([
-                              {
-                                ...campaign,
-                                id: crypto.randomUUID(),
-                                name: `${campaign.name} (copy)`,
-                              },
-                              ...campaigns,
-                            ])
-                            toast.success('Campaign duplicated')
-                          }}
-                        >
-                          <Copy />
-                          Duplicate
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onSelect={() => setPendingDelete(campaign)}
-                        >
-                          <Trash2 />
-                          Delete draft
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!filteredCampaigns.length && (
-          <div className='mc-table-empty'>
-            <Mail size={25} />
-            <strong>
-              {search ? 'No matching campaigns' : 'No campaigns to show'}
-            </strong>
-            <span>
-              {search
-                ? 'Try a different campaign name.'
-                : showDrafts
-                  ? 'Create an email to get started.'
-                  : 'Turn on Show drafts to see your draft campaigns.'}
-            </span>
-          </div>
-        )}
-      </div>
-    </section>
-  )
+  function openCampaignReport(campaign: Campaign) {
+    void getCampaignReport(campaign.id)
+      .then((report) => {
+        queryClient.setQueryData(
+          ['marketing', 'campaign-report', campaign.id],
+          report
+        )
+        toast.success('Campaign report loaded')
+      })
+      .catch(() => {
+        toast.error('Campaign report could not be loaded')
+      })
+      .finally(() => {
+        goTo('campaigns', 'analytics')
+      })
+  }
 
-  const snapshot = (
-    <section
-      className='mc-card mc-snapshot'
-      aria-labelledby='mc-snapshot-title'
-    >
-      <div className='mc-card-heading'>
-        <div className='mc-snapshot-title'>
-          <h2 id='mc-snapshot-title'>Marketing snapshot</h2>
-          <BotFiltered />
-        </div>
-        <button
-          className='mc-button mc-button-small'
-          onClick={() => setView('Analytics')}
-        >
-          Marketing dashboard
-          <ArrowRight size={17} />
-        </button>
-      </div>
-      <div className='mc-snapshot-empty'>
-        <strong>No emails yet</strong>
-        <p>There is no data available for the filters provided.</p>
-        <button className='mc-button' onClick={createEmail}>
-          Create email
-        </button>
-      </div>
-    </section>
-  )
+  function applyTemplate(template: EmailTemplate) {
+    if (!selectedCampaign) return
+    const currentCampaign = getCurrentCampaign(selectedCampaign)
+    const nextCampaign = withCampaignPatch(currentCampaign, {
+      templateId: template.id,
+      body: currentCampaign.body.trim() ? currentCampaign.body : template.body,
+      subject: currentCampaign.subject || template.headline,
+      previewText: currentCampaign.previewText || template.description,
+    })
+    updateCampaignDraft(selectedCampaign.id, nextCampaign)
+    saveMutation.mutate({
+      campaign: nextCampaign,
+      successMessage: `${template.name} applied`,
+      afterSave: () => goTo('campaigns', 'editor', selectedCampaign.id),
+    })
+  }
+
+  function pageTitle() {
+    if (search.page === 'create') return 'Create'
+    if (search.page === 'editor')
+      return selectedCampaign?.name ?? 'Campaign setup'
+    if (search.page === 'templates') return 'Email templates'
+    if (search.page === 'analytics') return 'Campaign analytics'
+    if (search.tab === 'audience') return 'Audience'
+    if (search.tab === 'campaigns') return 'Campaigns'
+    return 'Murika mail system'
+  }
+
+  const showWorkspaceActions = search.page === 'overview'
+  const remoteWorkspaceLoading =
+    remoteWorkspaceActive &&
+    (campaignsQuery.isLoading ||
+      audiencesQuery.isLoading ||
+      (requiresCampaign && campaignDetailQuery.isLoading && !selectedCampaign))
+  const remoteWorkspaceError =
+    remoteWorkspaceActive &&
+    (campaignsQuery.isError ||
+      audiencesQuery.isError ||
+      (requiresCampaign && campaignDetailQuery.isError && !selectedCampaign))
+  const remoteWorkspaceReady =
+    !remoteWorkspaceActive || (!remoteWorkspaceLoading && !remoteWorkspaceError)
 
   return (
-    <div className={cn('mc-app', sidebarCollapsed && 'mc-sidebar-collapsed')}>
-      <a className='mc-skip-link' href='#mc-main'>
-        Skip to content
-      </a>
-      <header className='mc-topbar'>
-        <div className='mc-brand'>
-          <button
-            className='mc-icon-button mc-mobile-menu'
-            aria-label={sidebarOpen ? 'Close navigation' : 'Open navigation'}
-            aria-expanded={sidebarOpen}
-            aria-controls='mc-sidebar'
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-          >
-            <Menu />
-          </button>
-          <button
-            className='mc-logo'
-            aria-label='Murika home'
-            onClick={() => setView('Home')}
-          >
-            <span className='mc-wordmark'>murika</span>
-          </button>
-        </div>
-        <div className='mc-search'>
-          <Search size={21} />
-          <input
-            aria-label='Search campaigns'
-            placeholder='Search...'
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value)
-              if (view !== 'Home' && view !== 'Campaigns') setView('Campaigns')
-            }}
-          />
-          {search && (
-            <button
-              className='mc-icon-button'
-              aria-label='Clear search'
-              onClick={() => setSearch('')}
-            >
-              <X size={16} />
-            </button>
-          )}
-        </div>
-        <div className='mc-topbar-actions'>
-          <button
-            className='mc-icon-button mc-invite'
-            aria-label='Invite a team member'
-            onClick={() =>
-              setDetail({
-                title: 'Invite your team',
-                description:
-                  'Manage your Mailchimp account and team permissions from your account settings.',
-              })
-            }
-          >
-            <UsersRound size={21} />
-            <span>+</span>
-          </button>
-          <button
-            className='mc-button mc-expert-help'
-            onClick={() =>
-              setDetail({
-                title: 'Live expert help',
-                description:
-                  'Get help with your campaigns, audience, and account from the Mailchimp support team.',
-              })
-            }
-          >
-            <i />
-            Live expert help
-          </button>
-          <div className='mc-admin-profile'>
-            <ProfileDropdown />
+    <>
+      <Header fixed>
+        <div className='flex min-w-0 items-center gap-2'>
+          <div className='hidden size-8 items-center justify-center rounded-lg bg-secondary sm:flex'>
+            {search.tab === 'audience' ? (
+              <UsersRound className='size-4' />
+            ) : (
+              <Megaphone className='size-4' />
+            )}
           </div>
+          <h1 className='truncate text-base font-semibold sm:text-lg'>
+            {pageTitle()}
+          </h1>
         </div>
-      </header>
-      {sidebarOpen && (
-        <button
-          className='mc-sidebar-overlay'
-          aria-label='Close navigation'
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-      <aside
-        id='mc-sidebar'
-        className={cn('mc-sidebar', sidebarOpen && 'mc-sidebar-open')}
-        aria-label='Main navigation'
-      >
-        <nav>
-          {navigation.map(({ label, icon: Icon }) => (
-            <button
-              key={label}
-              className={cn('mc-nav-item', label === view && 'mc-nav-active')}
-              aria-current={label === view ? 'page' : undefined}
-              title={label}
-              onClick={() => selectNavigation(label)}
-            >
-              <Icon
-                size={20}
-                strokeWidth={1.65}
-                fill={
-                  label === 'Home' && view === 'Home' ? 'currentColor' : 'none'
-                }
-              />
-              <span>{label}</span>
-            </button>
-          ))}
-        </nav>
-        <button
-          className='mc-collapse mc-icon-button'
-          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-        >
-          <PanelLeftClose size={21} />
-        </button>
-      </aside>
-      <div className='mc-workspace'>
-        <div className='mc-pagebar'>
-          <h1>{view}</h1>
-          <div className='mc-page-actions'>
-            <ActionMenu
-              className='mc-date-select'
-              label={
-                <>
-                  <span>{period}</span>
-                  <CalendarDays size={19} />
-                </>
-              }
-            >
-              {['Last 7 days', 'Last 30 days', 'Last 90 days', 'This year'].map(
-                (option) => (
-                  <DropdownMenuItem
-                    key={option}
-                    onSelect={() => setPeriod(option)}
-                  >
-                    {option}
-                    {period === option && (
-                      <Check size={15} className='mc-selected-check' />
-                    )}
+
+        <div className='ms-auto flex items-center gap-2'>
+          {showWorkspaceActions && (
+            <>
+              <Select
+                value={dateRange}
+                onValueChange={(value) => setDateRange(value as DateRange)}
+              >
+                <SelectTrigger
+                  className='hidden min-w-36 md:flex'
+                  aria-label='Campaign date range'
+                >
+                  <CalendarDays />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='7'>Last 7 days</SelectItem>
+                  <SelectItem value='30'>Last 30 days</SelectItem>
+                  <SelectItem value='90'>Last 90 days</SelectItem>
+                  <SelectItem value='all'>All time</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant='outline' className='hidden lg:inline-flex'>
+                    Quick actions
+                    <ChevronDown />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end' className='w-52'>
+                  <DropdownMenuItem onSelect={() => goTo('home')}>
+                    <LayoutDashboard />
+                    Campaign home
                   </DropdownMenuItem>
-                )
-              )}
-            </ActionMenu>
-            <span className='mc-action-divider' />
-            <ActionMenu label='Quick actions'>
-              <DropdownMenuItem onSelect={createEmail}>
-                <Mail />
-                Create email
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setView('Campaigns')}>
-                <Megaphone />
-                View campaigns
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setView('Audience')}>
-                <UsersRound />
-                View audience
-              </DropdownMenuItem>
-            </ActionMenu>
-            <button
-              className='mc-button mc-button-primary'
-              onClick={createEmail}
-            >
-              Create email
-            </button>
-          </div>
+                  <DropdownMenuItem onSelect={() => goTo('campaigns')}>
+                    <Megaphone />
+                    All campaigns
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => goTo('audience')}>
+                    <Tags />
+                    Audience tags
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onSelect={() => goTo('campaigns', 'analytics')}
+                  >
+                    <BarChart3 />
+                    View analytics
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+            </>
+          )}
+          <ThemeSwitch />
+          <ConfigDrawer />
+          <ProfileDropdown />
         </div>
-        <main id='mc-main' className='mc-main'>
-          {(view === 'Home' || view === 'Analytics') && snapshot}
-          {view === 'Home' && (
-            <div className='mc-overview-grid'>
-              {audience}
-              {campaignTable}
-            </div>
-          )}
-          {view === 'Analytics' && (
-            <div className='mc-analytics-note'>
-              <BarChart3 size={22} />
-              <div>
-                <h2>Your next campaign starts here</h2>
-                <p>
-                  Once an email has been sent, its performance will appear in
-                  your marketing snapshot.
-                </p>
-              </div>
-              <button className='mc-button' onClick={createEmail}>
-                Create email
-              </button>
-            </div>
-          )}
-          {view === 'Home' && (
-            <section
-              className='mc-card mc-next-panel'
-              aria-label='Marketing resources'
+      </Header>
+
+      <Main className='mc-page-enter flex flex-1 flex-col gap-6'>
+        {remoteWorkspaceLoading && (
+          <div className='flex flex-1 flex-col items-center justify-center rounded-2xl border bg-card px-6 py-20 text-center shadow-sm'>
+            <LoaderCircle className='mb-4 size-8 animate-spin text-muted-foreground' />
+            <h2 className='text-lg font-semibold'>
+              Loading campaign workspace
+            </h2>
+            <p className='mt-1 text-sm text-muted-foreground'>
+              Syncing campaigns and audiences from Murika Marketing.
+            </p>
+          </div>
+        )}
+
+        {remoteWorkspaceError && (
+          <div className='flex flex-1 flex-col items-center justify-center rounded-2xl border bg-card px-6 py-20 text-center shadow-sm'>
+            <Megaphone className='mb-4 size-9 text-muted-foreground' />
+            <h2 className='text-lg font-semibold'>Campaign data unavailable</h2>
+            <p className='mt-1 max-w-md text-sm text-muted-foreground'>
+              Murika Marketing could not load the campaign workspace. Check your
+              connection and try again.
+            </p>
+            <Button
+              className='mt-5'
+              onClick={() => {
+                void campaignsQuery.refetch()
+                void audiencesQuery.refetch()
+                if (requiresCampaign) void campaignDetailQuery.refetch()
+              }}
             >
-              <div className='mc-next-panel-inner'>
-                <h2>Make your next big move</h2>
-                <p>Bring your ideas to life with your next email campaign.</p>
-                <button className='mc-button' onClick={createEmail}>
-                  Create email
-                  <ArrowRight size={16} />
-                </button>
-              </div>
-            </section>
+              <RefreshCw />
+              Try again
+            </Button>
+          </div>
+        )}
+
+        {remoteWorkspaceReady && search.page === 'create' && (
+          <CampaignCreatePage
+            campaigns={campaigns}
+            audiences={audiences}
+            loadingAudiences={audiencesQuery.isLoading}
+            submitting={createMutation.isPending}
+            onBegin={beginCampaign}
+            onReplicate={replicateCampaign}
+            onBack={() => goTo('campaigns')}
+          />
+        )}
+
+        {remoteWorkspaceReady &&
+          search.page === 'editor' &&
+          selectedCampaign && (
+            <CampaignEditor
+              campaign={selectedCampaign}
+              audiences={audiences}
+              contacts={contactsQuery.data ?? []}
+              loadingAudiences={audiencesQuery.isLoading}
+              loadingContacts={contactsQuery.isLoading}
+              saving={saveMutation.isPending}
+              sending={
+                deliveryMutation.isPending &&
+                deliveryMutation.variables?.kind === 'send'
+              }
+              scheduling={
+                deliveryMutation.isPending &&
+                deliveryMutation.variables?.kind === 'schedule'
+              }
+              onUpdate={(patch) =>
+                updateCampaignDraft(selectedCampaign.id, patch)
+              }
+              onSave={() =>
+                saveMutation.mutate({
+                  campaign: getCurrentCampaign(selectedCampaign),
+                  successMessage: 'Campaign saved',
+                })
+              }
+              onSend={() =>
+                setPendingDelivery({
+                  campaign: getCurrentCampaign(selectedCampaign),
+                  kind: 'send',
+                })
+              }
+              onSchedule={() =>
+                setPendingDelivery({
+                  campaign: getCurrentCampaign(selectedCampaign),
+                  kind: 'schedule',
+                })
+              }
+              onChooseTemplate={() =>
+                goTo('campaigns', 'templates', selectedCampaign.id)
+              }
+              onBack={() => {
+                const campaign = getCurrentCampaign(selectedCampaign)
+                if (campaignOverridesRef.current[campaign.id]) {
+                  saveMutation.mutate({
+                    campaign,
+                    successMessage: 'Campaign saved',
+                    afterSave: () => goTo('campaigns'),
+                  })
+                  return
+                }
+                goTo('campaigns')
+              }}
+              onOpenSettings={() => setSettingsDraft({ ...selectedCampaign })}
+            />
           )}
-        </main>
-      </div>
+
+        {remoteWorkspaceReady &&
+          search.page === 'templates' &&
+          selectedCampaign && (
+            <TemplateLibrary
+              campaign={selectedCampaign}
+              templates={emailTemplates}
+              onUseTemplate={applyTemplate}
+              onCreateFromScratch={() => {
+                const nextCampaign = withCampaignPatch(
+                  getCurrentCampaign(selectedCampaign),
+                  {
+                    templateId: 'custom',
+                  }
+                )
+                updateCampaignDraft(selectedCampaign.id, nextCampaign)
+                saveMutation.mutate({
+                  campaign: nextCampaign,
+                  successMessage: 'Blank email ready',
+                  afterSave: () =>
+                    goTo('campaigns', 'editor', selectedCampaign.id),
+                })
+              }}
+              onBack={() => goTo('campaigns', 'editor', selectedCampaign.id)}
+            />
+          )}
+
+        {remoteWorkspaceReady && search.page === 'analytics' && (
+          <CampaignAnalytics
+            campaigns={rangedCampaigns}
+            rangeLabel={dateRangeLabels[dateRange]}
+            onBack={() => goTo('campaigns')}
+          />
+        )}
+
+        {remoteWorkspaceReady &&
+          (search.page === 'editor' || search.page === 'templates') &&
+          !selectedCampaign && (
+            <div className='flex flex-1 flex-col items-center justify-center rounded-2xl border bg-card px-6 py-20 text-center shadow-sm'>
+              <Megaphone className='mb-4 size-9 text-muted-foreground' />
+              <h2 className='text-lg font-semibold'>Campaign not found</h2>
+              <p className='mt-1 max-w-sm text-sm text-muted-foreground'>
+                The draft may have been removed or the link is no longer
+                available.
+              </p>
+              <Button className='mt-5' onClick={() => goTo('campaigns')}>
+                Return to campaigns
+              </Button>
+            </div>
+          )}
+
+        {remoteWorkspaceReady &&
+          search.page === 'overview' &&
+          search.tab === 'home' && (
+            <CampaignOperationsDashboard
+              campaigns={campaigns}
+              dateRange={dateRange}
+              onEdit={(campaign) =>
+                campaign.status === 'sent'
+                  ? goTo('campaigns', 'analytics')
+                  : goTo('campaigns', 'editor', campaign.id)
+              }
+              onViewCampaigns={() => goTo('campaigns')}
+              onViewAnalytics={() => goTo('campaigns', 'analytics')}
+            />
+          )}
+
+        {remoteWorkspaceReady &&
+          search.page === 'overview' &&
+          search.tab === 'campaigns' && (
+            <CampaignsPage
+              campaigns={rangedCampaigns}
+              onCreate={() => goTo('campaigns', 'create')}
+              onEdit={(campaign) => goTo('campaigns', 'editor', campaign.id)}
+              onDuplicate={replicateCampaign}
+              onDelete={setPendingDelete}
+              onViewReport={openCampaignReport}
+              onViewAnalytics={() => goTo('campaigns', 'analytics')}
+            />
+          )}
+
+        {search.page === 'overview' && search.tab === 'audience' && (
+          <AudienceTagsPage tags={audienceTags} onChange={commitTags} />
+        )}
+      </Main>
+
       <Dialog
-        open={editor !== null}
+        open={settingsDraft !== null}
         onOpenChange={(open) => {
-          if (!open) setEditor(null)
+          if (!open) setSettingsDraft(null)
         }}
       >
-        <DialogContent className='mc-dialog'>
+        <DialogContent className='sm:max-w-xl'>
           <DialogHeader>
-            <DialogTitle>
-              {campaigns.some((campaign) => campaign.id === editor?.id)
-                ? 'Edit email'
-                : 'Create email'}
-            </DialogTitle>
+            <DialogTitle>Edit campaign details</DialogTitle>
             <DialogDescription>
-              Build your email and save it as a draft.
+              Update the internal name and inbox details for this campaign.
             </DialogDescription>
           </DialogHeader>
-          {editor && (
-            <form className='mc-editor-form' onSubmit={saveDraft}>
-              <label>
-                Campaign name
-                <input
-                  autoFocus
-                  value={editor.name}
-                  placeholder='Untitled'
+          {settingsDraft && (
+            <div className='space-y-4'>
+              <div className='space-y-2'>
+                <label htmlFor='campaign-name' className='text-sm font-medium'>
+                  Campaign name
+                </label>
+                <Input
+                  id='campaign-name'
+                  value={settingsDraft.name}
                   onChange={(event) =>
-                    setEditor({ ...editor, name: event.target.value })
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      name: event.target.value,
+                    })
                   }
                   maxLength={150}
                 />
-              </label>
-              <label>
-                Subject line
-                <input
-                  value={editor.subject}
-                  placeholder='Give your email a subject'
+              </div>
+              <div className='space-y-2'>
+                <label
+                  htmlFor='campaign-subject'
+                  className='text-sm font-medium'
+                >
+                  Subject line
+                </label>
+                <Input
+                  id='campaign-subject'
+                  value={settingsDraft.subject}
                   onChange={(event) =>
-                    setEditor({ ...editor, subject: event.target.value })
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      subject: event.target.value,
+                    })
                   }
+                  placeholder='Give your email a subject'
                   maxLength={200}
                 />
-              </label>
-              <label>
-                Email content
-                <textarea
-                  value={editor.body}
-                  placeholder='What would you like to share with your audience?'
+              </div>
+              <div className='space-y-2'>
+                <label
+                  htmlFor='campaign-preview'
+                  className='text-sm font-medium'
+                >
+                  Preview text
+                </label>
+                <Input
+                  id='campaign-preview'
+                  value={settingsDraft.previewText}
                   onChange={(event) =>
-                    setEditor({ ...editor, body: event.target.value })
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      previewText: event.target.value,
+                    })
                   }
+                  placeholder='A short summary shown after the subject'
+                  maxLength={200}
+                />
+              </div>
+              <div className='space-y-2'>
+                <label htmlFor='campaign-body' className='text-sm font-medium'>
+                  Email content
+                </label>
+                <Textarea
+                  id='campaign-body'
+                  value={settingsDraft.body}
+                  onChange={(event) =>
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      body: event.target.value,
+                    })
+                  }
+                  placeholder='What would you like to share with your audience?'
                   rows={7}
                 />
-              </label>
-              <div className='mc-dialog-actions'>
-                <button
-                  className='mc-button'
-                  type='button'
-                  onClick={() => setEditor(null)}
-                >
-                  Cancel
-                </button>
-                <button className='mc-button mc-button-primary' type='submit'>
-                  Save draft
-                </button>
               </div>
-            </form>
+            </div>
           )}
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={detail !== null}
-        onOpenChange={(open) => {
-          if (!open) setDetail(null)
-        }}
-      >
-        <DialogContent className='mc-dialog'>
-          <DialogHeader>
-            <DialogTitle>{detail?.title}</DialogTitle>
-            <DialogDescription>{detail?.description}</DialogDescription>
-          </DialogHeader>
-          <p className='mc-detail-note'>
-            Connect with your live account to use this feature in Mailchimp.
-          </p>
-          <div className='mc-dialog-actions'>
-            <button className='mc-button' onClick={() => setDetail(null)}>
-              Close
-            </button>
-            <a
-              className='mc-button mc-button-primary'
-              href='https://login.mailchimp.com/'
-              target='_blank'
-              rel='noreferrer'
-            >
-              Open Mailchimp
-              <ArrowRight size={16} />
-            </a>
-          </div>
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingDelete(null)
-        }}
-      >
-        <DialogContent className='mc-dialog'>
-          <DialogHeader>
-            <DialogTitle>Delete draft?</DialogTitle>
-            <DialogDescription>
-              “{pendingDelete?.name}” will be removed from your saved drafts.
-            </DialogDescription>
-          </DialogHeader>
-          <div className='mc-dialog-actions'>
-            <button
-              className='mc-button'
-              onClick={() => setPendingDelete(null)}
-            >
+          <DialogFooter>
+            <Button variant='outline' onClick={() => setSettingsDraft(null)}>
               Cancel
-            </button>
-            <button
-              className='mc-button mc-button-danger'
+            </Button>
+            <Button
+              disabled={!settingsDraft?.name.trim() || saveMutation.isPending}
               onClick={() => {
-                updateCampaigns(
-                  campaigns.filter(
-                    (campaign) => campaign.id !== pendingDelete?.id
-                  )
+                if (!settingsDraft) return
+                const nextCampaign = withCampaignPatch(
+                  getCurrentCampaign(settingsDraft),
+                  {
+                    name: settingsDraft.name.trim(),
+                    subject: settingsDraft.subject,
+                    previewText: settingsDraft.previewText,
+                    body: settingsDraft.body,
+                  }
                 )
-                setPendingDelete(null)
-                toast.success('Draft deleted')
+                updateCampaignDraft(settingsDraft.id, nextCampaign)
+                saveMutation.mutate({
+                  campaign: nextCampaign,
+                  successMessage: 'Campaign details saved',
+                  afterSave: () => setSettingsDraft(null),
+                })
               }}
             >
-              Delete draft
-            </button>
-          </div>
+              {saveMutation.isPending && (
+                <LoaderCircle className='animate-spin' />
+              )}
+              {saveMutation.isPending ? 'Saving…' : 'Save changes'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleteMutation.isPending) setPendingDelete(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete campaign?</AlertDialogTitle>
+            <AlertDialogDescription>
+              “{pendingDelete?.name}” will be permanently removed from Murika
+              Marketing. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className='bg-destructive text-white hover:bg-destructive/90'
+              disabled={deleteMutation.isPending}
+              onClick={(event) => {
+                event.preventDefault()
+                if (!pendingDelete || pendingDelete.status !== 'draft') return
+                deleteMutation.mutate(pendingDelete)
+              }}
+            >
+              {deleteMutation.isPending && (
+                <LoaderCircle className='animate-spin' />
+              )}
+              {deleteMutation.isPending ? 'Deleting…' : 'Delete campaign'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={pendingDelivery !== null}
+        onOpenChange={(open) => {
+          if (!open && !deliveryMutation.isPending) setPendingDelivery(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingDelivery?.kind === 'schedule'
+                ? 'Schedule this campaign?'
+                : 'Send this campaign now?'}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelivery?.kind === 'schedule' &&
+              pendingDelivery.campaign.scheduledFor
+                ? `“${pendingDelivery.campaign.name}” will be sent to ${pendingDelivery.campaign.recipients.toLocaleString()} recipients on ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(pendingDelivery.campaign.scheduledFor))}.`
+                : `“${pendingDelivery?.campaign.name ?? 'This campaign'}” will be queued for delivery to ${pendingDelivery?.campaign.recipients.toLocaleString() ?? 0} recipients. Review the audience and content before you continue.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deliveryMutation.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={!pendingDelivery || deliveryMutation.isPending}
+              onClick={(event) => {
+                event.preventDefault()
+                if (pendingDelivery) deliveryMutation.mutate(pendingDelivery)
+              }}
+            >
+              {deliveryMutation.isPending && (
+                <LoaderCircle className='animate-spin' />
+              )}
+              {deliveryMutation.isPending
+                ? pendingDelivery?.kind === 'schedule'
+                  ? 'Scheduling…'
+                  : 'Queuing…'
+                : pendingDelivery?.kind === 'schedule'
+                  ? 'Confirm schedule'
+                  : 'Confirm send'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }
