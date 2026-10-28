@@ -46,6 +46,7 @@ function isCampaign(value: unknown): value is Campaign {
     campaign.tags.every((tag) => typeof tag === 'string') &&
     isOptionalString(campaign.templateId) &&
     (campaign.status === 'draft' ||
+      campaign.status === 'sending' ||
       campaign.status === 'scheduled' ||
       campaign.status === 'sent' ||
       campaign.status === 'failed' ||

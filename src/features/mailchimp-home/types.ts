@@ -10,6 +10,7 @@ export type CampaignPage =
 
 export type CampaignStatus =
   | 'draft'
+  | 'sending'
   | 'scheduled'
   | 'sent'
   | 'failed'

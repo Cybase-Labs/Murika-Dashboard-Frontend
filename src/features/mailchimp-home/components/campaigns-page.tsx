@@ -91,6 +91,7 @@ const RATE_FORMATTER = new Intl.NumberFormat(undefined, {
 
 const STATUS_LABELS: Record<CampaignStatus, string> = {
   draft: 'Draft',
+  sending: 'Sending',
   scheduled: 'Scheduled',
   sent: 'Sent',
   failed: 'Failed',
@@ -165,6 +166,8 @@ function StatusBadge({ status }: { status: CampaignStatus }) {
       className={cn(
         'rounded-full px-2.5 py-1 font-medium',
         status === 'draft' && 'bg-muted text-muted-foreground',
+        status === 'sending' &&
+          'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300',
         status === 'scheduled' && 'border-primary/30 bg-primary/10 text-primary'
       )}
     >
@@ -203,8 +206,18 @@ function CampaignActions({
           campaign.status === 'sent' ? onViewReport(campaign) : onOpen(campaign)
         }
       >
-        {campaign.status === 'sent' ? <BarChart3 /> : <Pencil />}
-        {campaign.status === 'sent' ? 'View report' : 'Edit'}
+        {campaign.status === 'sent' ? (
+          <BarChart3 />
+        ) : campaign.status === 'sending' ? (
+          <Clock3 />
+        ) : (
+          <Pencil />
+        )}
+        {campaign.status === 'sent'
+          ? 'View report'
+          : campaign.status === 'sending'
+            ? 'View status'
+            : 'Edit'}
       </Button>
 
       <DropdownMenu>
@@ -218,7 +231,10 @@ function CampaignActions({
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align='end' className='w-[280px] rounded-xl border-slate-200 bg-slate-100 p-2 dark:border-slate-700 dark:bg-slate-900'>
+        <DropdownMenuContent
+          align='end'
+          className='w-[280px] rounded-xl border-slate-200 bg-slate-100 p-2 dark:border-slate-700 dark:bg-slate-900'
+        >
           <div className='rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900/60'>
             <Button
               type='button'
@@ -237,20 +253,32 @@ function CampaignActions({
           </div>
 
           <div className='mt-2 space-y-1 px-1 pb-1'>
-            <DropdownMenuItem onSelect={() => onOpen(campaign)} className='h-9 text-sm'>
+            <DropdownMenuItem
+              onSelect={() => onOpen(campaign)}
+              className='h-9 text-sm'
+            >
               <ExternalLink className='size-4' />
               View in browser
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => onOpen(campaign)} className='h-9 text-sm'>
+            <DropdownMenuItem
+              onSelect={() => onOpen(campaign)}
+              className='h-9 text-sm'
+            >
               <Pencil className='size-4' />
               Rename
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => onOpen(campaign)} className='h-9 text-sm'>
+            <DropdownMenuItem
+              onSelect={() => onOpen(campaign)}
+              className='h-9 text-sm'
+            >
               <UsersRound className='size-4' />
               Share report with your team
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => onDuplicate(campaign)} className='h-9 text-sm'>
+            <DropdownMenuItem
+              onSelect={() => onDuplicate(campaign)}
+              className='h-9 text-sm'
+            >
               <Copy className='size-4' />
               Duplicate
             </DropdownMenuItem>
@@ -646,6 +674,7 @@ export function CampaignsPage({
                 <SelectContent>
                   <SelectItem value='all'>All statuses</SelectItem>
                   <SelectItem value='draft'>Draft</SelectItem>
+                  <SelectItem value='sending'>Sending</SelectItem>
                   <SelectItem value='scheduled'>Scheduled</SelectItem>
                   <SelectItem value='sent'>Sent</SelectItem>
                 </SelectContent>
@@ -1102,6 +1131,8 @@ export function CampaignsPage({
                                         'border-primary bg-primary text-primary-foreground',
                                       campaign.status === 'scheduled' &&
                                         'border-primary/30 bg-primary/10 text-primary',
+                                      campaign.status === 'sending' &&
+                                        'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300',
                                       campaign.status === 'draft' &&
                                         'border-border bg-muted text-foreground'
                                     )}

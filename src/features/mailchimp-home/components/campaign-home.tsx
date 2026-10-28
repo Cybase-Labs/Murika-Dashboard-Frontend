@@ -46,7 +46,10 @@ function formatRelativeDate(value: string) {
 
 function statusLabel(status: Campaign['status']) {
   if (status === 'sent') return 'Sent'
+  if (status === 'sending') return 'Sending'
   if (status === 'scheduled') return 'Scheduled'
+  if (status === 'failed') return 'Failed'
+  if (status === 'cancelled') return 'Cancelled'
   return 'Draft'
 }
 
@@ -164,7 +167,8 @@ export function CampaignHome({
                 onClick={() => onEdit(campaign)}
               >
                 <div className='flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary'>
-                  {campaign.status === 'sent' ? (
+                  {campaign.status === 'sent' ||
+                  campaign.status === 'sending' ? (
                     <Send className='size-4' />
                   ) : (
                     <Mail className='size-4' />
