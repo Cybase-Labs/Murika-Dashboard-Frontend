@@ -1,0 +1,404 @@
+import { useEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { ArrowLeft, Search, X } from 'lucide-react'
+import {
+  contactListApi,
+  contactReadError,
+  contactWriteError,
+  type ExistingUserImportPayload,
+} from '@/api/contact-list'
+import { useAudienceSelection } from './use-contact-list'
+
+const object = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+const label = (value: unknown) =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) : ''
+function total(row: Record<string, unknown>) {
+  for (const key of [
+    'totalMatched',
+    'matchedUsers',
+    'totalUsers',
+    'total',
+    'matched',
+    'eligibleUsers',
+    'eligibleCount',
+  ])
+    if (typeof row[key] === 'number') return row[key] as number
+  return null
+}
+export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
+  const { audiences, audienceId } =
+    useAudienceSelection()
+  const client = useQueryClient()
+  const [search, setSearch] = useState('')
+  const [debounced, setDebounced] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(search), 300)
+    return () => clearTimeout(timer)
+  }, [search])
+  const skillsQuery = useQuery({
+    queryKey: ['skills-import', 'skills', debounced],
+    queryFn: ({ signal }) => contactListApi.importSkills(debounced, signal),
+    retry: false,
+  })
+  const filters = useQuery({
+    queryKey: ['skills-import', 'filters', audienceId],
+    queryFn: ({ signal }) =>
+      contactListApi.importFilterOptions(audienceId, signal),
+    enabled: !!audienceId,
+    retry: false,
+  })
+  const [selected, setSelected] = useState<{ id: string; name: string }[]>([])
+  const [match, setMatch] = useState<'ANY' | 'ALL'>('ANY')
+  const [location, setLocation] = useState('')
+  const [review, setReview] = useState<{
+    payload: ExistingUserImportPayload
+    data: Record<string, unknown>
+  } | null>(null)
+  const [result, setResult] = useState<Record<string, unknown> | null>(null)
+  const [importId, setImportId] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const lock = useRef(false)
+  const audit = useQuery({
+    queryKey: ['skills-import', 'result', importId],
+    queryFn: ({ signal }) => contactListApi.importResult(importId, signal),
+    enabled: !!importId,
+    retry: false,
+  })
+  function reset() {
+    setReview(null)
+    setResult(null)
+    setImportId('')
+    setError('')
+  }
+  function toggle(skill: { id: string; name: string }) {
+    setSelected((previous) =>
+      previous.some((item) => item.id === skill.id)
+        ? previous.filter((item) => item.id !== skill.id)
+        : [...previous, skill]
+    )
+    reset()
+  }
+  async function preview() {
+    if (lock.current || !audienceId || !selected.length) return
+    lock.current = true
+    setBusy(true)
+    setError('')
+    const payload: ExistingUserImportPayload = {
+      source: 'EXISTING_USERS',
+      skillIds: selected.map((item) => item.id),
+      matchMode: match,
+      roleFilters: [],
+      statusFilters: [],
+      includeUserIds: [],
+      excludeUserIds: [],
+      tagIds: [],
+      ...(location ? { location } : {}),
+    }
+    try {
+      const data = await contactListApi.previewExistingUserImport(
+        audienceId,
+        payload
+      )
+      setReview({ payload, data })
+    } catch (cause) {
+      setError(contactWriteError(cause))
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
+  }
+  async function execute() {
+    if (lock.current || !review || !audienceId) return
+    lock.current = true
+    setBusy(true)
+    setError('')
+    try {
+      const response = await contactListApi.executeExistingUserImport(
+        audienceId,
+        review.payload
+      )
+      setResult(response)
+      const id = label(response.importId ?? response.import_id ?? response.id)
+      setImportId(id)
+      if (!id)
+        setError(
+          'The request completed but no import reference was returned. Check Contacts before starting another import.'
+        )
+      void client.invalidateQueries({ queryKey: ['contact-list'] })
+    } catch (cause) {
+      setError(contactWriteError(cause))
+      setReview(null)
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
+  }
+  const skills = skillsQuery.data ?? []
+  const locations = Array.isArray(filters.data?.locations)
+    ? filters.data.locations
+        .map((value) =>
+          typeof value === 'string'
+            ? value
+            : label(object(value).value ?? object(value).name)
+        )
+        .filter(Boolean)
+    : []
+  const rowsValue =
+    review?.data.sample ??
+    review?.data.users ??
+    review?.data.contacts ??
+    review?.data.preview
+  const rows = Array.isArray(rowsValue) ? rowsValue.map(object) : []
+  const count = review ? total(review.data) : null
+  const report = audit.data ?? result
+  return (
+    <section className='mc-app mc-skills-import'>
+      <header>
+        <button className='mc-button' disabled={busy} onClick={onExit}>
+          <ArrowLeft size={17} />
+          Back
+        </button>
+        <div>
+          <h1>Import Murika users by skills</h1>
+          <p>Choose skills → Review contacts → Import</p>
+        </div>
+        <button className='mc-button' disabled={busy} onClick={onExit}>
+          Exit
+        </button>
+      </header>
+      <main>
+        {audiences.isPending && <p role='status'>Loading audiences…</p>}
+        {[audiences, skillsQuery, filters]
+          .filter((query) => query.isError)
+          .map((query, index) => (
+            <p role='alert' key={index}>
+              {contactReadError(query.error)}{' '}
+              <button
+                className='mc-button'
+                onClick={() => void query.refetch()}
+              >
+                Retry
+              </button>
+            </p>
+          ))}
+        {error && <p role='alert'>{error}</p>}
+        {result ? (
+          <section className='mc-skills-card'>
+            <h2>Import request completed</h2>
+            {importId && <p>Import reference: {importId}</p>}
+            {audit.isFetching && <p role='status'>Loading import result…</p>}
+            {audit.isError && (
+              <p role='alert'>
+                {contactReadError(audit.error)}{' '}
+                <button
+                  className='mc-button'
+                  onClick={() => void audit.refetch()}
+                >
+                  Retry result
+                </button>
+              </p>
+            )}
+            <dl>
+              {Object.entries(report ?? {})
+                .filter(
+                  ([, value]) =>
+                    typeof value === 'number' || typeof value === 'string'
+                )
+                .map(([key, value]) => (
+                  <div key={key}>
+                    <dt>{key.replace(/([A-Z])/g, ' $1')}</dt>
+                    <dd>{label(value)}</dd>
+                  </div>
+                ))}
+            </dl>
+            <Link
+              className='mc-button mc-button-primary'
+              to='/mailchimp-dashboard/audience/contacts'
+            >
+              View contacts
+            </Link>
+          </section>
+        ) : (
+          <>
+            <h2>
+              {review ? 'Review matching contacts' : 'Find contacts by skill'}
+            </h2>
+            {!review ? (
+              <div className='mc-skills-layout'>
+                <section className='mc-skills-card'>
+                  <h3>Skills</h3>
+                  <label className='mc-skills-search'>
+                    <Search size={18} />
+                    <input
+                      aria-label='Search skills'
+                      disabled={busy}
+                      placeholder='Search Murika skills'
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                    />
+                  </label>
+                  <div className='mc-skills-options'>
+                    {skillsQuery.isFetching && (
+                      <p role='status'>Loading skills…</p>
+                    )}
+                    {skills.map((skill) => (
+                      <label key={skill.id}>
+                        <input
+                          type='checkbox'
+                          disabled={
+                            busy ||
+                            (selected.length >= 100 &&
+                              !selected.some((item) => item.id === skill.id))
+                          }
+                          checked={selected.some(
+                            (item) => item.id === skill.id
+                          )}
+                          onChange={() => toggle(skill)}
+                        />
+                        {skill.name}
+                      </label>
+                    ))}
+                    {!skillsQuery.isFetching && !skills.length && (
+                      <p>No skills found.</p>
+                    )}
+                  </div>
+                </section>
+                <section className='mc-skills-card'>
+                  <h3>Selected skills ({selected.length})</h3>
+                  <div className='mc-skills-chips'>
+                    {selected.map((skill) => (
+                      <button
+                        disabled={busy}
+                        key={skill.id}
+                        onClick={() => toggle(skill)}
+                      >
+                        {skill.name}
+                        <X size={14} />
+                      </button>
+                    ))}
+                  </div>
+                  <fieldset disabled={busy}>
+                    <legend>Match users with</legend>
+                    {(['ANY', 'ALL'] as const).map((value) => (
+                      <label key={value}>
+                        <input
+                          type='radio'
+                          checked={match === value}
+                          onChange={() => setMatch(value)}
+                        />
+                        {value === 'ANY'
+                          ? 'Any selected skill'
+                          : 'All selected skills'}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <label className='mc-skills-location'>
+                    Location
+                    <input
+                      disabled={busy}
+                      list='murika-import-locations'
+                      value={location}
+                      placeholder='All locations'
+                      onChange={(event) => setLocation(event.target.value)}
+                    />
+                    <datalist id='murika-import-locations'>
+                      {locations.map((value) => (
+                        <option key={value} value={value} />
+                      ))}
+                    </datalist>
+                  </label>
+                </section>
+              </div>
+            ) : (
+              <section className='mc-skills-card mc-skills-results'>
+                <h3>
+                  {count === null
+                    ? 'Import preview'
+                    : `${count} matching users`}
+                </h3>
+                <p>
+                  Skills: {selected.map((item) => item.name).join(', ')} · Match{' '}
+                  {match.toLowerCase()}
+                  {location ? ` · ${location}` : ''}
+                </p>
+                <p>
+                  Import includes all users matching these filters. Any rows
+                  below are a preview and may not be the complete list.
+                </p>
+                <dl>
+                  {Object.entries(review.data)
+                    .filter(([, value]) => typeof value === 'number')
+                    .map(([key, value]) => (
+                      <div key={key}>
+                        {key.replace(/([A-Z])/g, ' $1')}: {label(value)}
+                      </div>
+                    ))}
+                </dl>
+                {rows.length > 0 && (
+                  <div className='mc-skills-table-scroll'>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Name</th>
+                          <th>Email address</th>
+                          <th>Location</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((row, index) => (
+                          <tr key={index}>
+                            <td>
+                              {label(row.name) ||
+                                [
+                                  label(row.firstName ?? row.first_name),
+                                  label(row.lastName ?? row.last_name),
+                                ].join(' ')}
+                            </td>
+                            <td>{label(row.email)}</td>
+                            <td>{label(row.location)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                <button
+                  disabled={busy}
+                  className='mc-button'
+                  onClick={() => setReview(null)}
+                >
+                  Edit filters
+                </button>
+              </section>
+            )}
+            <footer>
+              <span>
+                New contacts are not automatically subscribed to marketing
+                emails.
+              </span>
+              <button
+                className='mc-button mc-button-primary'
+                disabled={
+                  busy ||
+                  !audienceId ||
+                  !selected.length ||
+                  (review !== null && count === 0)
+                }
+                onClick={() => void (review ? execute() : preview())}
+              >
+                {busy
+                  ? 'Processing…'
+                  : review
+                    ? 'Import contacts'
+                    : 'Review contacts'}
+              </button>
+            </footer>
+          </>
+        )}
+      </main>
+    </section>
+  )
+}
