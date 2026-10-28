@@ -35,39 +35,9 @@ import {
   Radio,
   Mail,
   Megaphone,
+  LayoutTemplate,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
-
-export const mailchimpSidebarData: SidebarData = {
-  user: {
-    name: 'satnaing',
-    email: 'satnaingdev@gmail.com',
-    avatar: '/avatars/shadcn.jpg',
-  },
-  teams: [],
-  navGroups: [
-    {
-      title: 'General',
-      items: [
-        {
-          title: 'Home',
-          url: '/mailchimp-dashboard',
-          icon: LayoutDashboard,
-        },
-        {
-          title: 'Campaigns',
-          url: '/mailchimp-dashboard',
-          icon: Megaphone,
-        },
-        {
-          title: 'Audience',
-          url: '/mailchimp-dashboard',
-          icon: UsersRound,
-        },
-      ],
-    },
-  ],
-}
 
 export const sidebarData: SidebarData = {
   user: {
@@ -220,9 +190,39 @@ export const sidebarData: SidebarData = {
           url: '/payments',
         },
         {
-          title: 'Mailchimp Dashboard',
+          title: 'Murika mail system',
           icon: Mail,
-          url: '/mailchimp-dashboard',
+          items: [
+            {
+              title: 'Overview',
+              url: '/mailchimp-dashboard?tab=home',
+              icon: LayoutDashboard,
+            },
+            {
+              title: 'Campaigns',
+              url: '/mailchimp-dashboard?tab=campaigns&page=overview',
+              icon: Megaphone,
+              items: [
+                {
+                  title: 'Templates',
+                  url: '/mailchimp-dashboard?tab=campaigns&page=templates',
+                  icon: LayoutTemplate,
+                },
+              ],
+            },
+            {
+              title: 'Audience',
+              url: '/mailchimp-dashboard/audience/contacts',
+              icon: UsersRound,
+              items: [
+                {
+                  title: 'Tags',
+                  url: '/mailchimp-dashboard/audience/tags',
+                  icon: TagIcon,
+                },
+              ],
+            },
+          ],
         },
         {
           title: 'Support',
