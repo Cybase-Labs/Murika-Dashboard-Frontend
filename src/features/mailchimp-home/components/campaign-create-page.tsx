@@ -7,7 +7,6 @@ import {
   Copy,
   LoaderCircle,
   Mail,
-  UsersRound,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -15,13 +14,6 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import type {
   Campaign,
   CampaignAudience,
@@ -80,10 +72,6 @@ function createDefaultCampaignName() {
   return `Email Campaign - ${formattedDate}`
 }
 
-function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
-}
-
 function formatSentDate(campaign: Campaign) {
   const rawDate = campaign.sentAt ?? campaign.updatedAt
   const date = new Date(rawDate)
@@ -137,7 +125,6 @@ function RecentCampaignPreview({
 export function CampaignCreatePage({
   campaigns,
   audiences,
-  loadingAudiences = false,
   submitting = false,
   onBegin,
   onReplicate,
@@ -145,21 +132,8 @@ export function CampaignCreatePage({
 }: CampaignCreatePageProps) {
   const [campaignType, setCampaignType] = useState<CampaignType>('regular')
   const [campaignName, setCampaignName] = useState(createDefaultCampaignName)
-  const [audienceId, setAudienceId] = useState('')
-  const [senderName, setSenderName] = useState('')
-  const [senderEmail, setSenderEmail] = useState('')
-  const [replyToEmail, setReplyToEmail] = useState('')
-
-  const selectedAudience = audiences.find(
-    (audience) => audience.id === audienceId
-  )
-  const formIsValid = Boolean(
-    campaignName.trim() &&
-    selectedAudience &&
-    senderName.trim() &&
-    isValidEmail(senderEmail) &&
-    isValidEmail(replyToEmail)
-  )
+  const defaultAudience = audiences[0] ?? null
+  const formIsValid = Boolean(campaignName.trim())
 
   const recentCampaigns = useMemo(
     () =>
@@ -176,24 +150,15 @@ export function CampaignCreatePage({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!formIsValid || !selectedAudience || submitting) return
+    if (!formIsValid || submitting) return
 
     onBegin({
       name: campaignName.trim(),
       type: campaignType,
-      audienceId: selectedAudience.id,
-      senderName: senderName.trim(),
-      senderEmail: senderEmail.trim(),
-      replyToEmail: replyToEmail.trim(),
+      audienceId: defaultAudience?.id ?? 'default-audience',
+      senderName: defaultAudience?.senderName ?? 'Murika Community',
+      senderEmail: defaultAudience?.senderEmail ?? 'community@murika.rw',
     })
-  }
-
-  function selectAudience(nextAudienceId: string) {
-    const audience = audiences.find((item) => item.id === nextAudienceId)
-    setAudienceId(audience?.id ?? '')
-    setSenderName(audience?.senderName ?? '')
-    setSenderEmail(audience?.senderEmail ?? '')
-    setReplyToEmail(audience?.replyToEmail ?? '')
   }
 
   return (
@@ -294,129 +259,10 @@ export function CampaignCreatePage({
               </p>
             </div>
 
-            <div className='rounded-xl border bg-card p-5 shadow-xs sm:p-6'>
-              <div className='flex items-start gap-3'>
-                <span className='grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground'>
-                  <UsersRound className='size-5' aria-hidden='true' />
-                </span>
-                <div>
-                  <h2 className='font-semibold'>Audience and sender</h2>
-                  <p className='mt-1 text-sm text-muted-foreground'>
-                    Choose who will receive this email, then confirm the sender
-                    details shown in their inbox.
-                  </p>
-                </div>
-              </div>
-
-              <div className='mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]'>
-                <div className='space-y-2'>
-                  <Label htmlFor='campaign-audience'>Audience</Label>
-                  <Select
-                    value={audienceId}
-                    onValueChange={selectAudience}
-                    disabled={loadingAudiences || submitting}
-                  >
-                    <SelectTrigger
-                      id='campaign-audience'
-                      className='h-11 w-full bg-background'
-                      aria-label='Campaign audience'
-                    >
-                      <SelectValue
-                        placeholder={
-                          loadingAudiences
-                            ? 'Loading audiences…'
-                            : 'Choose an audience'
-                        }
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {audiences.map((audience) => (
-                        <SelectItem key={audience.id} value={audience.id}>
-                          {audience.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {!loadingAudiences && audiences.length === 0 && (
-                    <p className='text-sm text-destructive' role='status'>
-                      No audiences are available. Add an audience before
-                      creating a campaign.
-                    </p>
-                  )}
-                </div>
-                <div className='space-y-2'>
-                  <Label htmlFor='campaign-recipient-count'>Recipients</Label>
-                  <Input
-                    id='campaign-recipient-count'
-                    value={
-                      selectedAudience
-                        ? selectedAudience.recipientCount.toLocaleString()
-                        : '—'
-                    }
-                    readOnly
-                    className='h-11 bg-muted/40 tabular-nums'
-                    aria-describedby='campaign-recipient-help'
-                  />
-                  <p
-                    id='campaign-recipient-help'
-                    className='text-xs text-muted-foreground'
-                  >
-                    Synced from your audience.
-                  </p>
-                </div>
-              </div>
-
-              <div className='my-5 border-t' />
-
-              <div className='grid gap-4 sm:grid-cols-2'>
-                <div className='space-y-2 sm:col-span-2'>
-                  <Label htmlFor='campaign-sender-name'>Sender name</Label>
-                  <Input
-                    id='campaign-sender-name'
-                    value={senderName}
-                    onChange={(event) => setSenderName(event.target.value)}
-                    placeholder='Murika Community'
-                    maxLength={120}
-                    disabled={!selectedAudience || submitting}
-                  />
-                </div>
-                <div className='space-y-2'>
-                  <Label htmlFor='campaign-sender-email'>Sender email</Label>
-                  <Input
-                    id='campaign-sender-email'
-                    type='email'
-                    value={senderEmail}
-                    onChange={(event) => setSenderEmail(event.target.value)}
-                    placeholder='community@murika.rw'
-                    disabled={!selectedAudience || submitting}
-                    aria-invalid={
-                      senderEmail.length > 0 && !isValidEmail(senderEmail)
-                    }
-                  />
-                </div>
-                <div className='space-y-2'>
-                  <Label htmlFor='campaign-reply-to-email'>
-                    Reply-to email
-                  </Label>
-                  <Input
-                    id='campaign-reply-to-email'
-                    type='email'
-                    value={replyToEmail}
-                    onChange={(event) => setReplyToEmail(event.target.value)}
-                    placeholder='community@murika.rw'
-                    disabled={!selectedAudience || submitting}
-                    aria-invalid={
-                      replyToEmail.length > 0 && !isValidEmail(replyToEmail)
-                    }
-                  />
-                </div>
-              </div>
-            </div>
-
             <Button
               type='submit'
               size='lg'
-              disabled={!formIsValid || loadingAudiences || submitting}
+              disabled={!formIsValid || submitting}
             >
               {submitting ? (
                 <LoaderCircle className='animate-spin' aria-hidden='true' />

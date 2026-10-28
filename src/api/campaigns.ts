@@ -14,9 +14,13 @@ import type {
   CampaignTrackingDTO,
   CampaignType,
   CreateCampaignDTO,
+  CreateTemplateDTO,
+  EmailTemplateDTO,
+  EmailTemplateFormat,
   ScheduleCampaignDTO,
   TestCampaignDTO,
   UpdateCampaignDTO,
+  UpdateTemplateDTO,
 } from './types/campaigns'
 
 const CAMPAIGNS_URL = '/v1/marketing/campaigns'
@@ -98,9 +102,7 @@ export function unwrapMarketingList(
 
     const record = current
     const candidates = [...listKeys, 'items', 'results']
-    const key = candidates.find((candidate) =>
-      Array.isArray(record[candidate])
-    )
+    const key = candidates.find((candidate) => Array.isArray(record[candidate]))
     if (key) return record[key] as unknown[]
 
     const nestedKey = candidates.find((candidate) =>
@@ -399,21 +401,51 @@ export function normalizeAudienceList(value: unknown): AudienceDTO[] {
     .filter((audience): audience is AudienceDTO => audience !== null)
 }
 
-export function normalizeContact(value: unknown): import('./types/campaigns').MarketingContactDTO | null {
+export function normalizeContact(
+  value: unknown
+): import('./types/campaigns').MarketingContactDTO | null {
   const payload = unwrapMarketingPayload(value)
   if (!isRecord(payload)) return null
 
   const nested = payload.contact ?? payload.item ?? payload.data
-  if (nested !== undefined && nested !== payload) return normalizeContact(nested)
+  if (nested !== undefined && nested !== payload)
+    return normalizeContact(nested)
 
-  const id = readString(payload, 'id', 'contactId', 'contact_id', 'uuid')
-  const email = readString(payload, 'email', 'emailAddress', 'email_address')
+  const profileCandidate =
+    payload.profile ??
+    payload.user ??
+    payload.creativeProfile ??
+    payload.creative_profile ??
+    payload.account
+  const profile = isRecord(profileCandidate) ? profileCandidate : null
+
+  const id = readString(
+    payload,
+    'id',
+    'contactId',
+    'contact_id',
+    'marketingContactId',
+    'marketing_contact_id',
+    'uuid'
+  )
+  const email =
+    readString(payload, 'email', 'emailAddress', 'email_address') ??
+    (profile
+      ? readString(profile, 'email', 'emailAddress', 'email_address')
+      : undefined)
   if (!id || !email) return null
 
-  const firstName = readString(payload, 'firstName', 'first_name')
-  const lastName = readString(payload, 'lastName', 'last_name')
+  const firstName =
+    readString(payload, 'firstName', 'first_name') ??
+    (profile ? readString(profile, 'firstName', 'first_name') : undefined)
+  const lastName =
+    readString(payload, 'lastName', 'last_name') ??
+    (profile ? readString(profile, 'lastName', 'last_name') : undefined)
   const fullName =
-    readString(payload, 'fullName', 'full_name') ??
+    readString(payload, 'fullName', 'full_name', 'name', 'names') ??
+    (profile
+      ? readString(profile, 'fullName', 'full_name', 'name', 'names')
+      : undefined) ??
     (([firstName, lastName].filter(Boolean).join(' ') || undefined) as
       | string
       | undefined)
@@ -425,7 +457,9 @@ export function normalizeContact(value: unknown): import('./types/campaigns').Ma
     ...(firstName ? { firstName } : {}),
     ...(lastName ? { lastName } : {}),
     ...(fullName ? { fullName } : {}),
-    ...(readString(payload, 'status') ? { status: readString(payload, 'status') } : {}),
+    ...(readString(payload, 'status')
+      ? { status: readString(payload, 'status') }
+      : {}),
     ...(readString(payload, 'createdAt', 'created_at')
       ? { createdAt: readString(payload, 'createdAt', 'created_at') }
       : {}),
@@ -435,15 +469,55 @@ export function normalizeContact(value: unknown): import('./types/campaigns').Ma
   }
 }
 
+/**
+ * The marketing service has returned contacts inside different envelope keys
+ * over time. Walk the response and keep every object that can be normalized as
+ * a contact instead of treating an unfamiliar envelope as an empty list.
+ */
+function findContacts(
+  value: unknown,
+  depth = 0
+): import('./types/campaigns').MarketingContactDTO[] {
+  if (depth > 8 || value === null || value === undefined) return []
+
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => findContacts(item, depth + 1))
+  }
+
+  if (!isRecord(value)) return []
+
+  const contact = normalizeContact(value)
+  if (contact) return [contact]
+
+  return Object.values(value).flatMap((item) => findContacts(item, depth + 1))
+}
+
 export function normalizeContactList(
   value: unknown
 ): import('./types/campaigns').MarketingContactDTO[] {
-  return unwrapMarketingList(value, ['contacts', 'items'])
+  const knownList = unwrapMarketingList(value, [
+    'contacts',
+    'items',
+    'records',
+    'rows',
+    'subscribers',
+    'members',
+  ])
     .map(normalizeContact)
     .filter(
       (contact): contact is import('./types/campaigns').MarketingContactDTO =>
         contact !== null
     )
+
+  const contacts = knownList.length > 0 ? knownList : findContacts(value)
+  const uniqueContacts = new Map<
+    string,
+    import('./types/campaigns').MarketingContactDTO
+  >()
+  for (const contact of contacts) {
+    uniqueContacts.set(contact.id, contact)
+  }
+  return [...uniqueContacts.values()]
 }
 
 function normalizeRecipient(value: unknown): CampaignRecipientDTO | null {
@@ -563,7 +637,13 @@ export function normalizeChecklist(value: unknown): CampaignChecklistDTO {
 export function normalizeCampaignReport(value: unknown): CampaignReportDTO {
   const payload = unwrapMarketingPayload(value)
   const outer = isRecord(payload) ? payload : {}
-  const nested = isRecord(outer.report) ? outer.report : outer
+  const reportCandidate =
+    outer.report ??
+    outer.analytics ??
+    outer.metrics ??
+    outer.summary ??
+    outer.stats
+  const nested = isRecord(reportCandidate) ? reportCandidate : outer
 
   return {
     ...nested,
@@ -600,14 +680,44 @@ function normalizeReportNumbers(
   | 'clickRate'
 > {
   const fields = {
-    totalRecipients: ['totalRecipients', 'total_recipients', 'recipients'],
+    totalRecipients: [
+      'totalRecipients',
+      'total_recipients',
+      'recipientCount',
+      'recipient_count',
+      'recipients',
+    ],
     queued: ['queued', 'queuedCount', 'queued_count'],
     sent: ['sent', 'sentCount', 'sent_count'],
-    delivered: ['delivered', 'deliveredCount', 'delivered_count'],
+    delivered: [
+      'delivered',
+      'deliveredCount',
+      'delivered_count',
+      'deliveredRecipients',
+      'delivered_recipients',
+    ],
     bounced: ['bounced', 'bounceCount', 'bounce_count'],
     failed: ['failed', 'failedCount', 'failed_count'],
-    opened: ['opened', 'openCount', 'open_count', 'uniqueOpens'],
-    clicked: ['clicked', 'clickCount', 'click_count', 'uniqueClicks'],
+    opened: [
+      'opened',
+      'openedCount',
+      'opened_count',
+      'openCount',
+      'open_count',
+      'uniqueOpens',
+      'unique_opens',
+      'uniqueOpened',
+      'unique_opened',
+    ],
+    clicked: [
+      'clicked',
+      'clickedCount',
+      'clicked_count',
+      'clickCount',
+      'click_count',
+      'uniqueClicks',
+      'unique_clicks',
+    ],
     unsubscribed: ['unsubscribed', 'unsubscribeCount', 'unsubscribe_count'],
     openRate: ['openRate', 'open_rate'],
     clickRate: ['clickRate', 'click_rate'],
@@ -647,15 +757,53 @@ export function normalizeCampaignAction(
   }
 }
 
-export function normalizeTemplate(value: unknown): import('./types/campaigns').EmailTemplateDTO | null {
+function normalizeTemplateFormat(value: unknown): EmailTemplateFormat {
+  const format = typeof value === 'string' ? value.trim().toUpperCase() : ''
+  return format === 'HTML' ? 'HTML' : 'DESIGN'
+}
+
+function readTemplateText(
+  record: Record<string, unknown>,
+  ...keys: string[]
+): string | undefined {
+  for (const key of keys) {
+    const value = record[key]
+    if (typeof value === 'string') return value
+  }
+  return undefined
+}
+
+function normalizeTemplateEditorJson(
+  record: Record<string, unknown>
+): import('./types/campaigns').CampaignEditorJson | undefined {
+  const value = record.editorJson ?? record.editor_json
+  if (isRecord(value)) return value
+
+  if (typeof value === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(value)
+      if (isRecord(parsed)) return parsed
+    } catch {
+      // Some older responses returned invalid JSON strings. Treat them as
+      // absent instead of failing the complete template list.
+    }
+  }
+
+  return undefined
+}
+
+export function normalizeTemplate(value: unknown): EmailTemplateDTO | null {
   const payload = unwrapMarketingPayload(value)
   if (!isRecord(payload)) return null
 
   const nested = payload.template ?? payload.item ?? payload.data
-  if (nested !== undefined && nested !== payload) return normalizeTemplate(nested)
+  if (nested !== undefined && nested !== payload)
+    return normalizeTemplate(nested)
 
   const id = readString(payload, 'id', 'templateId', 'template_id', 'uuid')
   if (!id) return null
+
+  const editorJson = normalizeTemplateEditorJson(payload)
 
   return {
     ...payload,
@@ -663,17 +811,16 @@ export function normalizeTemplate(value: unknown): import('./types/campaigns').E
     name:
       readString(payload, 'name', 'title', 'templateName', 'template_name') ??
       'Untitled template',
-    category: readString(payload, 'category', 'type') ?? null,
-    description:
-      readString(payload, 'description', 'summary', 'details') ?? null,
-    eyebrow: readString(payload, 'eyebrow', 'tagline') ?? null,
-    headline: readString(payload, 'headline', 'subject', 'title') ?? null,
-    body:
-      readString(payload, 'body', 'content', 'html', 'htmlContent', 'html_content') ??
-      null,
-    html: readString(payload, 'html', 'htmlContent', 'html_content') ?? null,
-    text: readString(payload, 'text', 'plainText', 'plain_text') ?? null,
-    accent: readString(payload, 'accent', 'theme', 'color') ?? null,
+    category: readString(payload, 'category') ?? null,
+    folder: readString(payload, 'folder') ?? null,
+    format: normalizeTemplateFormat(
+      payload.format ?? payload.templateFormat ?? payload.template_format
+    ),
+    editorJson: editorJson ?? null,
+    html:
+      readTemplateText(payload, 'html', 'htmlContent', 'html_content') ?? null,
+    plainText:
+      readTemplateText(payload, 'plainText', 'plain_text', 'text') ?? null,
     ...(readString(payload, 'createdAt', 'created_at')
       ? { createdAt: readString(payload, 'createdAt', 'created_at') }
       : {}),
@@ -683,13 +830,10 @@ export function normalizeTemplate(value: unknown): import('./types/campaigns').E
   }
 }
 
-export function normalizeTemplateList(value: unknown): import('./types/campaigns').EmailTemplateDTO[] {
+export function normalizeTemplateList(value: unknown): EmailTemplateDTO[] {
   return unwrapMarketingList(value, ['templates', 'items'])
     .map(normalizeTemplate)
-    .filter(
-      (template): template is import('./types/campaigns').EmailTemplateDTO =>
-        template !== null
-    )
+    .filter((template): template is EmailTemplateDTO => template !== null)
 }
 
 function requireCampaign(value: unknown, operation: string): CampaignDTO {
@@ -828,24 +972,58 @@ export async function getCampaignReport(
   return normalizeCampaignReport(response.data)
 }
 
+export async function getCampaignAnalytics(
+  id: string
+): Promise<CampaignReportDTO> {
+  const response = await apiClient.get<unknown>(
+    `${CAMPAIGNS_URL}/${id}/analytics`
+  )
+  return normalizeCampaignReport(response.data)
+}
+
 export async function listAudiences(): Promise<AudienceDTO[]> {
   const response = await apiClient.get<unknown>(AUDIENCES_URL)
   return normalizeAudienceList(response.data)
 }
 
-export async function listContacts(): Promise<import('./types/campaigns').MarketingContactDTO[]> {
-  const response = await apiClient.get<unknown>(CONTACTS_URL)
+export async function listContacts(): Promise<
+  import('./types/campaigns').MarketingContactDTO[]
+> {
+  const response = await apiClient.get<unknown>(CONTACTS_URL, {
+    // Contacts change frequently. A unique URL avoids a cached 304 while also
+    // keeping this a simple CORS request with no extra request headers.
+    params: { _t: Date.now() },
+  })
   return normalizeContactList(response.data)
 }
 
-export async function listTemplates(): Promise<import('./types/campaigns').EmailTemplateDTO[]> {
+export async function listTemplates(): Promise<EmailTemplateDTO[]> {
   const response = await apiClient.get<unknown>(TEMPLATES_URL)
   return normalizeTemplateList(response.data)
 }
 
 export async function createTemplate(
-  dto: import('./types/campaigns').CreateTemplateDTO
-): Promise<import('./types/campaigns').EmailTemplateDTO | null> {
+  dto: CreateTemplateDTO
+): Promise<EmailTemplateDTO | null> {
   const response = await apiClient.post<unknown>(TEMPLATES_URL, dto)
   return normalizeTemplate(response.data)
+}
+
+export async function getTemplate(id: string): Promise<EmailTemplateDTO> {
+  const response = await apiClient.get<unknown>(`${TEMPLATES_URL}/${id}`)
+  const template = normalizeTemplate(response.data)
+  if (template) return template
+  throw new TypeError('Murika get template response did not contain a template')
+}
+
+export async function updateTemplate(
+  id: string,
+  dto: UpdateTemplateDTO
+): Promise<EmailTemplateDTO | null> {
+  const response = await apiClient.patch<unknown>(`${TEMPLATES_URL}/${id}`, dto)
+  return normalizeTemplate(response.data)
+}
+
+export async function deleteTemplate(id: string): Promise<void> {
+  await apiClient.delete(`${TEMPLATES_URL}/${id}`)
 }

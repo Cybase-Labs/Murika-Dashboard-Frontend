@@ -35,6 +35,7 @@ import {
   Radio,
   Mail,
   Megaphone,
+  LayoutTemplate,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -199,8 +200,15 @@ export const sidebarData: SidebarData = {
             },
             {
               title: 'Campaigns',
-              url: '/mailchimp-dashboard?tab=campaigns',
+              url: '/mailchimp-dashboard?tab=campaigns&page=overview',
               icon: Megaphone,
+              items: [
+                {
+                  title: 'Templates',
+                  url: '/mailchimp-dashboard?tab=campaigns&page=templates',
+                  icon: LayoutTemplate,
+                },
+              ],
             },
             {
               title: 'Audience',

@@ -170,6 +170,14 @@ export function toCampaign(
     replyToEmail: campaign.replyToEmail ?? audience?.replyToEmail ?? '',
     audienceId,
     audienceName: campaign.audience?.name ?? audience?.name ?? 'Audience',
+    ...(campaign.targeting
+      ? {
+          targeting: {
+            type: campaign.targeting.type,
+            contactIds: campaign.targeting.contactIds,
+          },
+        }
+      : {}),
     recipients:
       campaign.recipientCount ??
       audience?.recipientCount ??
@@ -203,10 +211,10 @@ export function toCreateCampaignDto(
     type: toApiType(input.type),
     folder: 'Drafts',
     audienceId: input.audienceId,
-    targeting: { type: 'ALL' },
+    targeting: { type: 'FILTERED', contactIds: [] },
     senderName: input.senderName.trim(),
     senderEmail: input.senderEmail.trim(),
-    replyToEmail: input.replyToEmail.trim(),
+    replyToEmail: input.senderEmail.trim(),
     tracking: { openTracking: true, clickTracking: true },
   }
 }
@@ -219,9 +227,10 @@ export function toUpdateCampaignDto(campaign: Campaign): UpdateCampaignDTO {
     type: toApiType(campaign.type),
     folder: campaign.folder.trim() || undefined,
     audienceId: campaign.audienceId || undefined,
+    targeting: campaign.targeting ?? { type: 'FILTERED', contactIds: [] },
     senderName: campaign.fromName.trim(),
     senderEmail: campaign.fromEmail.trim(),
-    replyToEmail: campaign.replyToEmail.trim(),
+    replyToEmail: campaign.fromEmail.trim(),
     subject: campaign.subject,
     previewText: campaign.previewText,
     plainText: campaign.body,

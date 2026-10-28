@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type FormEvent,
 } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   Download,
   Search,
@@ -23,6 +24,8 @@ import {
   Trash2,
   RotateCcw,
 } from 'lucide-react'
+import { listContacts } from '@/api/campaigns'
+import type { MarketingContactDTO } from '@/api/types/campaigns'
 import {
   Dialog,
   DialogContent,
@@ -54,43 +57,40 @@ type Contact = {
   added: string
   changed: string
 }
-const initialContacts: Contact[] = [
-  ['candy.basomingera@rcb.rw', 'Candy Basomingera', 'Candy Basomingera'],
-  ['fatuma.nzage@imbank.co.rw', 'Fatuma Nzage', 'Fatuma Nzage'],
-  [
-    'enshimiyimana@ogs.gov.rw',
-    'Emmanuel Nshimiyimana',
-    'Emmanuel Nshimiyimana',
-  ],
-  ['flora.limukii@spironet.com', 'Flora Limkii', 'Flora Limkii'],
-  ['arunkumarbhandari@spironet.com', 'Arun Bhandari', 'Arun Bhandari'],
-  ['abyuma@minict.gov.rw', 'Arnold BYUMA', 'Arnold BYUMA'],
-  ['benigne.atete@spironet.com', 'Atete Benigne', 'Atete Benigne'],
-  ['sirelkhatim@ilo.org', 'Fatima Elsanousi', 'Fatima'],
-  ['sage.umutoniwabo@trac.africa', 'Umutoniwabo Sage', 'Umutoniwabo Sage'],
-  ['r.ndatinya@irembo.com', 'Ronald Ndatinya', 'Ronald Ndatinya'],
-  ['mirimo@ilo.org', 'Mirimo Germain', 'Mirimo Germain'],
-].map(([email, first, last]) => ({
-  email,
-  first,
-  last,
-  address: '',
-  phone: '',
-  birthday: '',
-  company: '',
-  status: 'Subscribed',
-  tag:
-    email === 'enshimiyimana@ogs.gov.rw'
-      ? 'Member|End year email|63 Signal'
-      : 'Contact Import December 24 2025 12:05 pm|End year email|63 Signal',
-  source: 'Import',
-  rating: email === 'arunkumarbhandari@spironet.com' ? '1' : '2',
-  added:
-    email === 'enshimiyimana@ogs.gov.rw'
-      ? '04/15/2025 3:52 AM'
-      : '12/24/2025 4:50 AM',
-  changed: '07/20/2026 10:00 AM',
-}))
+
+function contactString(contact: MarketingContactDTO, key: string) {
+  const value = contact[key]
+  return typeof value === 'string' ? value : ''
+}
+
+function toContact(contact: MarketingContactDTO): Contact {
+  const status =
+    contactString(contact, 'subscriptionStatus') || contact.status || ''
+  return {
+    email: contact.email || '',
+    first: contact.firstName || '',
+    last: contact.lastName || '',
+    address: contactString(contact, 'location'),
+    phone: contactString(contact, 'phone'),
+    birthday: contactString(contact, 'birthday'),
+    company: contactString(contact, 'company'),
+    status: status
+      ? status
+          .toLowerCase()
+          .replace(/_/g, ' ')
+          .replace(/^./, (letter: string) => letter.toUpperCase())
+      : 'Non-subscribed',
+    tag: Array.isArray(contact.tagIds) ? contact.tagIds.join('|') : '',
+    source: contactString(contact, 'consentSource') || 'API',
+    rating: '0',
+    added: contact.createdAt
+      ? new Date(contact.createdAt).toLocaleString()
+      : '',
+    changed: contact.updatedAt
+      ? new Date(contact.updatedAt).toLocaleString()
+      : '',
+  }
+}
 const columns = {
   email: 'Email Address',
   first: 'First Name',
@@ -120,42 +120,6 @@ const columnWidths: Record<keyof Contact, number> = {
   rating: 180,
   added: 200,
   changed: 200,
-}
-function readContacts(): Contact[] {
-  try {
-    const saved: unknown = JSON.parse(
-      localStorage.getItem('murika-mailchimp-contacts') || 'null'
-    )
-    if (
-      Array.isArray(saved) &&
-      saved.every(
-        (item) =>
-          item &&
-          [
-            'email',
-            'first',
-            'last',
-            'address',
-            'phone',
-            'status',
-            'tag',
-            'source',
-          ].every((key) => typeof item[key] === 'string')
-      )
-    )
-      return saved.map((item) => ({
-        ...item,
-        birthday: typeof item.birthday === 'string' ? item.birthday : '',
-        company: typeof item.company === 'string' ? item.company : '',
-        source: item.source === 'Manual' ? 'Admin Add' : item.source,
-        rating: item.rating ?? '0',
-        added: item.added ?? '',
-        changed: item.changed ?? '',
-      }))
-  } catch {
-    /* Use reference contacts if storage is unavailable. */
-  }
-  return initialContacts
 }
 const referenceTags = [
   'testing tag',
@@ -222,7 +186,11 @@ export function AudienceContacts({
   onAnalytics: () => void
   onManageTags: () => void
 }) {
-  const [contacts, setContacts] = useState(readContacts)
+  const contactsQuery = useQuery({
+    queryKey: ['marketing', 'contacts'],
+    queryFn: listContacts,
+  })
+  const [contacts, setContacts] = useState<Contact[]>([])
   const scrollRef = useRef<HTMLDivElement>(null)
   const tableRef = useRef<HTMLTableElement>(null)
   const [tableWidth, setTableWidth] = useState(0)
@@ -232,6 +200,9 @@ export function AudienceContacts({
   const [addressDirection, setAddressDirection] = useState<'asc' | 'desc'>(
     'asc'
   )
+  useEffect(() => {
+    if (contactsQuery.data) setContacts(contactsQuery.data.map(toContact))
+  }, [contactsQuery.data])
   useEffect(() => {
     const table = tableRef.current
     if (!table) return
@@ -551,6 +522,14 @@ export function AudienceContacts({
         </DropdownMenu>
       </div>
       <main id='mc-contacts-main' className='mc-contacts-content'>
+        {contactsQuery.isLoading && (
+          <p className='mb-4 text-sm text-slate-500'>Loading contacts…</p>
+        )}
+        {contactsQuery.isError && (
+          <p role='alert' className='mb-4 text-sm text-red-600'>
+            Unable to load contacts from Murika. Please sign in again and retry.
+          </p>
+        )}
         <div className='mc-contact-filters'>
           <label className='mc-contact-search'>
             <Search size={19} />

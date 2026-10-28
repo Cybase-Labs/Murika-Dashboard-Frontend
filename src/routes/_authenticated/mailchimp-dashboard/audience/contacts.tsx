@@ -4,5 +4,5 @@ import { MailchimpHome } from '@/features/mailchimp-home'
 export const Route = createFileRoute(
   '/_authenticated/mailchimp-dashboard/audience/contacts'
 )({
-  component: () => <MailchimpHome view='Audience' />,
+  component: () => <MailchimpHome />,
 })

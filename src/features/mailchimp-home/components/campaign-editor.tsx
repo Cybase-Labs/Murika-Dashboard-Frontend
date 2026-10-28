@@ -20,6 +20,7 @@ import {
   Settings2,
   UsersRound,
 } from 'lucide-react'
+import type { MarketingContactDTO } from '@/api/types/campaigns'
 import { cn } from '@/lib/utils'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -39,7 +40,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import type { MarketingContactDTO } from '@/api/types/campaigns'
 import type { Campaign, CampaignAudience } from '../types'
 
 type CampaignEditorProps = {
@@ -48,6 +48,7 @@ type CampaignEditorProps = {
   contacts?: MarketingContactDTO[]
   loadingAudiences?: boolean
   loadingContacts?: boolean
+  contactsError?: boolean
   saving?: boolean
   sending?: boolean
   scheduling?: boolean
@@ -58,6 +59,7 @@ type CampaignEditorProps = {
   onChooseTemplate: () => void
   onBack: () => void
   onOpenSettings: () => void
+  onReloadContacts?: () => void
 }
 
 type EditorSectionKey = 'audience' | 'sender' | 'subject' | 'time' | 'content'
@@ -241,10 +243,10 @@ function EmailPreview({ campaign }: { campaign: Campaign }) {
 
 export function CampaignEditor({
   campaign,
-  audiences,
   contacts = [],
   loadingAudiences = false,
   loadingContacts = false,
+  contactsError = false,
   saving = false,
   sending = false,
   scheduling = false,
@@ -255,12 +257,14 @@ export function CampaignEditor({
   onChooseTemplate,
   onBack,
   onOpenSettings,
+  onReloadContacts,
 }: CampaignEditorProps) {
   const [openSection, setOpenSection] = useState<EditorSectionKey | null>(null)
   const [campaignName, setCampaignName] = useState(campaign.name)
   const [targetMode, setTargetMode] = useState<
-    'all' | 'segment' | 'pasted' | 'contacts' | 'prebuilt' | 'segments' | 'tags'
-  >('all')
+    'segment' | 'pasted' | 'contacts' | 'prebuilt' | 'segments' | 'tags' | null
+  >(null)
+  const [recipientSearch, setRecipientSearch] = useState('')
   const [sendToDropdownOpen, setSendToDropdownOpen] = useState(false)
   const [doNotSendDropdownOpen, setDoNotSendDropdownOpen] = useState(false)
   const [deliveryMode, setDeliveryMode] = useState<
@@ -270,10 +274,8 @@ export function CampaignEditor({
     'likely-open' | 'specific-time' | 'timewarp'
   >('specific-time')
   const [triggerValue, setTriggerValue] = useState('Select a trigger')
-  const [expandedGroups, setExpandedGroups] = useState<
-    Record<'contacts' | 'prebuilt' | 'segments' | 'tags', boolean>
-  >({
-    contacts: false,
+  const [expandedGroups, setExpandedGroups] = useState({
+    contacts: true,
     prebuilt: false,
     segments: false,
     tags: false,
@@ -289,19 +291,22 @@ export function CampaignEditor({
     if (normalizedName !== campaign.name) onUpdate({ name: normalizedName })
   }
 
-  const selectedAudience =
-    audiences.find((audience) => audience.id === campaign.audienceId) ??
-    audiences.find((audience) => audience.name === campaign.audienceName) ??
-    null
+  const selectedContactIds = campaign.targeting?.contactIds ?? []
+  const selectedContact =
+    selectedContactIds.length === 1
+      ? contacts.find((contact) => contact.id === selectedContactIds[0])
+      : null
   const displayedAudienceName =
-    campaign.audienceName || selectedAudience?.name || 'All email subscribers'
+    selectedContact?.fullName ||
+    selectedContact?.email ||
+    (selectedContactIds.length > 1
+      ? `${selectedContactIds.length} contacts`
+      : 'Select recipients')
   const audienceComplete = Boolean(
-    (selectedAudience || campaign.audienceName) && campaign.recipients > 0
+    selectedContactIds.length > 0 && campaign.recipients > 0
   )
   const senderComplete =
-    campaign.fromName.trim().length > 0 &&
-    isValidEmail(campaign.fromEmail) &&
-    isValidEmail(campaign.replyToEmail)
+    campaign.fromName.trim().length > 0 && isValidEmail(campaign.fromEmail)
   const subjectComplete = campaign.subject.trim().length > 0
   const scheduledDate = campaign.scheduledFor
     ? new Date(campaign.scheduledFor)
@@ -336,56 +341,33 @@ export function CampaignEditor({
     setOpenSection(open ? id : null)
   }
 
-  function selectAudience(audienceId: string) {
-    const audience = audiences.find((item) => item.id === audienceId)
-    if (!audience) return
+  function toggleContact(contact: MarketingContactDTO) {
+    const nextContactIds = selectedContactIds.includes(contact.id)
+      ? selectedContactIds.filter((id) => id !== contact.id)
+      : [...selectedContactIds, contact.id]
 
     onUpdate({
-      audienceId: audience.id,
-      audienceName: audience.name,
-      recipients: audience.recipientCount,
-      fromName: audience.senderName,
-      fromEmail: audience.senderEmail,
-      replyToEmail: audience.replyToEmail,
+      targeting: { type: 'FILTERED', contactIds: nextContactIds },
+      recipients: nextContactIds.length,
     })
+    setTargetMode(nextContactIds.length > 0 ? 'contacts' : null)
   }
 
   function toggleGroup(group: keyof typeof expandedGroups) {
-    setExpandedGroups((current) => ({
-      ...current,
-      [group]: !current[group],
-    }))
+    setExpandedGroups((current) => ({ ...current, [group]: !current[group] }))
   }
 
-  const targetRows = [
-    {
-      key: 'segment' as const,
-      label: 'Target segment',
-      description: 'Combine filters such as tags, location, and other behaviors.',
-      icon: '+',
-      iconClassName: 'border-teal-500/30 bg-teal-50 text-teal-600 dark:bg-teal-950/30',
-      actions: null,
-    },
-    {
-      key: 'pasted' as const,
-      label: 'Pasted emails',
-      description: null,
-      icon: <FileText className='size-4' aria-hidden='true' />,
-      iconClassName: 'border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900',
-      actions: null,
-    },
-    {
-      key: 'all' as const,
-      label: 'All email subscribers',
-      description: null,
-      icon: <Check className='size-3.5' aria-hidden='true' />,
-      iconClassName: 'bg-emerald-500 text-white',
-      actions: null,
-    },
-  ]
-
   const contactList = contacts.filter((contact) => contact.email)
-  const displayedContacts = contactList.slice(0, 12)
+  const normalizedRecipientSearch = recipientSearch.trim().toLowerCase()
+  const displayedContacts = contactList
+    .filter((contact) =>
+      [contact.fullName, contact.firstName, contact.lastName, contact.email]
+        .filter(Boolean)
+        .some((value) =>
+          String(value).toLowerCase().includes(normalizedRecipientSearch)
+        )
+    )
+    .slice(0, 50)
   const excludedContacts = contactList.slice(0, 6)
 
   return (
@@ -547,33 +529,30 @@ export function CampaignEditor({
                   summary={
                     audienceComplete
                       ? `${campaign.recipients.toLocaleString()} recipients · ${displayedAudienceName}`
-                      : 'Choose a Murika audience'
+                      : 'Choose recipients'
                   }
                 >
                   <div className='space-y-6'>
-                    <div className='flex items-center gap-3'>
-                     
-                    </div>
+                    <div className='flex items-center gap-3'></div>
 
                     <div className='space-y-3'>
                       <div className='space-y-2'>
-                        <Label className='text-base font-medium text-slate-700 dark:text-slate-200'>
+                        <Label className='text-sm font-medium text-slate-700 dark:text-slate-200'>
                           Send to
                         </Label>
                         <button
                           type='button'
-                          disabled={loadingAudiences || actionPending}
+                          aria-expanded={sendToDropdownOpen}
+                          aria-controls='campaign-recipient-options'
                           onClick={() => {
+                            setRecipientSearch('')
+                            if (!sendToDropdownOpen) onReloadContacts?.()
                             setSendToDropdownOpen((current) => !current)
                             setDoNotSendDropdownOpen(false)
                           }}
-                          className='flex h-14 w-full items-center justify-between rounded-xl border-[1.5px] border-slate-400 bg-white px-4 text-left text-lg font-medium text-slate-700 shadow-none transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400/40 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-950 dark:text-slate-100'
+                          className='flex h-10 w-full items-center justify-between rounded-md border border-slate-300 bg-white px-3 text-left text-sm font-medium text-slate-700 shadow-none transition-colors focus:ring-2 focus:ring-slate-400/40 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100'
                         >
-                          <span>
-                            {loadingAudiences
-                              ? 'Loading audiences…'
-                              : displayedAudienceName}
-                          </span>
+                          <span>{displayedAudienceName}</span>
                           <ChevronDown
                             className={cn(
                               'size-4 text-slate-500 transition-transform',
@@ -584,187 +563,234 @@ export function CampaignEditor({
                         </button>
 
                         {sendToDropdownOpen && (
-                          <div className='overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 shadow-sm dark:border-slate-700 dark:bg-slate-900/40'>
-                            <div className='flex items-center gap-2 border-b border-slate-200 bg-slate-100/80 px-4 py-3 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300'>
-                              <Search className='size-4' aria-hidden='true' />
-                              <span>Search</span>
+                          <div
+                            id='campaign-recipient-options'
+                            className='overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-950'
+                          >
+                            <div className='relative border-b border-slate-200 p-2 dark:border-slate-700'>
+                              <Search
+                                className='pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-slate-400'
+                                aria-hidden='true'
+                              />
+                              <Input
+                                value={recipientSearch}
+                                onChange={(event) =>
+                                  setRecipientSearch(event.target.value)
+                                }
+                                placeholder='Search contacts'
+                                aria-label='Search contacts'
+                                autoFocus
+                                className='h-9 border-0 bg-slate-100 pr-3 pl-9 text-sm shadow-none focus-visible:ring-1 dark:bg-slate-900'
+                              />
                             </div>
 
-                            <div className='divide-y divide-slate-200 dark:divide-slate-700'>
+                            <div className='max-h-80 overflow-y-auto p-1.5'>
+                              {!normalizedRecipientSearch && (
+                                <>
+                                  <button
+                                    type='button'
+                                    onClick={() => setTargetMode('segment')}
+                                    className='mt-1 flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-900'
+                                  >
+                                    <span className='flex size-7 items-center justify-center rounded-md border border-slate-300 text-base text-slate-600 dark:border-slate-700 dark:text-slate-300'>
+                                      +
+                                    </span>
+                                    <span>
+                                      <span className='block text-sm font-medium text-slate-700 dark:text-slate-200'>
+                                        Target segment
+                                      </span>
+                                      <span className='block text-xs text-slate-400'>
+                                        Combine tags, location, and behavior
+                                        filters.
+                                      </span>
+                                    </span>
+                                  </button>
+                                  <button
+                                    type='button'
+                                    onClick={() => setTargetMode('pasted')}
+                                    className='flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-900'
+                                  >
+                                    <span className='flex size-7 items-center justify-center rounded-md border border-slate-300 text-slate-500 dark:border-slate-700'>
+                                      <FileText className='size-4' />
+                                    </span>
+                                    <span className='text-sm font-medium text-slate-700 dark:text-slate-200'>
+                                      Pasted emails
+                                    </span>
+                                  </button>
+                                </>
+                              )}
+
                               <button
                                 type='button'
-                                onClick={() => {
-                                  setTargetMode('all')
-                                  setSendToDropdownOpen(false)
-                                }}
-                                className='flex w-full items-center gap-3 px-4 py-4 text-left text-lg font-medium text-slate-700 transition-colors hover:bg-slate-100/60 dark:text-slate-200 dark:hover:bg-slate-800/60'
+                                onClick={() => toggleGroup('contacts')}
+                                className='mt-1 flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-900'
                               >
-                                <span className='flex size-8 items-center justify-center rounded-md border border-slate-300 bg-slate-900 text-white dark:border-slate-600 dark:bg-slate-100 dark:text-slate-900'>
-                                  <Check className='size-3.5' aria-hidden='true' />
-                                </span>
-                                All email subscribers
-                              </button>
-
-                              {audiences.map((audience) => (
-                                <button
-                                  key={audience.id}
-                                  type='button'
-                                  onClick={() => {
-                                    selectAudience(audience.id)
-                                    setSendToDropdownOpen(false)
-                                  }}
-                                  className='flex w-full items-center justify-between gap-4 px-4 py-4 text-left text-slate-700 transition-colors hover:bg-slate-100/60 dark:text-slate-200 dark:hover:bg-slate-800/60'
-                                >
-                                  <span className='text-base font-medium'>{audience.name}</span>
-                                  <span className='text-sm text-slate-500'>
-                                    {audience.recipientCount.toLocaleString()} recipients
+                                <span className='flex items-center gap-2'>
+                                  <span className='text-[11px] font-semibold tracking-wider text-slate-400 uppercase'>
+                                    Contacts
                                   </span>
-                                </button>
-                              ))}
-
-                              {targetRows
-                                .filter((row) => row.key !== 'all')
-                                .map((item) => (
-                                  <button
-                                    key={item.key}
-                                    type='button'
-                                    onClick={() => {
-                                      setTargetMode(item.key)
-                                      setSendToDropdownOpen(false)
-                                    }}
-                                    className='flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
-                                  >
-                                    <div className='flex items-center gap-4'>
+                                  {!loadingContacts && !contactsError && (
+                                    <span className='rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300'>
+                                      {contactList.length.toLocaleString()}{' '}
+                                      recipients
+                                    </span>
+                                  )}
+                                </span>
+                                <ChevronDown
+                                  className={cn(
+                                    'size-4 text-slate-400 transition-transform',
+                                    expandedGroups.contacts && 'rotate-180'
+                                  )}
+                                />
+                              </button>
+                              {expandedGroups.contacts &&
+                                (loadingContacts ? (
+                                  <p className='px-2.5 py-3 text-sm text-slate-500'>
+                                    Loading contacts…
+                                  </p>
+                                ) : contactsError ? (
+                                  <p className='px-2.5 py-3 text-sm text-red-600 dark:text-red-400'>
+                                    Unable to load contacts. Please sign in
+                                    again and retry.
+                                  </p>
+                                ) : displayedContacts.length > 0 ? (
+                                  displayedContacts.map((contact) => (
+                                    <button
+                                      key={contact.id}
+                                      type='button'
+                                      onClick={() => {
+                                        toggleContact(contact)
+                                      }}
+                                      className={cn(
+                                        'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-900',
+                                        selectedContactIds.includes(
+                                          contact.id
+                                        ) && 'bg-slate-100 dark:bg-slate-900'
+                                      )}
+                                    >
+                                      <span className='flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300'>
+                                        {(
+                                          contact.fullName ||
+                                          contact.email ||
+                                          '?'
+                                        )
+                                          .slice(0, 1)
+                                          .toUpperCase()}
+                                      </span>
+                                      <span className='min-w-0 flex-1'>
+                                        <span className='block truncate text-sm font-medium text-slate-700 dark:text-slate-200'>
+                                          {contact.fullName || contact.email}
+                                        </span>
+                                        {contact.fullName && (
+                                          <span className='block truncate text-xs text-slate-400'>
+                                            {contact.email}
+                                          </span>
+                                        )}
+                                      </span>
                                       <span
                                         className={cn(
-                                          'flex size-8 items-center justify-center rounded-md border text-lg font-medium',
-                                          item.key === 'segment'
-                                            ? 'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-                                            : 'border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900'
+                                          'flex size-5 shrink-0 items-center justify-center rounded border',
+                                          selectedContactIds.includes(
+                                            contact.id
+                                          )
+                                            ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
+                                            : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-950'
                                         )}
+                                        aria-hidden='true'
                                       >
-                                        {item.key === 'segment' ? '+' : item.icon}
+                                        {selectedContactIds.includes(
+                                          contact.id
+                                        ) && <Check className='size-3.5' />}
                                       </span>
-                                      <div>
-                                        <div className='text-lg font-medium text-slate-700 dark:text-slate-200'>
-                                          {item.label}
-                                        </div>
-                                        {item.description && (
-                                          <div className='text-sm text-slate-500 dark:text-slate-400'>
-                                            {item.description}
-                                          </div>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </button>
+                                    </button>
+                                  ))
+                                ) : (
+                                  <p className='px-2.5 py-3 text-sm text-slate-500'>
+                                    {normalizedRecipientSearch
+                                      ? 'No matching contacts.'
+                                      : 'No contacts yet.'}
+                                  </p>
                                 ))}
 
-                              {[
-                                {
-                                  key: 'contacts' as const,
-                                  label: 'MARKETING CONTACTS',
-                                  options:
-                                    displayedContacts.length > 0
-                                      ? displayedContacts.map((contact) => ({
-                                          id: contact.id,
-                                          label:
-                                            contact.fullName ||
-                                            contact.email ||
-                                            'Unnamed contact',
-                                          secondary:
-                                            contact.email || 'No email address',
-                                        }))
-                                      : [{ id: 'empty', label: 'No marketing contacts yet', secondary: null }],
-                                },
-                                {
-                                  key: 'prebuilt' as const,
-                                  label: 'PRE-BUILT SEGMENTS',
-                                  options: ['New subscribers', 'Engaged subscribers', 'Disengaged subscribers'],
-                                },
-                                {
-                                  key: 'segments' as const,
-                                  label: 'SEGMENTS',
-                                  options: ['No saved segments yet'],
-                                },
-                                {
-                                  key: 'tags' as const,
-                                  label: 'TAGS',
-                                  options: ['No tags available'],
-                                },
-                              ].map((group) => (
-                                <div key={group.key} className='w-full'>
-                                  <button
-                                    type='button'
-                                    onClick={() => toggleGroup(group.key)}
-                                    className='flex w-full items-center justify-between gap-4 px-4 py-4 text-left text-slate-700 transition-colors hover:bg-slate-100/60 dark:text-slate-200 dark:hover:bg-slate-800/60'
-                                  >
-                                    <span className='text-base font-semibold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-300'>
-                                      {group.label}
-                                    </span>
-                                    <ChevronDown
-                                      className={cn(
-                                        'size-4 text-slate-500 transition-transform',
-                                        expandedGroups[group.key] && 'rotate-180'
-                                      )}
-                                      aria-hidden='true'
-                                    />
-                                  </button>
-
-                                  {expandedGroups[group.key] && (
-                                    <div className='border-t border-slate-200 bg-white/60 px-4 py-3 dark:border-slate-700 dark:bg-slate-950/30'>
-                                      {group.options.map((option) => (
-                                        <button
-                                          key={typeof option === 'string' ? option : option.id}
-                                          type='button'
-                                          onClick={() => {
-                                            if (group.key === 'contacts' && typeof option !== 'string') {
-                                              setTargetMode('contacts')
-                                            } else {
+                              {!normalizedRecipientSearch &&
+                                [
+                                  {
+                                    key: 'prebuilt' as const,
+                                    label: 'Pre-built segments',
+                                    options: [
+                                      'New subscribers',
+                                      'Engaged subscribers',
+                                      'Disengaged subscribers',
+                                    ],
+                                  },
+                                  {
+                                    key: 'segments' as const,
+                                    label: 'Segments',
+                                    options: ['No saved segments yet'],
+                                  },
+                                  {
+                                    key: 'tags' as const,
+                                    label: 'Tags',
+                                    options: ['No tags available'],
+                                  },
+                                ].map((group) => (
+                                  <div key={group.key}>
+                                    <button
+                                      type='button'
+                                      onClick={() => toggleGroup(group.key)}
+                                      className='flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-900'
+                                    >
+                                      <span className='text-[11px] font-semibold tracking-wider text-slate-400 uppercase'>
+                                        {group.label}
+                                      </span>
+                                      <ChevronDown
+                                        className={cn(
+                                          'size-4 text-slate-400 transition-transform',
+                                          expandedGroups[group.key] &&
+                                            'rotate-180'
+                                        )}
+                                      />
+                                    </button>
+                                    {expandedGroups[group.key] && (
+                                      <div className='pb-1 pl-2'>
+                                        {group.options.map((option) => (
+                                          <button
+                                            key={option}
+                                            type='button'
+                                            onClick={() =>
                                               setTargetMode(group.key)
                                             }
-                                            toggleGroup(group.key)
-                                            setSendToDropdownOpen(false)
-                                          }}
-                                          className={cn(
-                                            'flex w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
-                                            group.key === 'prebuilt' && 'font-medium'
-                                          )}
-                                        >
-                                          <span className='flex min-w-0 items-center gap-3'>
-                                            {(group.key === 'prebuilt' || group.key === 'segments' || group.key === 'tags') && (
-                                              <span className='flex size-4 items-center justify-center rounded-sm border border-slate-300 dark:border-slate-600'>
-                                                {targetMode === group.key ? (
-                                                  <Check className='size-3 text-slate-700 dark:text-slate-100' />
-                                                ) : null}
-                                              </span>
-                                            )}
-                                            <span className='min-w-0'>
-                                              {typeof option === 'string' ? option : option.label}
-                                              {typeof option !== 'string' && option.secondary ? (
-                                                <span className='mt-0.5 block truncate text-[11px] text-slate-500 dark:text-slate-400'>
-                                                  {option.secondary}
-                                                </span>
-                                              ) : null}
+                                            className='flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900'
+                                          >
+                                            <span className='flex size-4 items-center justify-center rounded-sm border border-slate-300 dark:border-slate-600'>
+                                              {targetMode === group.key && (
+                                                <Check className='size-3' />
+                                              )}
                                             </span>
-                                          </span>
-                                          {typeof option !== 'string' && option.secondary ? (
-                                            <span className='shrink-0 text-[10px] uppercase tracking-[0.08em] text-slate-400'>
-                                              contact
-                                            </span>
-                                          ) : null}
-                                        </button>
-                                      ))}
-                                    </div>
-                                  )}
-                                </div>
-                              ))}
+                                            {option}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                              <div className='sticky bottom-0 mt-1 border-t border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-950'>
+                                <Button
+                                  type='button'
+                                  size='sm'
+                                  className='w-full'
+                                  onClick={() => setSendToDropdownOpen(false)}
+                                >
+                                  Done
+                                </Button>
+                              </div>
                             </div>
                           </div>
                         )}
                       </div>
 
                       <div className='space-y-2'>
-                        <Label className='text-base font-medium text-slate-700 dark:text-slate-200'>
+                        <Label className='text-sm font-medium text-slate-700 dark:text-slate-200'>
                           Do not send to
                         </Label>
                         <button
@@ -774,7 +800,7 @@ export function CampaignEditor({
                             setDoNotSendDropdownOpen((current) => !current)
                             setSendToDropdownOpen(false)
                           }}
-                          className='flex h-12 w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 text-left text-base font-medium text-slate-500 shadow-none transition-colors disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
+                          className='flex h-10 w-full items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 text-left text-sm font-medium text-slate-500 shadow-none transition-colors disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
                         >
                           <span>No filters</span>
                           <ChevronDown
@@ -790,7 +816,11 @@ export function CampaignEditor({
                           <div className='overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 shadow-sm dark:border-slate-700 dark:bg-slate-900/40'>
                             <div className='flex items-center gap-2 border-b border-slate-200 bg-slate-100/80 px-4 py-3 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300'>
                               <Search className='size-4' aria-hidden='true' />
-                              <span>{loadingContacts ? 'Loading contacts…' : 'Search'}</span>
+                              <span>
+                                {loadingContacts
+                                  ? 'Loading contacts…'
+                                  : 'Search'}
+                              </span>
                             </div>
                             <div className='max-h-72 overflow-auto px-2 py-2'>
                               {excludedContacts.length > 0 ? (
@@ -799,24 +829,30 @@ export function CampaignEditor({
                                     key={contact.id}
                                     type='button'
                                     className='flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                                    onClick={() => setDoNotSendDropdownOpen(false)}
+                                    onClick={() =>
+                                      setDoNotSendDropdownOpen(false)
+                                    }
                                   >
                                     <span className='min-w-0'>
                                       <span className='block truncate font-medium'>
-                                        {contact.fullName || contact.email || 'Unnamed contact'}
+                                        {contact.fullName ||
+                                          contact.email ||
+                                          'Unnamed contact'}
                                       </span>
                                       <span className='block truncate text-[11px] text-slate-500 dark:text-slate-400'>
                                         {contact.email || 'No email address'}
                                       </span>
                                     </span>
-                                    <span className='shrink-0 text-[10px] uppercase tracking-[0.08em] text-slate-400'>
+                                    <span className='shrink-0 text-[10px] tracking-[0.08em] text-slate-400 uppercase'>
                                       exclude
                                     </span>
                                   </button>
                                 ))
                               ) : (
                                 <div className='px-4 py-3 text-sm text-slate-500 dark:text-slate-400'>
-                                  {loadingContacts ? 'Loading contacts…' : 'No exclusion filters selected.'}
+                                  {loadingContacts
+                                    ? 'Loading contacts…'
+                                    : 'No exclusion filters selected.'}
                                 </div>
                               )}
                             </div>
@@ -836,13 +872,18 @@ export function CampaignEditor({
                   icon={<Mail className='size-4' />}
                   summary={
                     campaign.fromName.trim() || campaign.fromEmail.trim()
-                      ? `${campaign.fromName || 'Sender'} · ${campaign.fromEmail || 'Add email address'}${campaign.replyToEmail ? ` · replies to ${campaign.replyToEmail}` : ''}`
-                      : 'Add sender and reply-to details'
+                      ? `${campaign.fromName || 'Sender'} · ${campaign.fromEmail || 'Add email address'}`
+                      : 'Add sender details'
                   }
                 >
-                  <div className='grid gap-4 lg:grid-cols-3'>
+                  <div className='grid gap-4 lg:grid-cols-2'>
                     <div className='space-y-2'>
-                      <Label htmlFor='campaign-from-name'>Sender name</Label>
+                      <Label
+                        htmlFor='campaign-from-name'
+                        className='text-sm font-medium'
+                      >
+                        Sender name
+                      </Label>
                       <Input
                         id='campaign-from-name'
                         value={campaign.fromName}
@@ -852,10 +893,16 @@ export function CampaignEditor({
                         placeholder='Murika Community'
                         maxLength={120}
                         disabled={actionPending}
+                        className='h-10 text-sm'
                       />
                     </div>
                     <div className='space-y-2'>
-                      <Label htmlFor='campaign-from-email'>Sender email</Label>
+                      <Label
+                        htmlFor='campaign-from-email'
+                        className='text-sm font-medium'
+                      >
+                        Sender email
+                      </Label>
                       <Input
                         id='campaign-from-email'
                         type='email'
@@ -869,25 +916,7 @@ export function CampaignEditor({
                           campaign.fromEmail.length > 0 &&
                           !isValidEmail(campaign.fromEmail)
                         }
-                      />
-                    </div>
-                    <div className='space-y-2'>
-                      <Label htmlFor='campaign-reply-to-email'>
-                        Reply-to email
-                      </Label>
-                      <Input
-                        id='campaign-reply-to-email'
-                        type='email'
-                        value={campaign.replyToEmail}
-                        onChange={(event) =>
-                          onUpdate({ replyToEmail: event.target.value })
-                        }
-                        placeholder='community@murika.rw'
-                        disabled={actionPending}
-                        aria-invalid={
-                          campaign.replyToEmail.length > 0 &&
-                          !isValidEmail(campaign.replyToEmail)
-                        }
+                        className='h-10 text-sm'
                       />
                     </div>
                   </div>
@@ -1008,7 +1037,10 @@ export function CampaignEditor({
                                 )}
                               >
                                 {option.selected && (
-                                  <Check className='size-2.5' aria-hidden='true' />
+                                  <Check
+                                    className='size-2.5'
+                                    aria-hidden='true'
+                                  />
                                 )}
                               </span>
                               <span>{option.label}</span>
@@ -1037,7 +1069,9 @@ export function CampaignEditor({
                                   : new Date().toISOString().slice(0, 10)
                               }
                               disabled={actionPending}
-                              aria-invalid={hasScheduledTime && !scheduledTimeValid}
+                              aria-invalid={
+                                hasScheduledTime && !scheduledTimeValid
+                              }
                               onChange={(event) =>
                                 onUpdate({
                                   scheduledFor: toIsoDate(
@@ -1059,7 +1093,8 @@ export function CampaignEditor({
                           {[
                             {
                               key: 'likely-open' as const,
-                              label: 'Send when recipients are most likely to open',
+                              label:
+                                'Send when recipients are most likely to open',
                             },
                             {
                               key: 'specific-time' as const,
@@ -1071,7 +1106,7 @@ export function CampaignEditor({
                               key: 'timewarp' as const,
                               label: 'Send with Timewarp',
                               description:
-                                'Deliver your email according to the recipient\'s time zone when scheduling at least 24 hours in advance.',
+                                "Deliver your email according to the recipient's time zone when scheduling at least 24 hours in advance.",
                             },
                           ].map((option) => (
                             <label
@@ -1106,7 +1141,9 @@ export function CampaignEditor({
                         </h3>
 
                         <p className='max-w-4xl text-sm text-slate-500 dark:text-slate-400'>
-                          Set a trigger and send automatically. Mailchimp customers saw up to 9X more revenue with automation flows.
+                          Set a trigger and send automatically. Mailchimp
+                          customers saw up to 9X more revenue with automation
+                          flows.
                         </p>
 
                         <div className='max-w-2xl pt-2'>
@@ -1168,7 +1205,8 @@ export function CampaignEditor({
                         </div>
 
                         <div className='rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400'>
-                          This email will be sent immediately when you choose Send.
+                          This email will be sent immediately when you choose
+                          Send.
                         </div>
                       </div>
                     )}

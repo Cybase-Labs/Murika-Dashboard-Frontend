@@ -191,36 +191,33 @@ export interface CampaignActionResultDTO extends Record<string, unknown> {
   campaign?: CampaignDTO
 }
 
+export type EmailTemplateFormat = 'DESIGN' | 'HTML'
+
 export interface EmailTemplateDTO extends Record<string, unknown> {
   id: string
   name: string
   category?: string | null
-  description?: string | null
-  eyebrow?: string | null
-  headline?: string | null
-  body?: string | null
+  folder?: string | null
+  format: EmailTemplateFormat
+  editorJson?: CampaignEditorJson | null
   html?: string | null
-  text?: string | null
-  accent?: string | null
+  plainText?: string | null
   createdAt?: string
   updatedAt?: string
 }
 
-export interface CreateTemplateDTO extends Record<string, unknown> {
+/** Request shape documented as CreateTemplateDto in the Murika Swagger spec. */
+export interface CreateTemplateDTO {
   name: string
   category?: string
-  description?: string
-  eyebrow?: string
-  headline?: string
-  body?: string
-  html?: string
-  text?: string
-  accent?: string
-  subject?: string
-  content?: string
-  templateId?: string
+  folder?: string
+  format?: EmailTemplateFormat
+  editorJson: CampaignEditorJson
+  html: string
+  plainText?: string
 }
 
+/** Every UpdateTemplateDto field is optional in the Murika Swagger spec. */
 export type UpdateTemplateDTO = Partial<CreateTemplateDTO>
 
 export interface MarketingApiEnvelope<T> {
@@ -236,3 +233,5 @@ export type CreateCampaignDto = CreateCampaignDTO
 export type UpdateCampaignDto = UpdateCampaignDTO
 export type TestCampaignDto = TestCampaignDTO
 export type ScheduleCampaignDto = ScheduleCampaignDTO
+export type CreateTemplateDto = CreateTemplateDTO
+export type UpdateTemplateDto = UpdateTemplateDTO

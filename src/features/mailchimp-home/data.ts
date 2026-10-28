@@ -1,4 +1,4 @@
-import type { AudienceTag, Campaign, EmailTemplate } from './types'
+import type { AudienceTag, Campaign } from './types'
 
 function relativeIso(days: number, hour = 9) {
   const date = new Date()
@@ -105,69 +105,6 @@ export const initialAudienceTags: AudienceTag[] = [
     name: 'New members',
     contacts: 31,
     createdAt: relativeIso(-5),
-  },
-]
-
-export const emailTemplates: EmailTemplate[] = [
-  {
-    id: 'community-roundup',
-    name: 'Community roundup',
-    category: 'Newsletter',
-    description: 'Share several stories, milestones, and useful links.',
-    eyebrow: 'COMMUNITY NOTES',
-    headline: 'A month worth celebrating',
-    body: 'Bring your community up to date with a warm editorial layout built for stories, milestones, and useful links.',
-    accent: 'from-violet-500/85 via-fuchsia-500/70 to-orange-400/80',
-  },
-  {
-    id: 'opportunity-spotlight',
-    name: 'Opportunity spotlight',
-    category: 'Announcement',
-    description: 'Put one important call to action at the center.',
-    eyebrow: 'NEW OPPORTUNITY',
-    headline: 'Your next move starts here',
-    body: 'Give one opportunity room to breathe with a clear deadline, a focused summary, and a strong call to action.',
-    accent: 'from-blue-600/85 via-cyan-500/70 to-emerald-400/75',
-  },
-  {
-    id: 'event-invite',
-    name: 'Event invitation',
-    category: 'Invite to event',
-    description: 'Build anticipation and make the event details easy to scan.',
-    eyebrow: 'SAVE THE DATE',
-    headline: 'Let’s meet, learn, and make',
-    body: 'Invite your audience with a focused event summary, practical details, and an RSVP call to action.',
-    accent: 'from-amber-400/90 via-orange-500/75 to-rose-500/75',
-  },
-  {
-    id: 'product-launch',
-    name: 'Product launch',
-    category: 'Sell products',
-    description: 'Introduce a new offer with a crisp product-first layout.',
-    eyebrow: 'JUST LAUNCHED',
-    headline: 'Built for your next idea',
-    body: 'Lead with the value of your new product, support it with a few key benefits, and close with one direct action.',
-    accent: 'from-slate-900/90 via-slate-700/80 to-slate-500/70',
-  },
-  {
-    id: 'welcome-note',
-    name: 'Welcome note',
-    category: 'Welcome',
-    description: 'Give new subscribers a warm, useful first message.',
-    eyebrow: 'WELCOME TO MURIKA',
-    headline: 'You belong in this community',
-    body: 'Welcome new members, explain what they can expect, and point them toward the best place to begin.',
-    accent: 'from-emerald-500/85 via-lime-400/70 to-yellow-300/80',
-  },
-  {
-    id: 'thank-you',
-    name: 'Simple thank you',
-    category: 'Thank you',
-    description: 'Send a thoughtful follow-up without extra visual noise.',
-    eyebrow: 'THANK YOU',
-    headline: 'We appreciate you',
-    body: 'A calm, personal layout for thanking supporters, partners, participants, and community members.',
-    accent: 'from-rose-500/80 via-pink-400/70 to-violet-400/75',
   },
 ]
 

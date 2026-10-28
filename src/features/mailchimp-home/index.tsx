@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import {
   Activity,
+  ArrowLeft,
   ArrowUpRight,
   BarChart3,
   CalendarClock,
@@ -22,7 +23,6 @@ import {
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   Bar,
   CartesianGrid,
@@ -34,20 +34,30 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { toast } from 'sonner'
 import {
   createCampaign,
+  createTemplate,
   deleteCampaign,
+  deleteTemplate,
   duplicateCampaign,
   getCampaign,
-  getCampaignReport,
+  getCampaignAnalytics,
+  getTemplate,
   listAudiences,
   listCampaigns,
   listContacts,
+  listTemplates,
   scheduleCampaign,
   sendCampaign,
   updateCampaign as updateCampaignApi,
+  updateTemplate,
 } from '@/api/campaigns'
-import type { CampaignDTO } from '@/api/types/campaigns'
+import type {
+  CampaignDTO,
+  CreateTemplateDTO,
+  EmailTemplateDTO,
+} from '@/api/types/campaigns'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -100,7 +110,6 @@ import { CampaignCreatePage } from './components/campaign-create-page'
 import { CampaignEditor } from './components/campaign-editor'
 import { CampaignsPage } from './components/campaigns-page'
 import { TemplateLibrary } from './components/template-library'
-import { emailTemplates } from './data'
 import './mailchimp.css'
 import { loadAudienceTags, saveAudienceTags } from './storage'
 import type {
@@ -126,6 +135,83 @@ const dateRangeLabels: Record<DateRange, string> = {
 const CAMPAIGNS_QUERY_KEY = ['marketing', 'campaigns'] as const
 const AUDIENCES_QUERY_KEY = ['marketing', 'audiences'] as const
 const CONTACTS_QUERY_KEY = ['marketing', 'contacts'] as const
+const TEMPLATES_QUERY_KEY = ['marketing', 'templates'] as const
+
+const TEMPLATE_ACCENTS = [
+  'from-violet-500/85 via-fuchsia-500/70 to-orange-400/80',
+  'from-blue-600/85 via-cyan-500/75 to-emerald-400/80',
+  'from-slate-700/90 via-indigo-600/75 to-violet-500/80',
+]
+
+function toEmailTemplate(template: EmailTemplateDTO): EmailTemplate {
+  const editor =
+    template.editorJson && typeof template.editorJson === 'object'
+      ? (template.editorJson as Record<string, unknown>)
+      : {}
+  const editorString = (key: string) =>
+    typeof editor[key] === 'string' ? (editor[key] as string) : undefined
+  const responseString = (key: string) =>
+    typeof template[key] === 'string' ? (template[key] as string) : undefined
+  const category = template.category || 'Custom'
+
+  return {
+    id: template.id,
+    name: template.name,
+    category,
+    folder: template.folder || 'Templates',
+    format: template.format || 'DESIGN',
+    description:
+      responseString('description') ||
+      editorString('description') ||
+      'Reusable Murika email template.',
+    eyebrow:
+      responseString('eyebrow') ||
+      editorString('eyebrow') ||
+      category.toUpperCase(),
+    headline:
+      responseString('headline') || editorString('headline') || template.name,
+    body:
+      responseString('body') ||
+      template.plainText ||
+      responseString('text') ||
+      editorString('body') ||
+      '',
+    accent:
+      responseString('accent') ||
+      editorString('accent') ||
+      TEMPLATE_ACCENTS[Math.abs(template.id.length) % TEMPLATE_ACCENTS.length],
+  }
+}
+
+function escapeTemplateHtml(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+}
+
+function toTemplateDto(template: Omit<EmailTemplate, 'id'>): CreateTemplateDTO {
+  const headline = template.headline.trim()
+  const body = template.body.trim()
+  return {
+    name: template.name.trim(),
+    category: template.category.trim() || 'CUSTOM',
+    folder: template.folder?.trim() || 'Templates',
+    format: template.format ?? 'DESIGN',
+    editorJson: {
+      version: 1,
+      description: template.description,
+      eyebrow: template.eyebrow,
+      headline,
+      body,
+      accent: template.accent,
+    },
+    html: `<h1>${escapeTemplateHtml(headline)}</h1><p>${escapeTemplateHtml(body).replace(/\n/g, '<br />')}</p>`,
+    plainText: `${headline}\n\n${body}`,
+  }
+}
 
 function campaignDetailQueryKey(id: string) {
   return [...CAMPAIGNS_QUERY_KEY, id] as const
@@ -202,7 +288,9 @@ function getAudienceId(campaign: Campaign): string | null {
     : String(record.audienceId)
 }
 
-function getStatus(campaign: Campaign): 'drafts' | 'sent' | 'scheduled' | 'other' {
+function getStatus(
+  campaign: Campaign
+): 'drafts' | 'sent' | 'scheduled' | 'other' {
   const status = String(campaign.status).toLowerCase()
   if (status === 'draft') return 'drafts'
   if (status === 'sent') return 'sent'
@@ -222,7 +310,11 @@ function createBuckets(
   campaigns: Campaign[],
   now: Date
 ): Bucket[] {
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  const tomorrow = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1
+  )
   const result: Bucket[] = []
   let start: Date
   let stepDays = 1
@@ -237,7 +329,10 @@ function createBuckets(
     while (start.getTime() < tomorrow.getTime()) {
       const next = new Date(start.getFullYear(), start.getMonth() + 1, 1)
       result.push({
-        label: start.toLocaleDateString(undefined, { month: 'short', year: '2-digit' }),
+        label: start.toLocaleDateString(undefined, {
+          month: 'short',
+          year: '2-digit',
+        }),
         start: start.getTime(),
         end: next.getTime(),
         drafts: 0,
@@ -252,12 +347,23 @@ function createBuckets(
   } else {
     const days = Number(range)
     stepDays = range === '90' ? 7 : range === '30' ? 5 : 1
-    start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1)
+    start = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - days + 1
+    )
 
     while (start.getTime() < tomorrow.getTime()) {
-      const next = new Date(start.getFullYear(), start.getMonth(), start.getDate() + stepDays)
+      const next = new Date(
+        start.getFullYear(),
+        start.getMonth(),
+        start.getDate() + stepDays
+      )
       result.push({
-        label: start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        label: start.toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+        }),
         start: start.getTime(),
         end: Math.min(next.getTime(), tomorrow.getTime()),
         drafts: 0,
@@ -275,7 +381,9 @@ function createBuckets(
     const date = campaignCreatedDate(campaign)
     if (!date) continue
     const timestamp = date.getTime()
-    const bucket = result.find((item) => timestamp >= item.start && timestamp < item.end)
+    const bucket = result.find(
+      (item) => timestamp >= item.start && timestamp < item.end
+    )
     if (!bucket) continue
     bucket.total += 1
     bucket[getStatus(campaign)] += 1
@@ -296,10 +404,13 @@ function SectionHeading({
 }) {
   return (
     <div className='flex items-center gap-3'>
-      <div className='flex size-9 shrink-0 items-center justify-center rounded-xl' style={{ color, backgroundColor: `${color}12` }}>
+      <div
+        className='flex size-9 shrink-0 items-center justify-center rounded-xl'
+        style={{ color, backgroundColor: `${color}12` }}
+      >
         <Icon className='size-[18px]' />
       </div>
-      <span className='whitespace-nowrap text-xs font-bold uppercase tracking-[.12em] text-slate-500 dark:text-slate-400'>
+      <span className='text-xs font-bold tracking-[.12em] whitespace-nowrap text-slate-500 uppercase dark:text-slate-400'>
         {label}
       </span>
       <div className='h-px flex-1 bg-slate-200 dark:bg-slate-800' />
@@ -310,31 +421,44 @@ function SectionHeading({
 function StatCard({ title, value, icon: Icon, color }: Stat) {
   return (
     <div
-      className='relative flex min-h-[137px] flex-col justify-between overflow-hidden rounded-[22px] border border-slate-200 bg-white px-6 py-6 shadow-[0_2px_3px_rgba(16,24,40,0.10)] dark:border-slate-700 dark:bg-slate-900'
+      className='relative flex min-h-[112px] flex-col justify-between overflow-hidden rounded-[18px] border border-slate-200 bg-white px-4 py-4 shadow-[0_2px_3px_rgba(16,24,40,0.10)] dark:border-slate-700 dark:bg-slate-900'
       style={{ borderTop: `2px solid ${color}` }}
     >
-      <span className='pr-[68px] text-xs font-bold uppercase tracking-[.10em] text-slate-500 dark:text-slate-400'>
+      <span className='pr-[52px] text-[10px] font-bold tracking-[.10em] text-slate-500 uppercase dark:text-slate-400'>
         {title}
       </span>
-      <span className='mt-3 text-[38px] font-medium leading-none tracking-tight text-slate-950 dark:text-white'>
+      <span className='mt-2 text-[28px] leading-none font-medium tracking-tight text-slate-950 dark:text-white'>
         {formatNumber(value)}
       </span>
       <span
-        className='absolute right-6 top-6 flex size-[54px] items-center justify-center rounded-[18px] text-white shadow-[0_8px_18px_rgba(16,24,40,.14)]'
+        className='absolute top-4 right-4 flex size-[42px] items-center justify-center rounded-[14px] text-white shadow-[0_8px_18px_rgba(16,24,40,.14)]'
         style={{ backgroundColor: color }}
       >
-        <Icon className='size-[23px]' strokeWidth={1.8} />
+        <Icon className='size-[18px]' strokeWidth={1.8} />
       </span>
     </div>
   )
 }
 
-function LegendPill({ label, value, color }: { label: string; value: number; color: string }) {
+function LegendPill({
+  label,
+  value,
+  color,
+}: {
+  label: string
+  value: number
+  color: string
+}) {
   return (
     <span className='inline-flex items-center gap-2 rounded-full border border-slate-200 bg-[#eef3f9] px-4 py-2 text-sm font-medium text-slate-500 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'>
-      <span className='size-3 rounded-full' style={{ backgroundColor: color }} />
+      <span
+        className='size-3 rounded-full'
+        style={{ backgroundColor: color }}
+      />
       {label}
-      <strong className='ml-1 font-bold text-slate-950 dark:text-white'>{formatNumber(value)}</strong>
+      <strong className='ml-1 font-bold text-slate-950 dark:text-white'>
+        {formatNumber(value)}
+      </strong>
     </span>
   )
 }
@@ -352,21 +476,27 @@ function ChartPanel({
 }) {
   return (
     <section className='overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-[0_2px_5px_rgba(16,24,40,.09)] dark:border-slate-700 dark:bg-slate-900'>
-      <div className='border-b border-slate-200 bg-[#f8fafc] px-6 py-7 dark:border-slate-700 dark:bg-slate-800/50 sm:px-8'>
+      <div className='border-b border-slate-200 bg-[#f8fafc] px-6 py-7 sm:px-8 dark:border-slate-700 dark:bg-slate-800/50'>
         <div className='flex flex-wrap items-start justify-between gap-4'>
           <div>
-            <h3 className='text-[24px] font-semibold tracking-tight text-slate-950 dark:text-white'>{title}</h3>
-            <p className='mt-1 text-sm text-slate-500 dark:text-slate-400'>{subtitle}</p>
+            <h3 className='text-[24px] font-semibold tracking-tight text-slate-950 dark:text-white'>
+              {title}
+            </h3>
+            <p className='mt-1 text-sm text-slate-500 dark:text-slate-400'>
+              {subtitle}
+            </p>
           </div>
-          <span className='inline-flex items-center gap-2 rounded-full border border-slate-200 bg-[#eef3f9] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'>
+          <span className='inline-flex items-center gap-2 rounded-full border border-slate-200 bg-[#eef3f9] px-4 py-2 text-xs font-semibold tracking-wide text-slate-500 uppercase dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'>
             <TrendingUp className='size-4' /> Trend
           </span>
         </div>
         <div className='mt-6 flex flex-wrap gap-2'>
-          {legends.map((legend) => <LegendPill key={legend.label} {...legend} />)}
+          {legends.map((legend) => (
+            <LegendPill key={legend.label} {...legend} />
+          ))}
         </div>
       </div>
-      <div className='h-[330px] min-w-0 px-2 pb-5 pt-6 sm:h-[385px] sm:px-5'>
+      <div className='h-[330px] min-w-0 px-2 pt-6 pb-5 sm:h-[385px] sm:px-5'>
         {children}
       </div>
     </section>
@@ -374,7 +504,126 @@ function ChartPanel({
 }
 
 function EmptyState({ description }: { description: string }) {
-  return <div className='rounded-2xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-500 dark:border-slate-700'>{description}</div>
+  return (
+    <div className='rounded-2xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-500 dark:border-slate-700'>
+      {description}
+    </div>
+  )
+}
+
+function CampaignDetailPage({
+  campaign,
+  onBack,
+  onReplicate,
+  onViewReport,
+}: {
+  campaign: Campaign
+  onBack: () => void
+  onReplicate: (campaign: Campaign) => void
+  onViewReport: (campaign: Campaign) => void
+}) {
+  const [tab, setTab] = useState<'preview' | 'html' | 'text' | 'details'>(
+    'preview'
+  )
+  const signal =
+    (campaign.subject || campaign.name || '63').match(/\d+/)?.[0] ?? '63'
+  const html = campaign.body?.trim()
+    ? campaign.body
+    : '<div style="padding:32px;font-family:Arial,sans-serif;color:#111827;line-height:1.6"><p>Campaign content will appear here.</p></div>'
+
+  return (
+    <div className='space-y-6 px-1 pb-8'>
+      <div className='flex flex-col gap-4 border-b border-slate-200 pb-4 md:flex-row md:items-center md:justify-between dark:border-slate-800'>
+        <div className='flex items-center gap-3'>
+          <button
+            type='button'
+            onClick={onBack}
+            className='inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+          >
+            <ArrowLeft className='size-4' />
+            All campaigns
+          </button>
+        </div>
+
+        <div className='flex items-center gap-2'>
+          <Button variant='outline' onClick={() => onReplicate(campaign)}>
+            Replicate
+          </Button>
+          <Button onClick={() => onViewReport(campaign)}>View report</Button>
+        </div>
+      </div>
+
+      <div className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
+        <h2 className='text-2xl font-semibold tracking-tight text-slate-950 sm:text-4xl dark:text-white'>
+          {campaign.subject || campaign.name}
+        </h2>
+        <span className='inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'>
+          {campaign.status}
+        </span>
+      </div>
+
+      <div className='flex flex-wrap gap-2 border-b border-slate-200 pb-2 dark:border-slate-800'>
+        {[
+          ['preview', 'Campaign Preview'],
+          ['html', 'HTML Source'],
+          ['text', 'Plain-Text Email'],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            type='button'
+            onClick={() => setTab(key as 'preview' | 'html' | 'text')}
+            className={`rounded-t-xl border px-3 py-2 text-sm font-medium transition-colors ${
+              tab === key
+                ? 'border-teal-500 bg-teal-50 text-teal-700 dark:border-teal-400 dark:bg-teal-950/40 dark:text-teal-300'
+                : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className='overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 p-4 dark:border-slate-800 dark:bg-slate-900'>
+        {tab === 'preview' && (
+          <div className='mx-auto max-w-5xl overflow-hidden rounded-[18px] bg-[#ff5e1a] p-4 sm:p-6'>
+            <div className='mb-3 inline-flex rounded-md bg-slate-900/80 px-2.5 py-1 text-xs font-medium text-white'>
+              {campaign.subject || 'Campaign preview'}
+            </div>
+            <div className='flex items-center justify-center pt-2 text-center text-slate-950'>
+              <div>
+                <div className='text-5xl leading-none font-black sm:text-7xl'>
+                  {signal}
+                </div>
+                <div className='mt-3 text-2xl font-black tracking-tight sm:text-4xl'>
+                  {campaign.name}
+                </div>
+              </div>
+            </div>
+            <div className='mt-8 rounded-xl bg-white/10 p-4 text-sm text-white/90'>
+              <div className='font-medium'>Preview</div>
+              <div className='mt-2 text-base'>
+                {campaign.previewText || 'Email preview text appears here.'}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'html' && (
+          <div className='overflow-auto rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-700 dark:bg-slate-950'>
+            <div dangerouslySetInnerHTML={{ __html: html }} />
+          </div>
+        )}
+
+        {tab === 'text' && (
+          <div className='rounded-xl border border-slate-200 bg-white p-4 text-sm whitespace-pre-wrap dark:border-slate-700 dark:bg-slate-950'>
+            {campaign.previewText ||
+              campaign.body ||
+              'No plain-text email available.'}
+          </div>
+        )}
+      </div>
+    </div>
+  )
 }
 
 function CampaignOperationsDashboard({
@@ -384,7 +633,9 @@ function CampaignOperationsDashboard({
   onViewCampaigns,
   onViewAnalytics,
 }: DashboardProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'actions' | 'activity'>('overview')
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'actions' | 'activity'
+  >('overview')
 
   const { filtered, chartData, totals, actionable, recent } = useMemo(() => {
     const now = new Date()
@@ -392,46 +643,113 @@ function CampaignOperationsDashboard({
     const filteredCampaigns = campaigns.filter((campaign) => {
       const date = campaignCreatedDate(campaign)
       if (!date) return dateRange === 'all'
-      return date.getTime() <= now.getTime() && (start === null || date.getTime() >= start)
+      return (
+        date.getTime() <= now.getTime() &&
+        (start === null || date.getTime() >= start)
+      )
     })
     const buckets = createBuckets(dateRange, filteredCampaigns, now)
-    const recipients = filteredCampaigns.reduce((sum, campaign) => sum + recipientCount(campaign), 0)
-    const audiences = new Set(filteredCampaigns.map(getAudienceId).filter(Boolean))
-    const drafts = filteredCampaigns.filter((campaign) => getStatus(campaign) === 'drafts')
+    const recipients = filteredCampaigns.reduce(
+      (sum, campaign) => sum + recipientCount(campaign),
+      0
+    )
+    const audiences = new Set(
+      filteredCampaigns.map(getAudienceId).filter(Boolean)
+    )
+    const drafts = filteredCampaigns.filter(
+      (campaign) => getStatus(campaign) === 'drafts'
+    )
 
     return {
       filtered: filteredCampaigns,
       chartData: buckets,
       totals: {
         total: filteredCampaigns.length,
-        sent: filteredCampaigns.filter((campaign) => getStatus(campaign) === 'sent').length,
-        scheduled: filteredCampaigns.filter((campaign) => getStatus(campaign) === 'scheduled').length,
+        sent: filteredCampaigns.filter(
+          (campaign) => getStatus(campaign) === 'sent'
+        ).length,
+        scheduled: filteredCampaigns.filter(
+          (campaign) => getStatus(campaign) === 'scheduled'
+        ).length,
         drafts: drafts.length,
         recipients,
         audiences: audiences.size,
-        withRecipients: filteredCampaigns.filter((campaign) => recipientCount(campaign) > 0).length,
-        needsRecipients: drafts.filter((campaign) => recipientCount(campaign) === 0).length,
-        other: filteredCampaigns.filter((campaign) => getStatus(campaign) === 'other').length,
+        withRecipients: filteredCampaigns.filter(
+          (campaign) => recipientCount(campaign) > 0
+        ).length,
+        needsRecipients: drafts.filter(
+          (campaign) => recipientCount(campaign) === 0
+        ).length,
+        other: filteredCampaigns.filter(
+          (campaign) => getStatus(campaign) === 'other'
+        ).length,
       },
       actionable: drafts.filter((campaign) => recipientCount(campaign) === 0),
-      recent: [...filteredCampaigns].sort((left, right) =>
-        new Date(right.updatedAt ?? 0).getTime() - new Date(left.updatedAt ?? 0).getTime()
+      recent: [...filteredCampaigns].sort(
+        (left, right) =>
+          new Date(right.updatedAt ?? 0).getTime() -
+          new Date(left.updatedAt ?? 0).getTime()
       ),
     }
   }, [campaigns, dateRange])
 
   const campaignStats: Stat[] = [
-    { title: 'Campaigns created', value: totals.total, icon: Megaphone, color: COLORS.pink },
-    { title: 'Sent campaigns', value: totals.sent, icon: Send, color: COLORS.orange },
-    { title: 'Scheduled campaigns', value: totals.scheduled, icon: CalendarClock, color: COLORS.yellow },
-    { title: 'Draft campaigns', value: totals.drafts, icon: FilePenLine, color: COLORS.lime },
-    { title: 'Targeted recipient slots', value: totals.recipients, icon: UsersRound, color: COLORS.violet },
-    { title: 'Audiences targeted', value: totals.audiences, icon: Tags, color: COLORS.purple },
+    {
+      title: 'Campaigns created',
+      value: totals.total,
+      icon: Megaphone,
+      color: COLORS.pink,
+    },
+    {
+      title: 'Sent campaigns',
+      value: totals.sent,
+      icon: Send,
+      color: COLORS.orange,
+    },
+    {
+      title: 'Scheduled campaigns',
+      value: totals.scheduled,
+      icon: CalendarClock,
+      color: COLORS.yellow,
+    },
+    {
+      title: 'Draft campaigns',
+      value: totals.drafts,
+      icon: FilePenLine,
+      color: COLORS.lime,
+    },
+    {
+      title: 'Targeted recipient slots',
+      value: totals.recipients,
+      icon: UsersRound,
+      color: COLORS.violet,
+    },
+    {
+      title: 'Audiences targeted',
+      value: totals.audiences,
+      icon: Tags,
+      color: COLORS.purple,
+    },
   ]
   const audienceStats: Stat[] = [
-    { title: 'Campaigns with recipients', value: totals.withRecipients, icon: CheckCheck, color: COLORS.lime },
-    { title: 'Drafts missing recipients', value: totals.needsRecipients, icon: CircleAlert, color: COLORS.orange },
-    { title: 'Other campaign statuses', value: totals.other, icon: Activity, color: COLORS.purple },
+    {
+      title: 'Campaigns with recipients',
+      value: totals.withRecipients,
+      icon: CheckCheck,
+      color: COLORS.lime,
+    },
+    {
+      title: 'Drafts missing recipients',
+      value: totals.needsRecipients,
+      icon: CircleAlert,
+      color: COLORS.orange,
+    },
+    {
+      title: 'Other campaign statuses',
+      value: totals.other,
+      icon: Activity,
+      color: COLORS.purple,
+    },
   ]
 
   return (
@@ -439,21 +757,25 @@ function CampaignOperationsDashboard({
       <div>
         <div className='flex flex-wrap items-center justify-between gap-4'>
           <div>
-            <h2 className='text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl'>
+            <h2 className='text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-white'>
               Marketing Operations Dashboard
             </h2>
-            <p className='mt-3 max-w-2xl text-sm leading-relaxed text-slate-500 dark:text-slate-400 sm:text-base'>
-              Action-focused overview of campaigns, recipients, and delivery workflows. Currently showing {dateRangeLabels[dateRange].toLowerCase()}.
+            <p className='mt-3 max-w-2xl text-sm leading-relaxed text-slate-500 sm:text-base dark:text-slate-400'>
+              Action-focused overview of campaigns, recipients, and delivery
+              workflows. Currently showing{' '}
+              {dateRangeLabels[dateRange].toLowerCase()}.
             </p>
           </div>
         </div>
 
         <div className='mt-9 flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800'>
-          {([
-            ['overview', 'Overview'],
-            ['actions', 'Action Center'],
-            ['activity', 'Activity Feed'],
-          ] as const).map(([key, label]) => (
+          {(
+            [
+              ['overview', 'Overview'],
+              ['actions', 'Action Center'],
+              ['activity', 'Activity Feed'],
+            ] as const
+          ).map(([key, label]) => (
             <button
               key={key}
               type='button'
@@ -469,16 +791,28 @@ function CampaignOperationsDashboard({
       {activeTab === 'overview' && (
         <>
           <section className='space-y-5'>
-            <SectionHeading label='Campaign growth' icon={TrendingUp} color={COLORS.pink} />
-            <div className='grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
-              {campaignStats.map((stat) => <StatCard key={stat.title} {...stat} />)}
+            <SectionHeading
+              label='Campaign growth'
+              icon={TrendingUp}
+              color={COLORS.pink}
+            />
+            <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'>
+              {campaignStats.map((stat) => (
+                <StatCard key={stat.title} {...stat} />
+              ))}
             </div>
           </section>
 
           <section className='space-y-5'>
-            <SectionHeading label='Audience and delivery activity' icon={Activity} color={COLORS.orange} />
-            <div className='grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
-              {audienceStats.map((stat) => <StatCard key={stat.title} {...stat} />)}
+            <SectionHeading
+              label='Audience and delivery activity'
+              icon={Activity}
+              color={COLORS.orange}
+            />
+            <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'>
+              {audienceStats.map((stat) => (
+                <StatCard key={stat.title} {...stat} />
+              ))}
             </div>
           </section>
 
@@ -488,20 +822,77 @@ function CampaignOperationsDashboard({
             legends={[
               { label: 'Drafts', value: totals.drafts, color: COLORS.pink },
               { label: 'Sent', value: totals.sent, color: COLORS.orange },
-              { label: 'Scheduled', value: totals.scheduled, color: COLORS.violet },
+              {
+                label: 'Scheduled',
+                value: totals.scheduled,
+                color: COLORS.violet,
+              },
               { label: 'Other', value: totals.other, color: COLORS.purple },
             ]}
           >
             <ResponsiveContainer width='100%' height='100%'>
-              <LineChart data={chartData} margin={{ top: 12, right: 16, bottom: 0, left: -23 }}>
+              <LineChart
+                data={chartData}
+                margin={{ top: 12, right: 16, bottom: 0, left: -23 }}
+              >
                 <CartesianGrid stroke='transparent' />
-                <XAxis dataKey='label' axisLine={false} tickLine={false} tick={{ fill: '#98a2b3', fontSize: 12 }} minTickGap={18} />
-                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#98a2b3', fontSize: 12 }} width={45} />
-                <Tooltip contentStyle={{ borderRadius: 14, border: '1px solid #eaecf0', boxShadow: '0 6px 25px #00000012' }} />
-                <Line type='monotone' dataKey='drafts' name='Drafts' stroke={COLORS.pink} strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
-                <Line type='monotone' dataKey='sent' name='Sent' stroke={COLORS.orange} strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
-                <Line type='monotone' dataKey='scheduled' name='Scheduled' stroke={COLORS.violet} strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
-                <Line type='monotone' dataKey='other' name='Other' stroke={COLORS.purple} strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
+                <XAxis
+                  dataKey='label'
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: '#98a2b3', fontSize: 12 }}
+                  minTickGap={18}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: '#98a2b3', fontSize: 12 }}
+                  width={45}
+                />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: 14,
+                    border: '1px solid #eaecf0',
+                    boxShadow: '0 6px 25px #00000012',
+                  }}
+                />
+                <Line
+                  type='monotone'
+                  dataKey='drafts'
+                  name='Drafts'
+                  stroke={COLORS.pink}
+                  strokeWidth={3}
+                  dot={false}
+                  activeDot={{ r: 5 }}
+                />
+                <Line
+                  type='monotone'
+                  dataKey='sent'
+                  name='Sent'
+                  stroke={COLORS.orange}
+                  strokeWidth={3}
+                  dot={false}
+                  activeDot={{ r: 5 }}
+                />
+                <Line
+                  type='monotone'
+                  dataKey='scheduled'
+                  name='Scheduled'
+                  stroke={COLORS.violet}
+                  strokeWidth={3}
+                  dot={false}
+                  activeDot={{ r: 5 }}
+                />
+                <Line
+                  type='monotone'
+                  dataKey='other'
+                  name='Other'
+                  stroke={COLORS.purple}
+                  strokeWidth={3}
+                  dot={false}
+                  activeDot={{ r: 5 }}
+                />
               </LineChart>
             </ResponsiveContainer>
           </ChartPanel>
@@ -510,27 +901,78 @@ function CampaignOperationsDashboard({
             title='Campaigns & Delivery Activity'
             subtitle='Campaign creation volume (bars) compared with sent campaign count (line)'
             legends={[
-              { label: 'Campaigns created', value: totals.total, color: COLORS.lime },
-              { label: 'Sent campaigns', value: totals.sent, color: COLORS.pink },
+              {
+                label: 'Campaigns created',
+                value: totals.total,
+                color: COLORS.lime,
+              },
+              {
+                label: 'Sent campaigns',
+                value: totals.sent,
+                color: COLORS.pink,
+              },
             ]}
           >
             <ResponsiveContainer width='100%' height='100%'>
-              <ComposedChart data={chartData} margin={{ top: 12, right: 16, bottom: 0, left: -23 }}>
+              <ComposedChart
+                data={chartData}
+                margin={{ top: 12, right: 16, bottom: 0, left: -23 }}
+              >
                 <CartesianGrid stroke='transparent' />
-                <XAxis dataKey='label' axisLine={false} tickLine={false} tick={{ fill: '#98a2b3', fontSize: 12 }} minTickGap={18} />
-                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#98a2b3', fontSize: 12 }} width={45} />
-                <Tooltip contentStyle={{ borderRadius: 14, border: '1px solid #eaecf0', boxShadow: '0 6px 25px #00000012' }} />
-                <Bar dataKey='total' name='Campaigns created' fill={COLORS.lime} maxBarSize={40} radius={[5, 5, 0, 0]} />
-                <Line type='monotone' dataKey='sent' name='Sent campaigns' stroke={COLORS.pink} strokeWidth={3.5} dot={{ r: 3, fill: COLORS.pink }} activeDot={{ r: 5 }} />
+                <XAxis
+                  dataKey='label'
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: '#98a2b3', fontSize: 12 }}
+                  minTickGap={18}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: '#98a2b3', fontSize: 12 }}
+                  width={45}
+                />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: 14,
+                    border: '1px solid #eaecf0',
+                    boxShadow: '0 6px 25px #00000012',
+                  }}
+                />
+                <Bar
+                  dataKey='total'
+                  name='Campaigns created'
+                  fill={COLORS.lime}
+                  maxBarSize={40}
+                  radius={[5, 5, 0, 0]}
+                />
+                <Line
+                  type='monotone'
+                  dataKey='sent'
+                  name='Sent campaigns'
+                  stroke={COLORS.pink}
+                  strokeWidth={3.5}
+                  dot={{ r: 3, fill: COLORS.pink }}
+                  activeDot={{ r: 5 }}
+                />
               </ComposedChart>
             </ResponsiveContainer>
           </ChartPanel>
 
           <div className='flex flex-wrap justify-end gap-3'>
-            <button type='button' onClick={onViewCampaigns} className='inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'>
+            <button
+              type='button'
+              onClick={onViewCampaigns}
+              className='inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+            >
               View all campaigns <ArrowUpRight className='size-4' />
             </button>
-            <button type='button' onClick={onViewAnalytics} className='inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'>
+            <button
+              type='button'
+              onClick={onViewAnalytics}
+              className='inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+            >
               Detailed analytics <ArrowUpRight className='size-4' />
             </button>
           </div>
@@ -539,17 +981,40 @@ function CampaignOperationsDashboard({
 
       {activeTab === 'actions' && (
         <section className='space-y-5'>
-          <SectionHeading label='Needs attention' icon={CircleAlert} color={COLORS.orange} />
-          <p className='text-sm text-slate-500'>Draft campaigns that have no recipient count assigned in the selected period.</p>
-          {actionable.length === 0 ? <EmptyState description='No drafts missing recipients in this period.' /> : (
+          <SectionHeading
+            label='Needs attention'
+            icon={CircleAlert}
+            color={COLORS.orange}
+          />
+          <p className='text-sm text-slate-500'>
+            Draft campaigns that have no recipient count assigned in the
+            selected period.
+          </p>
+          {actionable.length === 0 ? (
+            <EmptyState description='No drafts missing recipients in this period.' />
+          ) : (
             <div className='space-y-3'>
               {actionable.map((campaign) => (
-                <div key={campaign.id} className='flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900'>
+                <div
+                  key={campaign.id}
+                  className='flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900'
+                >
                   <div>
-                    <p className='font-semibold text-slate-950 dark:text-white'>{campaign.name}</p>
-                    <p className='mt-1 text-xs text-slate-500'>Draft · Recipients not selected</p>
+                    <p className='font-semibold text-slate-950 dark:text-white'>
+                      {campaign.name}
+                    </p>
+                    <p className='mt-1 text-xs text-slate-500'>
+                      Draft · Recipients not selected
+                    </p>
                   </div>
-                  <button type='button' onClick={() => onEdit(campaign)} className='rounded-xl px-4 py-2 text-sm font-semibold text-white' style={{ backgroundColor: COLORS.pink }}>Edit campaign</button>
+                  <button
+                    type='button'
+                    onClick={() => onEdit(campaign)}
+                    className='rounded-xl px-4 py-2 text-sm font-semibold text-white'
+                    style={{ backgroundColor: COLORS.pink }}
+                  >
+                    Edit campaign
+                  </button>
                 </div>
               ))}
             </div>
@@ -559,19 +1024,38 @@ function CampaignOperationsDashboard({
 
       {activeTab === 'activity' && (
         <section className='space-y-5'>
-          <SectionHeading label='Recent campaign activity' icon={Clock3} color={COLORS.purple} />
-          {recent.length === 0 ? <EmptyState description='No campaign activity in this period.' /> : (
+          <SectionHeading
+            label='Recent campaign activity'
+            icon={Clock3}
+            color={COLORS.purple}
+          />
+          {recent.length === 0 ? (
+            <EmptyState description='No campaign activity in this period.' />
+          ) : (
             <div className='overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'>
               {recent.slice(0, 15).map((campaign, index) => (
-                <div key={campaign.id} className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 ${index ? 'border-t border-slate-100 dark:border-slate-800' : ''}`}>
+                <div
+                  key={campaign.id}
+                  className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 ${index ? 'border-t border-slate-100 dark:border-slate-800' : ''}`}
+                >
                   <div>
-                    <p className='font-semibold text-slate-950 dark:text-white'>{campaign.name}</p>
-                    <p className='mt-1 text-xs capitalize text-slate-500'>
-                      {campaign.status} · {formatNumber(recipientCount(campaign))} recipients · Updated {new Date(campaign.updatedAt ?? 0).toLocaleDateString()}
+                    <p className='font-semibold text-slate-950 dark:text-white'>
+                      {campaign.name}
+                    </p>
+                    <p className='mt-1 text-xs text-slate-500 capitalize'>
+                      {campaign.status} ·{' '}
+                      {formatNumber(recipientCount(campaign))} recipients ·
+                      Updated{' '}
+                      {new Date(campaign.updatedAt ?? 0).toLocaleDateString()}
                     </p>
                   </div>
-                  <button type='button' onClick={() => campaign.status === 'sent' ? onViewAnalytics() : onEdit(campaign)} className='text-sm font-semibold hover:underline' style={{ color: COLORS.pink }}>
-                    {campaign.status === 'sent' ? 'View analytics' : 'Open'}
+                  <button
+                    type='button'
+                    onClick={() => onEdit(campaign)}
+                    className='text-sm font-semibold hover:underline'
+                    style={{ color: COLORS.pink }}
+                  >
+                    Open
                   </button>
                 </div>
               ))}
@@ -580,8 +1064,12 @@ function CampaignOperationsDashboard({
         </section>
       )}
       <p className='text-xs leading-relaxed text-slate-400'>
-        Charts count campaigns by creation date and their current status. Recipient slots are the sum of per-campaign targets, not unique contacts or confirmed deliveries.
-        {filtered.some((campaign) => !getAudienceId(campaign)) ? ' Campaigns without an audience assignment are excluded from “Audiences targeted.”' : ''}
+        Charts count campaigns by creation date and their current status.
+        Recipient slots are the sum of per-campaign targets, not unique contacts
+        or confirmed deliveries.
+        {filtered.some((campaign) => !getAudienceId(campaign))
+          ? ' Campaigns without an audience assignment are excluded from “Audiences targeted.”'
+          : ''}
       </p>
     </div>
   )
@@ -603,36 +1091,54 @@ export function MailchimpHome() {
     Record<string, Partial<Campaign>>
   >({})
   const campaignOverridesRef = useRef(campaignOverrides)
+  const standaloneTemplateLibrary =
+    search.page === 'templates' && !search.campaignId
   const remoteWorkspaceActive = !(
     search.page === 'overview' && search.tab === 'audience'
   )
+  const campaignWorkspaceActive =
+    remoteWorkspaceActive && !standaloneTemplateLibrary
 
   const campaignsQuery = useQuery({
     queryKey: CAMPAIGNS_QUERY_KEY,
     queryFn: listCampaigns,
-    enabled: remoteWorkspaceActive,
+    enabled: campaignWorkspaceActive,
   })
   const audiencesQuery = useQuery({
     queryKey: AUDIENCES_QUERY_KEY,
     queryFn: listAudiences,
-    enabled: remoteWorkspaceActive,
+    enabled: campaignWorkspaceActive,
   })
   const contactsQuery = useQuery({
     queryKey: CONTACTS_QUERY_KEY,
     queryFn: listContacts,
+    enabled: campaignWorkspaceActive,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    retry: 1,
+  })
+  const templatesQuery = useQuery({
+    queryKey: TEMPLATES_QUERY_KEY,
+    queryFn: listTemplates,
     enabled: remoteWorkspaceActive,
   })
-  const requiresCampaign =
-    search.page === 'editor' || search.page === 'templates'
+  const requiresCampaign = search.page === 'editor' || search.page === 'details'
+  const shouldLoadCampaignDetail =
+    Boolean(search.campaignId) &&
+    (requiresCampaign || search.page === 'templates')
   const campaignDetailQuery = useQuery({
     queryKey: campaignDetailQueryKey(search.campaignId ?? 'none'),
     queryFn: () => getCampaign(search.campaignId!),
-    enabled: requiresCampaign && Boolean(search.campaignId),
+    enabled: shouldLoadCampaignDetail,
   })
 
   const audiences = useMemo(
     () => (audiencesQuery.data ?? []).map(toCampaignAudience),
     [audiencesQuery.data]
+  )
+  const templates = useMemo(
+    () => (templatesQuery.data ?? []).map(toEmailTemplate),
+    [templatesQuery.data]
   )
   const serverCampaigns = useMemo(
     () =>
@@ -773,6 +1279,35 @@ export function MailchimpHome() {
     },
   })
 
+  const createTemplateMutation = useMutation({
+    mutationFn: (template: Omit<EmailTemplate, 'id'>) =>
+      createTemplate(toTemplateDto(template)),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: TEMPLATES_QUERY_KEY })
+      toast.success('Template created')
+    },
+    onError: () => toast.error('Template could not be created'),
+  })
+
+  const updateTemplateMutation = useMutation({
+    mutationFn: (template: EmailTemplate) =>
+      updateTemplate(template.id, toTemplateDto(template)),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: TEMPLATES_QUERY_KEY })
+      toast.success('Template updated')
+    },
+    onError: () => toast.error('Template could not be updated'),
+  })
+
+  const deleteTemplateMutation = useMutation({
+    mutationFn: (template: EmailTemplate) => deleteTemplate(template.id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: TEMPLATES_QUERY_KEY })
+      toast.success('Template deleted')
+    },
+    onError: () => toast.error('Template could not be deleted'),
+  })
+
   const duplicateMutation = useMutation({
     mutationFn: async (source: Campaign) => ({
       source,
@@ -853,14 +1388,6 @@ export function MailchimpHome() {
       return
     }
 
-    if (requiresCampaign && selectedCampaign?.status === 'sent') {
-      navigate({
-        replace: true,
-        search: { tab: 'campaigns', page: 'analytics', campaignId: undefined },
-      })
-      return
-    }
-
     if (search.page !== 'overview' && search.tab !== 'campaigns') {
       navigate({
         replace: true,
@@ -892,16 +1419,16 @@ export function MailchimpHome() {
   }
 
   function openCampaignReport(campaign: Campaign) {
-    void getCampaignReport(campaign.id)
-      .then((report) => {
+    void getCampaignAnalytics(campaign.id)
+      .then((analytics) => {
         queryClient.setQueryData(
-          ['marketing', 'campaign-report', campaign.id],
-          report
+          ['marketing', 'campaign-analytics', campaign.id],
+          analytics
         )
-        toast.success('Campaign report loaded')
+        toast.success('Campaign analytics loaded')
       })
       .catch(() => {
-        toast.error('Campaign report could not be loaded')
+        toast.error('Campaign analytics could not be loaded')
       })
       .finally(() => {
         goTo('campaigns', 'analytics')
@@ -929,6 +1456,8 @@ export function MailchimpHome() {
     if (search.page === 'create') return 'Create'
     if (search.page === 'editor')
       return selectedCampaign?.name ?? 'Campaign setup'
+    if (search.page === 'details')
+      return selectedCampaign?.name ?? 'Campaign details'
     if (search.page === 'templates') return 'Email templates'
     if (search.page === 'analytics') return 'Campaign analytics'
     if (search.tab === 'audience') return 'Audience'
@@ -938,17 +1467,22 @@ export function MailchimpHome() {
 
   const showWorkspaceActions = search.page === 'overview'
   const remoteWorkspaceLoading =
-    remoteWorkspaceActive &&
+    campaignWorkspaceActive &&
     (campaignsQuery.isLoading ||
       audiencesQuery.isLoading ||
-      (requiresCampaign && campaignDetailQuery.isLoading && !selectedCampaign))
+      (shouldLoadCampaignDetail &&
+        campaignDetailQuery.isLoading &&
+        !selectedCampaign))
   const remoteWorkspaceError =
-    remoteWorkspaceActive &&
+    campaignWorkspaceActive &&
     (campaignsQuery.isError ||
       audiencesQuery.isError ||
-      (requiresCampaign && campaignDetailQuery.isError && !selectedCampaign))
+      (shouldLoadCampaignDetail &&
+        campaignDetailQuery.isError &&
+        !selectedCampaign))
   const remoteWorkspaceReady =
-    !remoteWorkspaceActive || (!remoteWorkspaceLoading && !remoteWorkspaceError)
+    !campaignWorkspaceActive ||
+    (!remoteWorkspaceLoading && !remoteWorkspaceError)
 
   return (
     <>
@@ -1017,7 +1551,6 @@ export function MailchimpHome() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-
             </>
           )}
           <ThemeSwitch />
@@ -1052,7 +1585,7 @@ export function MailchimpHome() {
               onClick={() => {
                 void campaignsQuery.refetch()
                 void audiencesQuery.refetch()
-                if (requiresCampaign) void campaignDetailQuery.refetch()
+                if (shouldLoadCampaignDetail) void campaignDetailQuery.refetch()
               }}
             >
               <RefreshCw />
@@ -1074,6 +1607,17 @@ export function MailchimpHome() {
         )}
 
         {remoteWorkspaceReady &&
+          search.page === 'details' &&
+          selectedCampaign && (
+            <CampaignDetailPage
+              campaign={selectedCampaign}
+              onBack={() => goTo('campaigns')}
+              onReplicate={replicateCampaign}
+              onViewReport={openCampaignReport}
+            />
+          )}
+
+        {remoteWorkspaceReady &&
           search.page === 'editor' &&
           selectedCampaign && (
             <CampaignEditor
@@ -1082,6 +1626,10 @@ export function MailchimpHome() {
               contacts={contactsQuery.data ?? []}
               loadingAudiences={audiencesQuery.isLoading}
               loadingContacts={contactsQuery.isLoading}
+              contactsError={contactsQuery.isError}
+              onReloadContacts={() => {
+                void contactsQuery.refetch()
+              }}
               saving={saveMutation.isPending}
               sending={
                 deliveryMutation.isPending &&
@@ -1133,27 +1681,55 @@ export function MailchimpHome() {
 
         {remoteWorkspaceReady &&
           search.page === 'templates' &&
-          selectedCampaign && (
+          (!search.campaignId || selectedCampaign) && (
             <TemplateLibrary
-              campaign={selectedCampaign}
-              templates={emailTemplates}
-              onUseTemplate={applyTemplate}
-              onCreateFromScratch={() => {
-                const nextCampaign = withCampaignPatch(
-                  getCurrentCampaign(selectedCampaign),
-                  {
-                    templateId: 'custom',
-                  }
-                )
-                updateCampaignDraft(selectedCampaign.id, nextCampaign)
-                saveMutation.mutate({
-                  campaign: nextCampaign,
-                  successMessage: 'Blank email ready',
-                  afterSave: () =>
-                    goTo('campaigns', 'editor', selectedCampaign.id),
-                })
+              campaign={selectedCampaign ?? undefined}
+              templates={templates}
+              loading={templatesQuery.isLoading}
+              error={templatesQuery.isError}
+              mutating={
+                createTemplateMutation.isPending ||
+                updateTemplateMutation.isPending ||
+                deleteTemplateMutation.isPending
+              }
+              onUseTemplate={selectedCampaign ? applyTemplate : undefined}
+              onCreateTemplate={async (template) => {
+                await createTemplateMutation.mutateAsync(template)
               }}
-              onBack={() => goTo('campaigns', 'editor', selectedCampaign.id)}
+              onUpdateTemplate={async (template) => {
+                await updateTemplateMutation.mutateAsync(template)
+              }}
+              onDeleteTemplate={async (template) => {
+                await deleteTemplateMutation.mutateAsync(template)
+              }}
+              onGetTemplate={async (id) => {
+                const template = await getTemplate(id)
+                return template ? toEmailTemplate(template) : null
+              }}
+              onCreateFromScratch={
+                selectedCampaign
+                  ? () => {
+                      const nextCampaign = withCampaignPatch(
+                        getCurrentCampaign(selectedCampaign),
+                        {
+                          templateId: 'custom',
+                        }
+                      )
+                      updateCampaignDraft(selectedCampaign.id, nextCampaign)
+                      saveMutation.mutate({
+                        campaign: nextCampaign,
+                        successMessage: 'Blank email ready',
+                        afterSave: () =>
+                          goTo('campaigns', 'editor', selectedCampaign.id),
+                      })
+                    }
+                  : undefined
+              }
+              onBack={() =>
+                selectedCampaign
+                  ? goTo('campaigns', 'editor', selectedCampaign.id)
+                  : goTo('campaigns')
+              }
             />
           )}
 
@@ -1166,7 +1742,9 @@ export function MailchimpHome() {
         )}
 
         {remoteWorkspaceReady &&
-          (search.page === 'editor' || search.page === 'templates') &&
+          (search.page === 'editor' ||
+            search.page === 'details' ||
+            (search.page === 'templates' && Boolean(search.campaignId))) &&
           !selectedCampaign && (
             <div className='flex flex-1 flex-col items-center justify-center rounded-2xl border bg-card px-6 py-20 text-center shadow-sm'>
               <Megaphone className='mb-4 size-9 text-muted-foreground' />
@@ -1189,7 +1767,7 @@ export function MailchimpHome() {
               dateRange={dateRange}
               onEdit={(campaign) =>
                 campaign.status === 'sent'
-                  ? goTo('campaigns', 'analytics')
+                  ? goTo('campaigns', 'details', campaign.id)
                   : goTo('campaigns', 'editor', campaign.id)
               }
               onViewCampaigns={() => goTo('campaigns')}
@@ -1203,7 +1781,11 @@ export function MailchimpHome() {
             <CampaignsPage
               campaigns={rangedCampaigns}
               onCreate={() => goTo('campaigns', 'create')}
-              onEdit={(campaign) => goTo('campaigns', 'editor', campaign.id)}
+              onEdit={(campaign) =>
+                campaign.status === 'sent'
+                  ? goTo('campaigns', 'details', campaign.id)
+                  : goTo('campaigns', 'editor', campaign.id)
+              }
               onDuplicate={replicateCampaign}
               onDelete={setPendingDelete}
               onViewReport={openCampaignReport}
