@@ -212,8 +212,15 @@ export const sidebarData: SidebarData = {
             },
             {
               title: 'Audience',
-              url: '/mailchimp-dashboard?tab=audience',
+              url: '/mailchimp-dashboard/audience/contacts',
               icon: UsersRound,
+              items: [
+                {
+                  title: 'Tags',
+                  url: '/mailchimp-dashboard/audience/tags',
+                  icon: TagIcon,
+                },
+              ],
             },
           ],
         },

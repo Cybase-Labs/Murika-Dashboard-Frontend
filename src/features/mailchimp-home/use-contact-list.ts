@@ -2,6 +2,21 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { contactListApi } from '@/api/contact-list'
 
+export const MARKETING_TAGS_QUERY_KEY = ['marketing', 'tags'] as const
+
+export function useMarketingTags(audienceId?: string, enabled = true) {
+  return useQuery({
+    queryKey: MARKETING_TAGS_QUERY_KEY,
+    queryFn: ({ signal }) => contactListApi.tags(signal),
+    select: (tags) =>
+      audienceId
+        ? tags.filter((tag) => !tag.audienceId || tag.audienceId === audienceId)
+        : tags,
+    enabled,
+    retry: false,
+  })
+}
+
 export function useAudienceSelection() {
   const [selectedId, setSelectedId] = useState(() => {
     try {
@@ -54,8 +69,15 @@ export function useContactList(
       archived,
     ],
     queryFn: ({ signal }) =>
-      contactListApi.contacts(audienceId, debouncedSearch, signal, archived),
-    enabled: !!audienceId,
+      archived === 'ACTIVE'
+        ? contactListApi.allContacts(debouncedSearch, signal)
+        : contactListApi.contacts(
+            audienceId,
+            debouncedSearch,
+            signal,
+            archived
+          ),
+    enabled: archived === 'ACTIVE' || !!audienceId,
     retry: false,
   })
   const stats = useQuery({

@@ -20,6 +20,7 @@ import {
   Settings2,
   UsersRound,
 } from 'lucide-react'
+import type { AudienceTag } from '@/api/contact-list'
 import type { MarketingContactDTO } from '@/api/types/campaigns'
 import { cn } from '@/lib/utils'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -46,9 +47,12 @@ type CampaignEditorProps = {
   campaign: Campaign
   audiences: CampaignAudience[]
   contacts?: MarketingContactDTO[]
+  tags?: AudienceTag[]
   loadingAudiences?: boolean
   loadingContacts?: boolean
+  loadingTags?: boolean
   contactsError?: boolean
+  tagsError?: boolean
   saving?: boolean
   sending?: boolean
   scheduling?: boolean
@@ -60,6 +64,7 @@ type CampaignEditorProps = {
   onBack: () => void
   onOpenSettings: () => void
   onReloadContacts?: () => void
+  onReloadTags?: () => void
 }
 
 type EditorSectionKey = 'audience' | 'sender' | 'subject' | 'time' | 'content'
@@ -244,9 +249,12 @@ function EmailPreview({ campaign }: { campaign: Campaign }) {
 export function CampaignEditor({
   campaign,
   contacts = [],
+  tags = [],
   loadingAudiences = false,
   loadingContacts = false,
+  loadingTags = false,
   contactsError = false,
+  tagsError = false,
   saving = false,
   sending = false,
   scheduling = false,
@@ -258,6 +266,7 @@ export function CampaignEditor({
   onBack,
   onOpenSettings,
   onReloadContacts,
+  onReloadTags,
 }: CampaignEditorProps) {
   const [openSection, setOpenSection] = useState<EditorSectionKey | null>(null)
   const [campaignName, setCampaignName] = useState(campaign.name)
@@ -292,19 +301,32 @@ export function CampaignEditor({
   }
 
   const selectedContactIds = campaign.targeting?.contactIds ?? []
+  const selectedTagIds = campaign.targeting?.tagIds ?? []
+  const excludedTagIds = campaign.targeting?.excludeTagIds ?? []
   const selectedContact =
     selectedContactIds.length === 1
       ? contacts.find((contact) => contact.id === selectedContactIds[0])
       : null
-  const displayedAudienceName =
+  const selectedContactLabel =
     selectedContact?.fullName ||
     selectedContact?.email ||
     (selectedContactIds.length > 1
       ? `${selectedContactIds.length} contacts`
-      : 'Select recipients')
-  const audienceComplete = Boolean(
-    selectedContactIds.length > 0 && campaign.recipients > 0
-  )
+      : '')
+  const selectedTagNames = selectedTagIds
+    .map((id) => tags.find((tag) => tag.id === id)?.name)
+    .filter((name): name is string => Boolean(name))
+  const selectedTagLabel =
+    selectedTagIds.length === 1
+      ? selectedTagNames[0] || '1 tag'
+      : selectedTagIds.length > 1
+        ? `${selectedTagIds.length} tags`
+        : ''
+  const displayedAudienceName =
+    [selectedContactLabel, selectedTagLabel].filter(Boolean).join(' + ') ||
+    'Select recipients'
+  const audienceComplete =
+    selectedContactIds.length > 0 || selectedTagIds.length > 0
   const senderComplete =
     campaign.fromName.trim().length > 0 && isValidEmail(campaign.fromEmail)
   const subjectComplete = campaign.subject.trim().length > 0
@@ -347,10 +369,61 @@ export function CampaignEditor({
       : [...selectedContactIds, contact.id]
 
     onUpdate({
-      targeting: { type: 'FILTERED', contactIds: nextContactIds },
+      targeting: {
+        ...campaign.targeting,
+        type: 'FILTERED',
+        contactIds: nextContactIds,
+      },
       recipients: nextContactIds.length,
     })
-    setTargetMode(nextContactIds.length > 0 ? 'contacts' : null)
+    setTargetMode(
+      nextContactIds.length > 0
+        ? 'contacts'
+        : selectedTagIds.length > 0
+          ? 'tags'
+          : null
+    )
+  }
+
+  function toggleTag(tagId: string) {
+    const adding = !selectedTagIds.includes(tagId)
+    const nextTagIds = adding
+      ? [...selectedTagIds, tagId]
+      : selectedTagIds.filter((id) => id !== tagId)
+
+    onUpdate({
+      targeting: {
+        ...campaign.targeting,
+        type: 'FILTERED',
+        tagIds: nextTagIds,
+        excludeTagIds: adding
+          ? excludedTagIds.filter((id) => id !== tagId)
+          : excludedTagIds,
+      },
+    })
+    setTargetMode(
+      nextTagIds.length > 0
+        ? 'tags'
+        : selectedContactIds.length > 0
+          ? 'contacts'
+          : null
+    )
+  }
+
+  function toggleExcludedTag(tagId: string) {
+    const adding = !excludedTagIds.includes(tagId)
+    onUpdate({
+      targeting: {
+        ...campaign.targeting,
+        type: 'FILTERED',
+        tagIds: adding
+          ? selectedTagIds.filter((id) => id !== tagId)
+          : selectedTagIds,
+        excludeTagIds: adding
+          ? [...excludedTagIds, tagId]
+          : excludedTagIds.filter((id) => id !== tagId),
+      },
+    })
   }
 
   function toggleGroup(group: keyof typeof expandedGroups) {
@@ -368,7 +441,6 @@ export function CampaignEditor({
         )
     )
     .slice(0, 50)
-  const excludedContacts = contactList.slice(0, 6)
 
   return (
     <div className='min-h-full bg-background text-foreground'>
@@ -528,7 +600,7 @@ export function CampaignEditor({
                   icon={<UsersRound className='size-4' />}
                   summary={
                     audienceComplete
-                      ? `${campaign.recipients.toLocaleString()} recipients · ${displayedAudienceName}`
+                      ? displayedAudienceName
                       : 'Choose recipients'
                   }
                 >
@@ -728,11 +800,6 @@ export function CampaignEditor({
                                     label: 'Segments',
                                     options: ['No saved segments yet'],
                                   },
-                                  {
-                                    key: 'tags' as const,
-                                    label: 'Tags',
-                                    options: ['No tags available'],
-                                  },
                                 ].map((group) => (
                                   <div key={group.key}>
                                     <button
@@ -774,6 +841,93 @@ export function CampaignEditor({
                                     )}
                                   </div>
                                 ))}
+                              {!normalizedRecipientSearch && (
+                                <div>
+                                  <button
+                                    type='button'
+                                    onClick={() => toggleGroup('tags')}
+                                    className='flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-900'
+                                  >
+                                    <span className='flex items-center gap-2'>
+                                      <span className='text-[11px] font-semibold tracking-wider text-slate-400 uppercase'>
+                                        Tags
+                                      </span>
+                                      {selectedTagIds.length > 0 && (
+                                        <span className='rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300'>
+                                          {selectedTagIds.length} selected
+                                        </span>
+                                      )}
+                                    </span>
+                                    <ChevronDown
+                                      className={cn(
+                                        'size-4 text-slate-400 transition-transform',
+                                        expandedGroups.tags && 'rotate-180'
+                                      )}
+                                    />
+                                  </button>
+                                  {expandedGroups.tags && (
+                                    <div className='pb-1 pl-2'>
+                                      {loadingTags ? (
+                                        <p
+                                          role='status'
+                                          className='px-2.5 py-3 text-sm text-slate-500'
+                                        >
+                                          Loading tags…
+                                        </p>
+                                      ) : tagsError ? (
+                                        <div className='flex items-center justify-between gap-3 px-2.5 py-3 text-sm text-red-600 dark:text-red-400'>
+                                          <span>Unable to load tags.</span>
+                                          <button
+                                            type='button'
+                                            onClick={onReloadTags}
+                                            className='font-medium underline underline-offset-2'
+                                          >
+                                            Try again
+                                          </button>
+                                        </div>
+                                      ) : tags.length > 0 ? (
+                                        tags.map((tag) => {
+                                          const selected =
+                                            selectedTagIds.includes(tag.id)
+                                          return (
+                                            <button
+                                              key={tag.id}
+                                              type='button'
+                                              onClick={() => toggleTag(tag.id)}
+                                              className={cn(
+                                                'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900',
+                                                selected &&
+                                                  'bg-slate-100 dark:bg-slate-900'
+                                              )}
+                                            >
+                                              <span
+                                                className={cn(
+                                                  'flex size-4 items-center justify-center rounded-sm border',
+                                                  selected
+                                                    ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
+                                                    : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-950'
+                                                )}
+                                                aria-hidden='true'
+                                              >
+                                                {selected && (
+                                                  <Check className='size-3' />
+                                                )}
+                                              </span>
+                                              <span className='min-w-0 flex-1 truncate'>
+                                                {tag.name}
+                                              </span>
+                                            </button>
+                                          )
+                                        })
+                                      ) : (
+                                        <p className='px-2.5 py-3 text-sm text-slate-500'>
+                                          No tags have been created yet.
+                                        </p>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
                               <div className='sticky bottom-0 mt-1 border-t border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-950'>
                                 <Button
                                   type='button'
@@ -802,7 +956,11 @@ export function CampaignEditor({
                           }}
                           className='flex h-10 w-full items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 text-left text-sm font-medium text-slate-500 shadow-none transition-colors disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
                         >
-                          <span>No filters</span>
+                          <span>
+                            {excludedTagIds.length > 0
+                              ? `${excludedTagIds.length} tag${excludedTagIds.length === 1 ? '' : 's'} excluded`
+                              : 'No filters'}
+                          </span>
                           <ChevronDown
                             className={cn(
                               'size-4 text-slate-500 transition-transform',
@@ -815,44 +973,65 @@ export function CampaignEditor({
                         {doNotSendDropdownOpen && (
                           <div className='overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 shadow-sm dark:border-slate-700 dark:bg-slate-900/40'>
                             <div className='flex items-center gap-2 border-b border-slate-200 bg-slate-100/80 px-4 py-3 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300'>
-                              <Search className='size-4' aria-hidden='true' />
-                              <span>
-                                {loadingContacts
-                                  ? 'Loading contacts…'
-                                  : 'Search'}
-                              </span>
+                              <span>Exclude contacts in selected tags</span>
                             </div>
                             <div className='max-h-72 overflow-auto px-2 py-2'>
-                              {excludedContacts.length > 0 ? (
-                                excludedContacts.map((contact) => (
+                              {loadingTags ? (
+                                <p
+                                  role='status'
+                                  className='px-3 py-3 text-sm text-slate-500 dark:text-slate-400'
+                                >
+                                  Loading tags…
+                                </p>
+                              ) : tagsError ? (
+                                <div className='flex items-center justify-between gap-3 px-3 py-3 text-sm text-red-600 dark:text-red-400'>
+                                  <span>Unable to load tags.</span>
                                   <button
-                                    key={contact.id}
                                     type='button'
-                                    className='flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                                    onClick={() =>
-                                      setDoNotSendDropdownOpen(false)
-                                    }
+                                    onClick={onReloadTags}
+                                    className='font-medium underline underline-offset-2'
                                   >
-                                    <span className='min-w-0'>
-                                      <span className='block truncate font-medium'>
-                                        {contact.fullName ||
-                                          contact.email ||
-                                          'Unnamed contact'}
-                                      </span>
-                                      <span className='block truncate text-[11px] text-slate-500 dark:text-slate-400'>
-                                        {contact.email || 'No email address'}
-                                      </span>
-                                    </span>
-                                    <span className='shrink-0 text-[10px] tracking-[0.08em] text-slate-400 uppercase'>
-                                      exclude
-                                    </span>
+                                    Try again
                                   </button>
-                                ))
+                                </div>
+                              ) : tags.length > 0 ? (
+                                tags.map((tag) => {
+                                  const selected = excludedTagIds.includes(
+                                    tag.id
+                                  )
+                                  return (
+                                    <button
+                                      key={tag.id}
+                                      type='button'
+                                      className={cn(
+                                        'flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+                                        selected &&
+                                          'bg-slate-100 dark:bg-slate-800'
+                                      )}
+                                      onClick={() => toggleExcludedTag(tag.id)}
+                                    >
+                                      <span className='min-w-0 flex-1 truncate font-medium'>
+                                        {tag.name}
+                                      </span>
+                                      <span
+                                        className={cn(
+                                          'flex size-5 shrink-0 items-center justify-center rounded border',
+                                          selected
+                                            ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
+                                            : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-950'
+                                        )}
+                                        aria-hidden='true'
+                                      >
+                                        {selected && (
+                                          <Check className='size-3.5' />
+                                        )}
+                                      </span>
+                                    </button>
+                                  )
+                                })
                               ) : (
                                 <div className='px-4 py-3 text-sm text-slate-500 dark:text-slate-400'>
-                                  {loadingContacts
-                                    ? 'Loading contacts…'
-                                    : 'No exclusion filters selected.'}
+                                  No tags have been created yet.
                                 </div>
                               )}
                             </div>

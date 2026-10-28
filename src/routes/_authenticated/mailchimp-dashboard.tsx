@@ -1,6 +1,5 @@
 import z from 'zod'
-import { createFileRoute } from '@tanstack/react-router'
-import { MailchimpHome } from '@/features/mailchimp-home'
+import { createFileRoute, Outlet } from '@tanstack/react-router'
 
 const mailchimpSearchSchema = z.object({
   tab: z.enum(['home', 'campaigns', 'audience']).default('home').catch('home'),
@@ -13,5 +12,5 @@ const mailchimpSearchSchema = z.object({
 
 export const Route = createFileRoute('/_authenticated/mailchimp-dashboard')({
   validateSearch: mailchimpSearchSchema,
-  component: MailchimpHome,
+  component: Outlet,
 })
