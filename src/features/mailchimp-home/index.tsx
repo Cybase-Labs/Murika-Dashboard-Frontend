@@ -2,22 +2,17 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import {
-  Activity,
   ArrowLeft,
   ArrowUpRight,
   BarChart3,
-  CalendarClock,
   CalendarDays,
-  CheckCheck,
   CircleAlert,
   Clock3,
   ChevronDown,
-  FilePenLine,
   LayoutDashboard,
   LoaderCircle,
   Megaphone,
   RefreshCw,
-  Send,
   Tags,
   UsersRound,
   TrendingUp,
@@ -672,9 +667,6 @@ function CampaignOperationsDashboard({
         drafts: drafts.length,
         recipients,
         audiences: audiences.size,
-        withRecipients: filteredCampaigns.filter(
-          (campaign) => recipientCount(campaign) > 0
-        ).length,
         needsRecipients: drafts.filter(
           (campaign) => recipientCount(campaign) === 0
         ).length,
@@ -699,24 +691,6 @@ function CampaignOperationsDashboard({
       color: COLORS.pink,
     },
     {
-      title: 'Sent campaigns',
-      value: totals.sent,
-      icon: Send,
-      color: COLORS.orange,
-    },
-    {
-      title: 'Scheduled campaigns',
-      value: totals.scheduled,
-      icon: CalendarClock,
-      color: COLORS.yellow,
-    },
-    {
-      title: 'Draft campaigns',
-      value: totals.drafts,
-      icon: FilePenLine,
-      color: COLORS.lime,
-    },
-    {
       title: 'Targeted recipient slots',
       value: totals.recipients,
       icon: UsersRound,
@@ -728,25 +702,11 @@ function CampaignOperationsDashboard({
       icon: Tags,
       color: COLORS.purple,
     },
-  ]
-  const audienceStats: Stat[] = [
-    {
-      title: 'Campaigns with recipients',
-      value: totals.withRecipients,
-      icon: CheckCheck,
-      color: COLORS.lime,
-    },
     {
       title: 'Drafts missing recipients',
       value: totals.needsRecipients,
       icon: CircleAlert,
       color: COLORS.orange,
-    },
-    {
-      title: 'Other campaign statuses',
-      value: totals.other,
-      icon: Activity,
-      color: COLORS.purple,
     },
   ]
 
@@ -796,19 +756,6 @@ function CampaignOperationsDashboard({
             />
             <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'>
               {campaignStats.map((stat) => (
-                <StatCard key={stat.title} {...stat} />
-              ))}
-            </div>
-          </section>
-
-          <section className='space-y-5'>
-            <SectionHeading
-              label='Audience and delivery activity'
-              icon={Activity}
-              color={COLORS.orange}
-            />
-            <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'>
-              {audienceStats.map((stat) => (
                 <StatCard key={stat.title} {...stat} />
               ))}
             </div>

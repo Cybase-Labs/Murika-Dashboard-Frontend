@@ -14,7 +14,6 @@ dist-ssr
 
 
 # Editor directories and files
-.vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
@@ -26,7 +25,5 @@ dist-ssr
 package-lock.json
 config.bat
 # Environment files (safe, non-secret templates remain trackable)
-.env
-.env.*
 !.env.example
 !.env.*.example
