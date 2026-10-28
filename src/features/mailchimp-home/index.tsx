@@ -33,17 +33,29 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ProfileDropdown } from '@/components/profile-dropdown'
+import { AudienceManagementPage } from './audience-management'
 import { AudienceContacts } from './contacts'
 import './mailchimp.css'
 import { useMailchimpNavigation } from './navigation'
 import { AudienceTags } from './tags'
 
 type Campaign = { id: string; name: string; subject: string; body: string }
-type View = 'Home' | 'Campaigns' | 'Audience' | 'Tags' | 'Analytics'
+type View =
+  | 'Home'
+  | 'Campaigns'
+  | 'Audience'
+  | 'Tags'
+  | 'Analytics'
+  | 'AudienceSettings'
+  | 'AudienceFields'
+  | 'AudienceGroups'
 const pagePaths = {
   Home: '/mailchimp-dashboard',
   Audience: '/mailchimp-dashboard/audience/contacts',
   Tags: '/mailchimp-dashboard/audience/tags',
+  AudienceSettings: '/mailchimp-dashboard/audience/settings',
+  AudienceFields: '/mailchimp-dashboard/audience/fields',
+  AudienceGroups: '/mailchimp-dashboard/audience/groups',
 } as const
 type Detail = { title: string; description: string } | null
 
@@ -123,14 +135,27 @@ function readCampaigns(): Campaign[] {
 export function MailchimpHome({
   view: routeView = 'Home',
 }: {
-  view?: 'Home' | 'Audience' | 'Tags'
+  view?:
+    | 'Home'
+    | 'Audience'
+    | 'Tags'
+    | 'AudienceSettings'
+    | 'AudienceFields'
+    | 'AudienceGroups'
 }) {
   const navigate = useNavigate()
   const navigationState = useMailchimpNavigation()
   const { search, setSearch } = navigationState
   const view: View = routeView === 'Home' ? navigationState.view : routeView
   function navigateTo(next: View) {
-    if (next === 'Audience' || next === 'Tags') {
+    if (
+      next === 'Home' ||
+      next === 'Audience' ||
+      next === 'Tags' ||
+      next === 'AudienceSettings' ||
+      next === 'AudienceFields' ||
+      next === 'AudienceGroups'
+    ) {
       void navigate({ to: pagePaths[next] })
     } else {
       navigationState.setView(next)
@@ -145,6 +170,13 @@ export function MailchimpHome({
   const [editor, setEditor] = useState<Campaign | null>(null)
   const [detail, setDetail] = useState<Detail>(null)
   const [pendingDelete, setPendingDelete] = useState<Campaign | null>(null)
+  const isAudienceView = [
+    'Audience',
+    'Tags',
+    'AudienceSettings',
+    'AudienceFields',
+    'AudienceGroups',
+  ].includes(view)
 
   const filteredCampaigns = showDrafts
     ? campaigns.filter((campaign) =>
@@ -506,15 +538,16 @@ export function MailchimpHome({
             )
             const className = cn(
               'mc-nav-item',
-              label === view && 'mc-nav-active'
+              (label === view || (label === 'Audience' && isAudienceView)) &&
+                'mc-nav-active'
             )
             return label === 'Audience' ? (
               <Link
                 key={label}
                 to={pagePaths.Audience}
                 className={className}
-                aria-current={view === 'Audience' ? 'page' : undefined}
-                aria-expanded={view === 'Audience' || view === 'Tags'}
+                aria-current={isAudienceView ? 'page' : undefined}
+                aria-expanded={isAudienceView}
                 aria-controls='mc-audience-tags-nav'
                 title={label}
                 onClick={closeNavigation}
@@ -536,7 +569,7 @@ export function MailchimpHome({
               </button>
             )
           })}
-          {(view === 'Audience' || view === 'Tags') && (
+          {isAudienceView && (
             <Link
               to={pagePaths.Tags}
               id='mc-audience-tags-nav'
@@ -561,13 +594,30 @@ export function MailchimpHome({
       </aside>
       <div className='mc-workspace'>
         {view === 'Tags' && <AudienceTags />}
+        {view === 'AudienceSettings' && (
+          <AudienceManagementPage page='settings' />
+        )}
+        {view === 'AudienceFields' && <AudienceManagementPage page='fields' />}
+        {view === 'AudienceGroups' && <AudienceManagementPage page='groups' />}
         {view === 'Audience' && (
           <AudienceContacts
             onAnalytics={() => navigateTo('Analytics')}
             onManageTags={() => navigateTo('Tags')}
+            onImport={() =>
+              void navigate({ to: '/mailchimp-dashboard/audience/import' })
+            }
+            onAudiencePage={(page) =>
+              navigateTo(
+                page === 'settings'
+                  ? 'AudienceSettings'
+                  : page === 'fields'
+                    ? 'AudienceFields'
+                    : 'AudienceGroups'
+              )
+            }
           />
         )}
-        {view !== 'Tags' && view !== 'Audience' && (
+        {!isAudienceView && (
           <>
             <div className='mc-pagebar'>
               <h1>{view}</h1>
