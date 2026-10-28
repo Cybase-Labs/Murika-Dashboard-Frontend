@@ -498,11 +498,6 @@ export function CampaignsPage({
   }
 
   function openCampaign(campaign: Campaign) {
-    if (campaign.status === 'sent') {
-      onViewAnalytics()
-      return
-    }
-
     onEdit(campaign)
   }
 

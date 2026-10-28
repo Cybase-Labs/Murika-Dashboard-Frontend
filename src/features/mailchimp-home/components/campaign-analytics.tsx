@@ -7,6 +7,8 @@ import {
   MousePointerClick,
   Send,
 } from 'lucide-react'
+import { useQueries } from '@tanstack/react-query'
+import { getCampaignAnalytics } from '@/api/campaigns'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -41,6 +43,11 @@ function formatDate(value?: string) {
   }).format(new Date(value))
 }
 
+function normalizePercentage(value?: number) {
+  if (value === undefined || !Number.isFinite(value)) return 0
+  return value > 0 && value <= 1 ? value * 100 : value
+}
+
 export function CampaignAnalytics({
   campaigns,
   rangeLabel,
@@ -49,23 +56,72 @@ export function CampaignAnalytics({
   const sentCampaigns = campaigns.filter(
     (campaign) => campaign.status === 'sent'
   )
-  const delivered = sentCampaigns.reduce(
-    (total, campaign) => total + campaign.recipients,
+  const analyticsQueries = useQueries({
+    queries: sentCampaigns.map((campaign) => ({
+      queryKey: ['marketing', 'campaign-analytics', campaign.id],
+      queryFn: () => getCampaignAnalytics(campaign.id),
+      staleTime: 60_000,
+    })),
+  })
+  const campaignMetrics = sentCampaigns.map((campaign, index) => {
+    const analytics = analyticsQueries[index]?.data
+    const delivered = Math.max(
+      0,
+      analytics?.delivered ?? analytics?.sent ?? campaign.recipients
+    )
+    const reportedOpenRate = normalizePercentage(analytics?.openRate)
+    const opened = Math.max(
+      0,
+      analytics?.opened ??
+        (reportedOpenRate > 0
+          ? Math.round((delivered * reportedOpenRate) / 100)
+          : 0)
+    )
+    const reportedClickRate = normalizePercentage(analytics?.clickRate)
+    const clicked = Math.max(
+      0,
+      analytics?.clicked ??
+        (reportedClickRate > 0
+          ? Math.round((delivered * reportedClickRate) / 100)
+          : 0)
+    )
+
+    return {
+      campaign,
+      delivered,
+      opened,
+      clicked,
+      openRate:
+        delivered > 0
+          ? (opened / delivered) * 100
+          : reportedOpenRate || campaign.openRate,
+      clickRate:
+        delivered > 0
+          ? (clicked / delivered) * 100
+          : reportedClickRate || campaign.clickRate,
+    }
+  })
+  const delivered = campaignMetrics.reduce(
+    (total, metric) => total + metric.delivered,
     0
   )
-  const averageOpenRate = sentCampaigns.length
-    ? sentCampaigns.reduce((total, campaign) => total + campaign.openRate, 0) /
-      sentCampaigns.length
-    : 0
-  const averageClickRate = sentCampaigns.length
-    ? sentCampaigns.reduce((total, campaign) => total + campaign.clickRate, 0) /
-      sentCampaigns.length
-    : 0
+  const opened = campaignMetrics.reduce(
+    (total, metric) => total + metric.opened,
+    0
+  )
+  const clicked = campaignMetrics.reduce(
+    (total, metric) => total + metric.clicked,
+    0
+  )
+  const averageOpenRate = delivered > 0 ? (opened / delivered) * 100 : 0
+  const averageClickRate = delivered > 0 ? (clicked / delivered) * 100 : 0
   const highestOpenRate = Math.max(
     0,
-    ...sentCampaigns.map((campaign) => campaign.openRate)
+    ...campaignMetrics.map((metric) => metric.openRate)
   )
   const chartScale = Math.max(1, highestOpenRate)
+  const analyticsLoading = analyticsQueries.some((query) => query.isLoading)
+  const analyticsFailed = analyticsQueries.some((query) => query.isError)
 
   const metrics = [
     {
@@ -83,13 +139,13 @@ export function CampaignAnalytics({
     {
       label: 'Average open rate',
       value: `${averageOpenRate.toFixed(1)}%`,
-      detail: 'Unique opens',
+      detail: `${opened.toLocaleString()} unique opens`,
       icon: Eye,
     },
     {
       label: 'Average click rate',
       value: `${averageClickRate.toFixed(1)}%`,
-      detail: 'Unique link clicks',
+      detail: `${clicked.toLocaleString()} unique link clicks`,
       icon: MousePointerClick,
     },
   ]
@@ -116,7 +172,7 @@ export function CampaignAnalytics({
                 Campaign analytics
               </h2>
               <p className='text-sm text-muted-foreground'>
-                A local preview of delivery and engagement performance.
+                Live delivery and engagement data from Murika campaigns.
               </p>
             </div>
           </div>
@@ -125,6 +181,15 @@ export function CampaignAnalytics({
           {rangeLabel}
         </Badge>
       </div>
+
+      {analyticsLoading && (
+        <p className='text-sm text-muted-foreground'>Loading campaign analytics…</p>
+      )}
+      {analyticsFailed && (
+        <p role='alert' className='text-sm text-destructive'>
+          Some campaign analytics could not be loaded. Available campaign data is shown below.
+        </p>
+      )}
 
       <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
         {metrics.map((metric) => (
@@ -158,19 +223,19 @@ export function CampaignAnalytics({
             </CardDescription>
           </CardHeader>
           <CardContent className='space-y-5 py-6'>
-            {sentCampaigns.map((campaign) => (
-              <div key={campaign.id} className='space-y-2'>
+            {campaignMetrics.map((metric) => (
+              <div key={metric.campaign.id} className='space-y-2'>
                 <div className='flex items-center justify-between gap-3 text-sm'>
-                  <span className='truncate font-medium'>{campaign.name}</span>
+                  <span className='truncate font-medium'>{metric.campaign.name}</span>
                   <span className='text-muted-foreground tabular-nums'>
-                    {campaign.openRate.toFixed(1)}%
+                    {metric.openRate.toFixed(1)}%
                   </span>
                 </div>
                 <div className='h-2 overflow-hidden rounded-full bg-muted'>
                   <div
                     className='h-full rounded-full bg-primary transition-[width]'
                     style={{
-                      width: `${campaign.openRate > 0 ? Math.max(4, (campaign.openRate / chartScale) * 100) : 0}%`,
+                      width: `${metric.openRate > 0 ? Math.max(4, (metric.openRate / chartScale) * 100) : 0}%`,
                     }}
                   />
                 </div>
@@ -202,8 +267,8 @@ export function CampaignAnalytics({
                 Strongest campaign
               </div>
               <p className='mt-3 font-semibold'>
-                {[...sentCampaigns].sort((a, b) => b.openRate - a.openRate)[0]
-                  ?.name ?? 'No campaign yet'}
+                {[...campaignMetrics].sort((a, b) => b.openRate - a.openRate)[0]
+                  ?.campaign.name ?? 'No campaign yet'}
               </p>
               <p className='mt-1 text-sm text-muted-foreground'>
                 {sentCampaigns.length
@@ -232,8 +297,8 @@ export function CampaignAnalytics({
               </div>
             </div>
             <p className='text-xs leading-relaxed text-muted-foreground'>
-              These figures use the campaign samples stored in this browser.
-              Connect a delivery service to populate live reporting.
+              Open rate is calculated from unique opens divided by delivered
+              emails using the Murika campaign analytics API.
             </p>
           </CardContent>
         </Card>
@@ -252,24 +317,26 @@ export function CampaignAnalytics({
               <TableRow className='bg-muted/40 hover:bg-muted/40'>
                 <TableHead className='ps-6'>Campaign</TableHead>
                 <TableHead>Sent</TableHead>
-                <TableHead>Recipients</TableHead>
+                <TableHead>Delivered</TableHead>
+                <TableHead>Opened</TableHead>
                 <TableHead>Open rate</TableHead>
                 <TableHead className='pe-6'>Click rate</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sentCampaigns.map((campaign) => (
-                <TableRow key={campaign.id}>
+              {campaignMetrics.map((metric) => (
+                <TableRow key={metric.campaign.id}>
                   <TableCell className='ps-6 font-medium'>
-                    {campaign.name}
+                    {metric.campaign.name}
                   </TableCell>
                   <TableCell className='text-muted-foreground'>
-                    {formatDate(campaign.sentAt)}
+                    {formatDate(metric.campaign.sentAt)}
                   </TableCell>
-                  <TableCell>{campaign.recipients.toLocaleString()}</TableCell>
-                  <TableCell>{campaign.openRate.toFixed(1)}%</TableCell>
+                  <TableCell>{metric.delivered.toLocaleString()}</TableCell>
+                  <TableCell>{metric.opened.toLocaleString()}</TableCell>
+                  <TableCell>{metric.openRate.toFixed(1)}%</TableCell>
                   <TableCell className='pe-6'>
-                    {campaign.clickRate.toFixed(1)}%
+                    {metric.clickRate.toFixed(1)}%
                   </TableCell>
                 </TableRow>
               ))}

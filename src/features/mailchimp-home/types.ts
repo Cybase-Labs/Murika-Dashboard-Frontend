@@ -5,6 +5,7 @@ export type CampaignPage =
   | 'create'
   | 'editor'
   | 'templates'
+  | 'details'
   | 'analytics'
 
 export type CampaignStatus =
@@ -42,6 +43,10 @@ export type Campaign = {
   replyToEmail: string
   audienceId: string
   audienceName: string
+  targeting?: {
+    type?: 'ALL' | 'FILTERED'
+    contactIds?: string[]
+  }
   recipients: number
   createdAt: string
   updatedAt: string
@@ -60,7 +65,6 @@ export type CampaignCreateInput = {
   audienceId: string
   senderName: string
   senderEmail: string
-  replyToEmail: string
 }
 
 export type AudienceTag = {
@@ -74,6 +78,8 @@ export type EmailTemplate = {
   id: string
   name: string
   category: string
+  folder?: string
+  format?: 'DESIGN' | 'HTML'
   description: string
   eyebrow: string
   headline: string
