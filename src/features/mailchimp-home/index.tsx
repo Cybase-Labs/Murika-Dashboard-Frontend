@@ -1366,10 +1366,56 @@ export function MailchimpHome() {
 
       return sendCampaign(campaign.id)
     },
-    onSuccess: async (_result, variables) => {
+    onSuccess: async (result, variables) => {
       clearCampaignOverride(variables.campaign.id)
       setPendingDelivery(null)
       await queryClient.invalidateQueries({ queryKey: CAMPAIGNS_QUERY_KEY })
+
+      const campaignId = variables.campaign.id
+      const returnedCampaign =
+        result.campaign?.id === campaignId ? result.campaign : undefined
+      const fallbackStatus =
+        variables.kind === 'schedule' ? 'SCHEDULED' : 'SENDING'
+      const updatedAt = new Date().toISOString()
+      const applyDeliveryStatus = (campaign: CampaignDTO): CampaignDTO => {
+        const returnedStatus = String(
+          returnedCampaign?.status ?? ''
+        ).toUpperCase()
+        const refreshedStatus = String(campaign.status ?? '').toUpperCase()
+        const status =
+          returnedStatus && returnedStatus !== 'DRAFT'
+            ? returnedCampaign!.status
+            : refreshedStatus && refreshedStatus !== 'DRAFT'
+              ? campaign.status
+              : fallbackStatus
+
+        return {
+          ...campaign,
+          status,
+          updatedAt: returnedCampaign?.updatedAt ?? updatedAt,
+          ...(returnedCampaign?.scheduledAt
+            ? { scheduledAt: returnedCampaign.scheduledAt }
+            : {}),
+          ...(returnedCampaign?.sentAt
+            ? { sentAt: returnedCampaign.sentAt }
+            : {}),
+        }
+      }
+
+      queryClient.setQueryData<CampaignDTO[]>(
+        CAMPAIGNS_QUERY_KEY,
+        (current) =>
+          current?.map((campaign) =>
+            campaign.id === campaignId
+              ? applyDeliveryStatus(campaign)
+              : campaign
+          ) ?? []
+      )
+      queryClient.setQueryData<CampaignDTO>(
+        campaignDetailQueryKey(campaignId),
+        (current) => (current ? applyDeliveryStatus(current) : current)
+      )
+
       toast.success(
         variables.kind === 'schedule'
           ? 'Campaign scheduled'
@@ -1766,7 +1812,7 @@ export function MailchimpHome() {
               campaigns={campaigns}
               dateRange={dateRange}
               onEdit={(campaign) =>
-                campaign.status === 'sent'
+                campaign.status === 'sent' || campaign.status === 'sending'
                   ? goTo('campaigns', 'details', campaign.id)
                   : goTo('campaigns', 'editor', campaign.id)
               }
@@ -1782,7 +1828,7 @@ export function MailchimpHome() {
               campaigns={rangedCampaigns}
               onCreate={() => goTo('campaigns', 'create')}
               onEdit={(campaign) =>
-                campaign.status === 'sent'
+                campaign.status === 'sent' || campaign.status === 'sending'
                   ? goTo('campaigns', 'details', campaign.id)
                   : goTo('campaigns', 'editor', campaign.id)
               }

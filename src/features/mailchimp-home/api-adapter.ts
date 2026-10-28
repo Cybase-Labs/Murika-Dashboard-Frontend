@@ -101,12 +101,26 @@ function toUiStatus(campaign: CampaignDTO): CampaignStatus {
   const value = String(campaign.status ?? '').toUpperCase()
 
   if (['SENT', 'DELIVERED', 'COMPLETED'].includes(value)) return 'sent'
-  if (['SCHEDULED', 'QUEUED'].includes(value)) return 'scheduled'
+  if (['SENDING', 'QUEUED', 'PROCESSING', 'IN_PROGRESS'].includes(value))
+    return 'sending'
+  if (value === 'SCHEDULED') return 'scheduled'
   if (value === 'FAILED') return 'failed'
   if (['CANCELLED', 'CANCELED', 'ARCHIVED'].includes(value)) return 'cancelled'
   if (campaign.sentAt) return 'sent'
   if (campaign.scheduledAt) return 'scheduled'
   return 'draft'
+}
+
+function toUiFolder(campaign: CampaignDTO, status: CampaignStatus) {
+  const folder = campaign.folder?.trim()
+  if (folder && !/^drafts?$/i.test(folder)) return folder
+
+  if (status === 'sending') return 'Sending'
+  if (status === 'sent') return 'Sent'
+  if (status === 'scheduled') return 'Scheduled'
+  if (status === 'failed') return 'Failed'
+  if (status === 'cancelled') return 'Cancelled'
+  return folder || 'Unfiled'
 }
 
 function readTags(value: unknown) {
@@ -152,6 +166,7 @@ export function toCampaign(
   const audience = audiences.find((item) => item.id === audienceId)
   const editorJson = isRecord(campaign.editorJson) ? campaign.editorJson : {}
   const report = isRecord(record.report) ? record.report : record
+  const status = toUiStatus(campaign)
   const body =
     campaign.plainText ??
     readString(editorJson, 'body', 'plainText', 'plain_text') ??
@@ -161,7 +176,7 @@ export function toCampaign(
     id: campaign.id,
     name: campaign.name,
     type: toUiType(campaign.type),
-    status: toUiStatus(campaign),
+    status,
     subject: campaign.subject ?? '',
     previewText: campaign.previewText ?? '',
     body,
@@ -191,7 +206,7 @@ export function toCampaign(
     ...(campaign.sentAt ? { sentAt: safeDate(campaign.sentAt, now) } : {}),
     openRate: normalizeRate(readNumber(report, 'openRate', 'open_rate')),
     clickRate: normalizeRate(readNumber(report, 'clickRate', 'click_rate')),
-    folder: campaign.folder ?? 'Unfiled',
+    folder: toUiFolder(campaign, status),
     tags: readTags(record.tags),
     ...(campaign.templateId
       ? { templateId: campaign.templateId }
