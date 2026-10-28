@@ -1,6 +1,7 @@
-import { type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import {
   Collapsible,
   CollapsibleContent,
@@ -24,6 +25,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu'
 import {
@@ -32,7 +36,6 @@ import {
   type NavLink,
   type NavGroup as NavGroupProps,
 } from './types'
-import { cn } from '@/lib/utils'
 
 export function NavGroup({ title, items }: NavGroupProps) {
   const { state, isMobile } = useSidebar()
@@ -45,7 +48,7 @@ export function NavGroup({ title, items }: NavGroupProps) {
       )}
     >
       {title !== 'General' && (
-        <SidebarGroupLabel className='px-4 text-[13px] font-normal tracking-[0.12em] uppercase text-sidebar-foreground/45 [font-family:-apple-system,system-ui,"Segoe_UI",Roboto,"Helvetica_Neue",Arial,"Apple_Color_Emoji","Segoe_UI_Emoji","Segoe_UI_Symbol",sans-serif] antialiased'>
+        <SidebarGroupLabel className='px-4 [font-family:-apple-system,system-ui,"Segoe_UI",Roboto,"Helvetica_Neue",Arial,"Apple_Color_Emoji","Segoe_UI_Emoji","Segoe_UI_Symbol",sans-serif] text-[13px] font-normal tracking-[0.12em] text-sidebar-foreground/45 uppercase antialiased'>
           {title}
         </SidebarGroupLabel>
       )}
@@ -83,8 +86,12 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
         className='group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0'
       >
         <Link to={item.url} onClick={() => setOpenMobile(false)}>
-          {item.icon && <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
-          <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85 group-data-[collapsible=icon]:hidden'>{item.title}</span>
+          {item.icon && (
+            <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />
+          )}
+          <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85 group-data-[collapsible=icon]:hidden'>
+            {item.title}
+          </span>
           {item.badge && <NavBadge>{item.badge}</NavBadge>}
         </Link>
       </SidebarMenuButton>
@@ -112,31 +119,218 @@ function SidebarMenuCollapsible({
             tooltip={item.title}
             className='group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0'
           >
-            {item.icon && <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
-            <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85 group-data-[collapsible=icon]:hidden'>{item.title}</span>
+            {item.icon && (
+              <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />
+            )}
+            <span className='flex-1 truncate text-[16px] leading-6 font-normal text-sidebar-foreground/85 group-data-[collapsible=icon]:hidden'>
+              {item.title}
+            </span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
-            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 group-data-[collapsible=icon]:hidden rtl:rotate-180' />
+            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[collapsible=icon]:hidden group-data-[state=open]/collapsible:rotate-90 rtl:rotate-180' />
           </SidebarMenuButton>
         </CollapsibleTrigger>
         <CollapsibleContent className='CollapsibleContent'>
           <SidebarMenuSub>
             {item.items.map((subItem) => (
-              <SidebarMenuSubItem key={subItem.title}>
-                <SidebarMenuSubButton
-                  asChild
-                  isActive={checkIsActive(href, subItem)}
-                >
-                  <Link to={subItem.url} onClick={() => setOpenMobile(false)}>
-                    {subItem.icon && <subItem.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />}
-                    <span className='flex-1 truncate text-[15px] leading-6 font-normal text-sidebar-foreground/85'>{subItem.title}</span>
-                    {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
-                  </Link>
-                </SidebarMenuSubButton>
-              </SidebarMenuSubItem>
+              <SidebarMenuSubEntry
+                key={subItem.title}
+                item={subItem}
+                href={href}
+                onNavigate={() => setOpenMobile(false)}
+              />
             ))}
           </SidebarMenuSub>
         </CollapsibleContent>
       </SidebarMenuItem>
+    </Collapsible>
+  )
+}
+
+function SidebarMenuSubEntry({
+  item,
+  href,
+  onNavigate,
+}: {
+  item: NavItem
+  href: string
+  onNavigate: () => void
+}) {
+  if (!item.items) {
+    return (
+      <SidebarMenuSubItem>
+        <SidebarMenuSubButton asChild isActive={checkIsActive(href, item)}>
+          <Link to={item.url} onClick={onNavigate}>
+            {item.icon && (
+              <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />
+            )}
+            <span className='flex-1 truncate text-[15px] leading-6 font-normal text-sidebar-foreground/85'>
+              {item.title}
+            </span>
+            {item.badge && <NavBadge>{item.badge}</NavBadge>}
+          </Link>
+        </SidebarMenuSubButton>
+      </SidebarMenuSubItem>
+    )
+  }
+
+  return (
+    <SidebarNestedCollapsibleEntry
+      item={item}
+      href={href}
+      onNavigate={onNavigate}
+    />
+  )
+}
+
+function SidebarNestedCollapsibleEntry({
+  item,
+  href,
+  onNavigate,
+}: {
+  item: NavCollapsible
+  href: string
+  onNavigate: () => void
+}) {
+  const hasActiveChild = item.items.some((child) => checkIsActive(href, child))
+  const [manualOpen, setManualOpen] = useState<{
+    href: string
+    open: boolean
+  } | null>(null)
+  const [hoverOpen, setHoverOpen] = useState(false)
+  const hoverOpenTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const focusWithin = useRef(false)
+  const clickOpen = manualOpen?.href === href ? manualOpen.open : hasActiveChild
+  const open = clickOpen || hoverOpen
+
+  const clearHoverOpenTimer = () => {
+    if (hoverOpenTimer.current === null) return
+    clearTimeout(hoverOpenTimer.current)
+    hoverOpenTimer.current = null
+  }
+
+  const clearHoverCloseTimer = () => {
+    if (hoverCloseTimer.current === null) return
+    clearTimeout(hoverCloseTimer.current)
+    hoverCloseTimer.current = null
+  }
+
+  const scheduleHoverOpen = () => {
+    clearHoverCloseTimer()
+    if (clickOpen || hoverOpen) return
+    clearHoverOpenTimer()
+    hoverOpenTimer.current = setTimeout(() => {
+      setHoverOpen(true)
+      hoverOpenTimer.current = null
+    }, 140)
+  }
+
+  const scheduleHoverClose = () => {
+    clearHoverOpenTimer()
+    clearHoverCloseTimer()
+    hoverCloseTimer.current = setTimeout(() => {
+      if (!focusWithin.current) setHoverOpen(false)
+      hoverCloseTimer.current = null
+    }, 320)
+  }
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    clearHoverOpenTimer()
+    clearHoverCloseTimer()
+    setManualOpen({ href, open: nextOpen })
+    if (!nextOpen) setHoverOpen(false)
+  }
+
+  useEffect(
+    () => () => {
+      if (hoverOpenTimer.current !== null) clearTimeout(hoverOpenTimer.current)
+      if (hoverCloseTimer.current !== null)
+        clearTimeout(hoverCloseTimer.current)
+    },
+    []
+  )
+
+  return (
+    <Collapsible
+      asChild
+      open={open}
+      onOpenChange={handleOpenChange}
+      className='group/nested-collapsible'
+    >
+      <SidebarMenuSubItem
+        onPointerEnter={(event) => {
+          if (event.pointerType !== 'touch') scheduleHoverOpen()
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'touch') scheduleHoverClose()
+        }}
+        onFocusCapture={() => {
+          focusWithin.current = true
+          clearHoverCloseTimer()
+        }}
+        onBlurCapture={(event) => {
+          if (event.currentTarget.contains(event.relatedTarget as Node | null))
+            return
+          focusWithin.current = false
+          scheduleHoverClose()
+        }}
+      >
+        {item.url ? (
+          <div className='relative flex items-center'>
+            <SidebarMenuSubButton
+              asChild
+              isActive={checkIsActive(href, item, false, false)}
+              className='pe-10'
+            >
+              <Link to={item.url} onClick={onNavigate}>
+                {item.icon && (
+                  <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />
+                )}
+                <span className='flex-1 truncate text-[15px] leading-6 font-normal text-sidebar-foreground/85'>
+                  {item.title}
+                </span>
+                {item.badge && <NavBadge>{item.badge}</NavBadge>}
+              </Link>
+            </SidebarMenuSubButton>
+            <CollapsibleTrigger asChild>
+              <button
+                type='button'
+                className='absolute end-1.5 flex size-8 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none'
+                aria-label={`${open ? 'Collapse' : 'Expand'} ${item.title}`}
+              >
+                <ChevronRight className='size-4 transition-transform duration-200 group-data-[state=open]/nested-collapsible:rotate-90 rtl:rotate-180' />
+              </button>
+            </CollapsibleTrigger>
+          </div>
+        ) : (
+          <CollapsibleTrigger asChild>
+            <SidebarMenuSubButton asChild isActive={checkIsActive(href, item)}>
+              <button type='button'>
+                {item.icon && (
+                  <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />
+                )}
+                <span className='flex-1 truncate text-[15px] leading-6 font-normal text-sidebar-foreground/85'>
+                  {item.title}
+                </span>
+                {item.badge && <NavBadge>{item.badge}</NavBadge>}
+                <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/nested-collapsible:rotate-90 rtl:rotate-180' />
+              </button>
+            </SidebarMenuSubButton>
+          </CollapsibleTrigger>
+        )}
+        <CollapsibleContent className='CollapsibleContent'>
+          <SidebarMenuSub className='mx-2.5 me-0 border-sidebar-border/60 pe-0'>
+            {item.items.map((child) => (
+              <SidebarMenuSubEntry
+                key={child.title}
+                item={child}
+                href={href}
+                onNavigate={onNavigate}
+              />
+            ))}
+          </SidebarMenuSub>
+        </CollapsibleContent>
+      </SidebarMenuSubItem>
     </Collapsible>
   )
 }
@@ -157,7 +351,9 @@ function SidebarMenuCollapsedDropdown({
             isActive={checkIsActive(href, item)}
             className='justify-center gap-0'
           >
-            {item.icon && <item.icon className='h-4.5! w-4.5! text-sidebar-foreground' />}
+            {item.icon && (
+              <item.icon className='h-4.5! w-4.5! text-sidebar-foreground' />
+            )}
           </SidebarMenuButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent side='right' align='start' sideOffset={4}>
@@ -166,18 +362,7 @@ function SidebarMenuCollapsedDropdown({
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           {item.items.map((sub) => (
-            <DropdownMenuItem key={`${sub.title}-${sub.url}`} asChild>
-              <Link
-                to={sub.url}
-                className={`${checkIsActive(href, sub) ? 'bg-secondary' : ''}`}
-              >
-                {sub.icon && <sub.icon className='h-5! w-5!' />}
-                <span className='max-w-52 text-wrap'>{sub.title}</span>
-                {sub.badge && (
-                  <span className='ms-auto text-xs'>{sub.badge}</span>
-                )}
-              </Link>
-            </DropdownMenuItem>
+            <CollapsedDropdownEntry key={sub.title} item={sub} href={href} />
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -185,15 +370,85 @@ function SidebarMenuCollapsedDropdown({
   )
 }
 
-function checkIsActive(href: string, item: NavItem, mainNav = false) {
+function CollapsedDropdownEntry({
+  item,
+  href,
+}: {
+  item: NavItem
+  href: string
+}) {
+  if (!item.items) {
+    return (
+      <DropdownMenuItem asChild>
+        <Link
+          to={item.url}
+          className={`${checkIsActive(href, item) ? 'bg-secondary' : ''}`}
+        >
+          {item.icon && <item.icon className='h-5! w-5!' />}
+          <span className='max-w-52 text-wrap'>{item.title}</span>
+          {item.badge && <span className='ms-auto text-xs'>{item.badge}</span>}
+        </Link>
+      </DropdownMenuItem>
+    )
+  }
+
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        {item.icon && <item.icon className='me-2 h-5! w-5!' />}
+        {item.url ? (
+          <Link to={item.url} className='max-w-52 flex-1 text-wrap'>
+            {item.title}
+          </Link>
+        ) : (
+          <span className='max-w-52 text-wrap'>{item.title}</span>
+        )}
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent>
+        {item.items.map((child) => (
+          <CollapsedDropdownEntry key={child.title} item={child} href={href} />
+        ))}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  )
+}
+
+function checkIsActive(
+  href: string,
+  item: NavItem,
+  mainNav = false,
+  includeChildren = true
+): boolean {
   const currentPath = href.split('?')[0]
   const itemPath = item.url?.split('?')[0]
+  const itemHasSearch = item.url?.includes('?')
+  const currentSearch = new URLSearchParams(href.split('?')[1] ?? '')
+  const queryMatches = itemHasSearch
+    ? [...new URLSearchParams(item.url?.split('?')[1] ?? '').entries()].every(
+        ([key, value]) => {
+          const currentValue = currentSearch.get(key)
+          const routeDefault =
+            currentPath === '/mailchimp-dashboard' && key === 'tab'
+              ? 'home'
+              : null
+
+          return (currentValue ?? routeDefault) === value
+        }
+      )
+    : true
+  const isCampaignsWorkspaceLink =
+    item.url === '/mailchimp-dashboard?tab=campaigns&page=overview' &&
+    currentPath === itemPath &&
+    (currentSearch.get('tab') ?? 'home') === 'campaigns' &&
+    (currentSearch.get('page') ?? 'overview') !== 'templates'
 
   return (
     href === item.url || // /endpint?search=param
-    currentPath === itemPath || // endpoint
+    isCampaignsWorkspaceLink || // keep Campaigns active across its workflow, except Templates
+    (currentPath === itemPath && queryMatches) || // endpoint and any query-specific nav state
     (itemPath !== '/payments' && href.startsWith(item.url + '/')) || // /endpoint/sub
-    !!item?.items?.filter((i) => i.url === href).length || // if child nav is active
+    (includeChildren &&
+      !!item?.items?.some((child) => checkIsActive(href, child))) || // if child nav is active
     (mainNav &&
       href.split('/')[1] !== '' &&
       href.split('/')[1] === item?.url?.split('/')[1])
