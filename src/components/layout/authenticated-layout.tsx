@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
+import { Outlet, useNavigate } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/auth-store'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
@@ -19,7 +19,6 @@ type AuthenticatedLayoutProps = {
 export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const { auth } = useAuthStore()
   const navigate = useNavigate()
-  const pathname = useLocation({ select: (location) => location.pathname })
   const defaultOpen = getCookie('sidebar_state') !== 'false'
 
   useEffect(() => {
@@ -27,13 +26,6 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
       navigate({ to: '/sign-in', replace: true })
     }
   }, [auth, navigate])
-
-  if (
-    pathname === '/mailchimp-dashboard' ||
-    pathname.startsWith('/mailchimp-dashboard/')
-  ) {
-    return children ?? <Outlet />
-  }
 
   return (
     <SearchProvider>
