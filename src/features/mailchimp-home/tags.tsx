@@ -1,5 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, Search, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import {
+  contactListApi,
+  contactReadError,
+  contactWriteError,
+} from '@/api/contact-list'
 import { cn } from '@/lib/utils'
 import {
   Dialog,
@@ -14,15 +21,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useAudienceSelection } from './use-contact-list'
 
-type Tag = { id: string; name: string; date: string }
-const initialTags: Tag[] = [
+type CachedTag = { id: string; name: string; date: string }
+const initialTags: CachedTag[] = [
   { id: '1', name: 'testing tag', date: '2026-10-22' },
   { id: '2', name: 'Testing mail', date: '2026-10-22' },
   { id: '3', name: 'SIYB & DYB', date: '2026-05-21' },
   { id: '4', name: 'Q2 63 signal', date: '2026-07-20' },
 ]
-function readTags(): Tag[] {
+
+export function readTags(): CachedTag[] {
   try {
     const saved: unknown = JSON.parse(
       localStorage.getItem('murika-mailchimp-tags') || 'null'
@@ -39,23 +48,79 @@ function readTags(): Tag[] {
     )
       return saved
   } catch {
-    /* Use sample tags when browser storage is unavailable. */
+    /* Keep the legacy import flow's cached tags available. */
   }
   return initialTags
 }
 
 export function AudienceTags() {
-  const [tags, setTags] = useState(readTags)
+  const { audiences, options, audienceId } = useAudienceSelection()
+  const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
+  const [search, setSearch] = useState('')
+  useEffect(() => { const timer = setTimeout(() => { setSearch(query); setSelected([]) }, 300); return () => clearTimeout(timer) }, [query])
+  const tagsQuery = useQuery({
+    queryKey: ['contact-list', audienceId, 'tags', search],
+    queryFn: ({ signal }) => contactListApi.tags(audienceId, signal, search),
+    enabled: !!audienceId,
+    retry: false,
+  })
+  const tags = tagsQuery.data ?? []
   const [sort, setSort] = useState('desc')
   const [selected, setSelected] = useState<string[]>([])
-  const [editor, setEditor] = useState<{ id?: string; bulk?: boolean } | null>(
+  const [saving, setSaving] = useState(false)
+  const [editor, setEditor] = useState<{ bulk?: boolean; id?: string } | null>(
     null
   )
   const [name, setName] = useState('')
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState<string | null>(null)
-  const creatingSingleTag = editor !== null && !editor.id && !editor.bulk
+  const [deleting, setDeleting] = useState<string[] | null>(null)
+  const [viewing, setViewing] = useState<string | null>(null)
+  const writeLock = useRef(false)
+  const detail = useQuery({
+    queryKey: ['contact-list', audienceId, 'tag', viewing],
+    queryFn: ({ signal }) => contactListApi.tag(viewing!, signal),
+    enabled: !!viewing,
+    retry: false,
+  })
+  async function refreshTags() {
+    await queryClient.invalidateQueries({
+      queryKey: ['contact-list', audienceId],
+    })
+  }
+  async function confirmDelete() {
+    if (!deleting || writeLock.current) return
+    writeLock.current = true
+    setSaving(true)
+    setError('')
+    const failed: string[] = []
+    let cause: unknown
+    try {
+      for (const id of deleting) {
+        try {
+          await contactListApi.deleteTag(id)
+        } catch (error) {
+          failed.push(id)
+          cause = error
+        }
+      }
+      await refreshTags()
+      setSelected(failed)
+      if (failed.length) {
+        setDeleting(failed)
+        setError(
+          `${deleting.length - failed.length} deleted. ${contactWriteError(cause)}`
+        )
+      } else {
+        setDeleting(null)
+        toast.success('Tags deleted.')
+      }
+    } finally {
+      writeLock.current = false
+      setSaving(false)
+    }
+  }
+  const creatingSingleTag = editor !== null && !editor.bulk
   const visible = tags
     .filter((tag) => tag.name.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) =>
@@ -65,67 +130,104 @@ export function AudienceTags() {
     )
   const allSelected =
     visible.length > 0 && visible.every((tag) => selected.includes(tag.id))
-  function update(next: Tag[]) {
-    setTags(next)
-    try {
-      localStorage.setItem('murika-mailchimp-tags', JSON.stringify(next))
-    } catch {
-      /* Keep session changes if storage is unavailable. */
-    }
-  }
-  function open(tag?: Tag, bulk = false) {
-    setEditor({ id: tag?.id, bulk })
-    setName(tag?.name ?? '')
+  function open(bulk = false) {
+    setEditor({ bulk })
+    setName('')
     setError('')
   }
-  function save(event: FormEvent) {
+  async function save(event: FormEvent) {
     event.preventDefault()
+    if (writeLock.current) return
+    if (!audienceId) {
+      setError('Select an audience before creating tags.')
+      return
+    }
     const names = (editor?.bulk ? name.split(/[\n,]/) : [name])
       .map((value) => value.trim())
       .filter(Boolean)
     if (!names.length) return setError('Enter a tag name.')
+    if (names.some((value) => value.length > 120))
+      return setError('Tag names must be 120 characters or fewer.')
     const normalized = names.map((value) => value.toLowerCase())
     if (
       new Set(normalized).size !== normalized.length ||
-      tags.some(
-        (tag) =>
-          tag.id !== editor?.id && normalized.includes(tag.name.toLowerCase())
+      names.some((value) =>
+        tags.some(
+          (tag) =>
+            tag.id !== editor?.id &&
+            tag.name.toLowerCase() === value.toLowerCase()
+        )
       )
     )
       return setError('A tag with this name already exists.')
-    const now = new Date()
-    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-    update(
-      editor?.id
-        ? tags.map((tag) =>
-            tag.id === editor.id ? { ...tag, name: names[0] } : tag
-          )
-        : [
-            ...tags,
-            ...names.map((value) => ({
-              id: crypto.randomUUID(),
-              name: value,
-              date,
-            })),
-          ]
-    )
-    setQuery('')
-    setEditor(null)
-  }
-  function remove(ids: string[]) {
-    update(tags.filter((tag) => !ids.includes(tag.id)))
-    setSelected(selected.filter((id) => !ids.includes(id)))
+    writeLock.current = true
+    setSaving(true)
+    setError('')
+    try {
+      if (editor?.id) {
+        await contactListApi.renameTag(editor.id, names[0])
+        await refreshTags()
+        setEditor(null)
+        toast.success('Tag renamed.')
+        return
+      }
+      const results = await Promise.allSettled(
+        names.map((value) =>
+          contactListApi.createTag({ audienceId, name: value })
+        )
+      )
+      const created = results.filter(
+        (result) => result.status === 'fulfilled'
+      ).length
+      if (created) {
+        await queryClient.invalidateQueries({
+          queryKey: ['contact-list', audienceId, 'tags'],
+        })
+        setQuery('')
+      }
+      const failed = results.length - created
+      if (failed) {
+        const firstFailure = results.find(
+          (result): result is PromiseRejectedResult =>
+            result.status === 'rejected'
+        )
+        setName(
+          names
+            .filter((_, index) => results[index].status === 'rejected')
+            .join('\n')
+        )
+        setError(
+          created
+            ? `${created} tag${created === 1 ? '' : 's'} created; ${failed} failed. ${contactWriteError(firstFailure?.reason)}`
+            : contactWriteError(firstFailure?.reason)
+        )
+        return
+      }
+      setSelected([])
+      toast.success(`${created} tag${created === 1 ? '' : 's'} created.`)
+      setEditor(null)
+    } catch (cause) {
+      setError(contactWriteError(cause))
+    } finally {
+      writeLock.current = false
+      setSaving(false)
+    }
   }
   return (
     <section className='mc-tags-page' aria-label='Audience tags'>
       <div className='mc-pagebar'>
         <h1>Tags</h1>
         <div className='mc-page-actions'>
-          <button className='mc-button' onClick={() => open(undefined, true)}>
-            Bulk tag
+          <button
+            className='mc-button'
+            disabled={!audienceId || saving}
+            onClick={() => open(true)}
+          >
+            Bulk create
           </button>
           <button
             className='mc-button mc-button-primary'
+            disabled={!audienceId || saving}
             onClick={() => open()}
           >
             Create new tag
@@ -133,6 +235,21 @@ export function AudienceTags() {
         </div>
       </div>
       <main id='mc-main' className='mc-tags-content'>
+        {audiences.isPending && <p role='status'>Loading audiences…</p>}
+        {audiences.isError && (
+          <p role='alert'>
+            {contactReadError(audiences.error)}{' '}
+            <button
+              className='mc-button'
+              onClick={() => void audiences.refetch()}
+            >
+              Try again
+            </button>
+          </p>
+        )}
+        {audiences.isSuccess && !options.length && (
+          <p>No audiences are available for this account.</p>
+        )}
         <label className='mc-tags-search'>
           <Search size={19} />
           <input
@@ -176,10 +293,14 @@ export function AudienceTags() {
                   </span>
                   <button
                     className='mc-button mc-tags-delete-selected'
-                    onClick={() => remove(selected)}
+                    disabled={saving}
+                    onClick={() => {
+                      setError('')
+                      setDeleting([...selected])
+                    }}
                   >
                     <Trash2 size={25} strokeWidth={1.8} />
-                    Delete {selected.length === 1 ? 'tag' : 'tags'}
+                    Delete tag
                   </button>
                 </>
               )}
@@ -223,10 +344,11 @@ export function AudienceTags() {
               <div className='mc-tag-date'>
                 <span>Created date</span>
                 <p>
-                  {new Date(`${tag.date}T12:00:00`).toLocaleDateString(
-                    'en-US',
-                    { dateStyle: 'long' }
-                  )}
+                  {tag.date
+                    ? new Date(tag.date).toLocaleDateString('en-US', {
+                        dateStyle: 'long',
+                      })
+                    : '—'}
                 </p>
               </div>
               <DropdownMenu>
@@ -246,11 +368,27 @@ export function AudienceTags() {
                   collisionPadding={12}
                   className='mc-menu mc-tag-menu'
                 >
-                  <DropdownMenuItem onSelect={() => open(tag)}>
+                  <DropdownMenuItem
+                    disabled={saving}
+                    onSelect={() => {
+                      setEditor({ id: tag.id })
+                      setName(tag.name)
+                      setError('')
+                    }}
+                  >
                     Rename
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => remove([tag.id])}>
-                    Delete
+                  <DropdownMenuItem
+                    disabled={saving}
+                    onSelect={() => {
+                      setError('')
+                      setDeleting([tag.id])
+                    }}
+                  >
+                    Delete tag
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setViewing(tag.id)}>
+                    View tag details
                   </DropdownMenuItem>
                   {[
                     'Export as CSV',
@@ -259,30 +397,114 @@ export function AudienceTags() {
                     'Send plain-text email',
                     'Send RSS email',
                   ].map((title) => (
-                    <DropdownMenuItem
-                      key={title}
-                      onSelect={() => setNotice(title)}
-                    >
-                      {title}
+                    <DropdownMenuItem key={title} disabled>
+                      {title} (not connected)
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
           ))}
+          {tagsQuery.isPending && (
+            <p role='status' className='mc-tags-empty'>
+              Loading audience tags…
+            </p>
+          )}
+          {tagsQuery.isError && (
+            <p role='alert' className='mc-tags-empty'>
+              {contactReadError(tagsQuery.error)}{' '}
+              <button
+                className='mc-button'
+                onClick={() => void tagsQuery.refetch()}
+              >
+                Try again
+              </button>
+            </p>
+          )}
           {!visible.length && (
             <p className='mc-tags-empty'>
-              {query
-                ? 'No tags match your search.'
-                : 'No tags yet. Create a new tag to get started.'}
+              {!audienceId || tagsQuery.isPending || tagsQuery.isError
+                ? ''
+                : query
+                  ? 'No tags match your search.'
+                  : 'No tags yet. Create a new tag to get started.'}
             </p>
           )}
         </div>
       </main>
       <Dialog
+        open={!!deleting}
+        onOpenChange={(open) => {
+          if (!open && !saving) setDeleting(null)
+        }}
+      >
+        <DialogContent className='mc-dialog'>
+          <DialogHeader>
+            <DialogTitle>
+              Delete {deleting?.length === 1 ? 'tag' : 'tags'}?
+            </DialogTitle>
+            <DialogDescription>
+              Remove {deleting?.length} selected tags and their contact
+              assignments. Contacts will remain in the audience.
+            </DialogDescription>
+          </DialogHeader>
+          {error && <p role='alert'>{error}</p>}
+          <button
+            className='mc-button'
+            disabled={saving}
+            onClick={() => setDeleting(null)}
+          >
+            Cancel
+          </button>
+          <button
+            className='mc-button mc-button-primary'
+            disabled={saving}
+            onClick={() => void confirmDelete()}
+          >
+            {saving ? 'Deleting…' : 'Delete'}
+          </button>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={!!viewing}
+        onOpenChange={(open) => {
+          if (!open) setViewing(null)
+        }}
+      >
+        <DialogContent className='mc-dialog'>
+          <DialogHeader>
+            <DialogTitle>Tag details</DialogTitle>
+            <DialogDescription>Details of the selected tag.</DialogDescription>
+          </DialogHeader>
+          {detail.isPending ? (
+            <p role='status'>Loading tag…</p>
+          ) : detail.isError ? (
+            <p role='alert'>
+              {contactReadError(detail.error)}{' '}
+              <button onClick={() => void detail.refetch()}>Retry</button>
+            </p>
+          ) : (
+            <dl>
+              {['name', 'description', 'color', 'created_at', 'createdAt']
+                .filter((key) => typeof detail.data?.[key] === 'string')
+                .map((key) => (
+                  <div key={key}>
+                    <dt>
+                      {key === 'created_at' || key === 'createdAt'
+                        ? 'Created date'
+                        : key}
+                    </dt>
+                    <dd>{String(detail.data?.[key])}</dd>
+                  </div>
+                ))}
+            </dl>
+          )}
+        </DialogContent>
+      </Dialog>
+      <Dialog
         open={editor !== null}
         onOpenChange={(value) => {
-          if (!value) setEditor(null)
+          if (!value && !saving) setEditor(null)
         }}
       >
         <DialogContent
@@ -296,15 +518,15 @@ export function AudienceTags() {
               {editor?.id
                 ? 'Rename tag'
                 : editor?.bulk
-                  ? 'Bulk tag'
+                  ? 'Bulk create tags'
                   : 'What should we name this tag?'}
             </DialogTitle>
             <DialogDescription
               className={creatingSingleTag ? 'sr-only' : undefined}
             >
               {editor?.bulk
-                ? 'Enter tag names separated by commas or new lines.'
-                : 'Create a label to organize your audience.'}
+                ? 'Create multiple tags by separating names with commas or new lines.'
+                : 'Create a label to organize this audience.'}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -357,31 +579,20 @@ export function AudienceTags() {
               <button
                 type='button'
                 className='mc-button'
+                disabled={saving}
                 onClick={() => setEditor(null)}
               >
                 Cancel
               </button>
-              <button className='mc-button mc-button-primary' type='submit'>
-                {editor?.id ? 'Save' : 'Create'}
+              <button
+                className='mc-button mc-button-primary'
+                type='submit'
+                disabled={saving || !audienceId}
+              >
+                {saving ? 'Saving…' : editor?.id ? 'Save' : 'Create'}
               </button>
             </div>
           </form>
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={notice !== null}
-        onOpenChange={(value) => {
-          if (!value) setNotice(null)
-        }}
-      >
-        <DialogContent className='mc-dialog'>
-          <DialogHeader>
-            <DialogTitle>{notice}</DialogTitle>
-            <DialogDescription>
-              Connect Mailchimp contact data to use this action. Tags are
-              currently saved in this browser.
-            </DialogDescription>
-          </DialogHeader>
         </DialogContent>
       </Dialog>
     </section>
