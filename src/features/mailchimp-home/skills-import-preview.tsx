@@ -8,7 +8,11 @@ import {
   contactWriteError,
   type ExistingUserImportPayload,
 } from '@/api/contact-list'
-import { useAudienceSelection } from './use-contact-list'
+import {
+  MARKETING_TAGS_QUERY_KEY,
+  useAudienceSelection,
+  useMarketingTags,
+} from './use-contact-list'
 
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
@@ -28,8 +32,7 @@ function total(row: Record<string, unknown>) {
   return null
 }
 export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
-  const { audiences, audienceId } =
-    useAudienceSelection()
+  const { audiences, audienceId } = useAudienceSelection()
   const client = useQueryClient()
   const [search, setSearch] = useState('')
   const [debounced, setDebounced] = useState('')
@@ -49,7 +52,9 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
     enabled: !!audienceId,
     retry: false,
   })
+  const tagsQuery = useMarketingTags(audienceId, !!audienceId)
   const [selected, setSelected] = useState<{ id: string; name: string }[]>([])
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
   const [match, setMatch] = useState<'ANY' | 'ALL'>('ANY')
   const [location, setLocation] = useState('')
   const [review, setReview] = useState<{
@@ -67,6 +72,7 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
     enabled: !!importId,
     retry: false,
   })
+  useEffect(() => setSelectedTagIds([]), [audienceId])
   function reset() {
     setReview(null)
     setResult(null)
@@ -78,6 +84,14 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
       previous.some((item) => item.id === skill.id)
         ? previous.filter((item) => item.id !== skill.id)
         : [...previous, skill]
+    )
+    reset()
+  }
+  function toggleTag(id: string) {
+    setSelectedTagIds((previous) =>
+      previous.includes(id)
+        ? previous.filter((value) => value !== id)
+        : [...previous, id]
     )
     reset()
   }
@@ -94,7 +108,7 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
       statusFilters: [],
       includeUserIds: [],
       excludeUserIds: [],
-      tagIds: [],
+      tagIds: selectedTagIds,
       ...(location ? { location } : {}),
     }
     try {
@@ -128,6 +142,7 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
           'The request completed but no import reference was returned. Check Contacts before starting another import.'
         )
       void client.invalidateQueries({ queryKey: ['contact-list'] })
+      void client.invalidateQueries({ queryKey: MARKETING_TAGS_QUERY_KEY })
     } catch (cause) {
       setError(contactWriteError(cause))
       setReview(null)
@@ -171,7 +186,7 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
       </header>
       <main>
         {audiences.isPending && <p role='status'>Loading audiences…</p>}
-        {[audiences, skillsQuery, filters]
+        {[audiences, skillsQuery, filters, tagsQuery]
           .filter((query) => query.isError)
           .map((query, index) => (
             <p role='alert' key={index}>
@@ -310,6 +325,36 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
                       ))}
                     </datalist>
                   </label>
+                  <fieldset disabled={busy || tagsQuery.isPending}>
+                    <legend>Assign tags (optional)</legend>
+                    {tagsQuery.isPending ? (
+                      <p role='status'>Loading tags…</p>
+                    ) : tagsQuery.data?.length ? (
+                      <div className='mc-skills-options'>
+                        {tagsQuery.data.map((tag) => (
+                          <label key={tag.id}>
+                            <input
+                              type='checkbox'
+                              checked={selectedTagIds.includes(tag.id)}
+                              disabled={
+                                busy ||
+                                (selectedTagIds.length >= 100 &&
+                                  !selectedTagIds.includes(tag.id))
+                              }
+                              onChange={() => toggleTag(tag.id)}
+                            />
+                            {tag.name}
+                          </label>
+                        ))}
+                      </div>
+                    ) : tagsQuery.isError ? (
+                      <p>
+                        Tags are unavailable. You can continue without them.
+                      </p>
+                    ) : (
+                      <p>No tags are available for this audience.</p>
+                    )}
+                  </fieldset>
                 </section>
               </div>
             ) : (
@@ -323,6 +368,9 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
                   Skills: {selected.map((item) => item.name).join(', ')} · Match{' '}
                   {match.toLowerCase()}
                   {location ? ` · ${location}` : ''}
+                  {selectedTagIds.length
+                    ? ` · ${selectedTagIds.length} tag${selectedTagIds.length === 1 ? '' : 's'}`
+                    : ''}
                 </p>
                 <p>
                   Import includes all users matching these filters. Any rows

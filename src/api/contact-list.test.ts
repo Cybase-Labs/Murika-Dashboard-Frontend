@@ -7,6 +7,7 @@ import {
   contactReadError,
   contactStatsFromApi,
   contactWriteError,
+  marketingTagsFromApi,
 } from './contact-list'
 
 let requests = 0
@@ -265,32 +266,133 @@ apiClient.defaults.adapter = async (config) => {
     params: config.params,
     data: config.data ? JSON.parse(String(config.data)) : undefined,
   })
+  if (String(config.url).endsWith('/contacts/export')) {
+    assert.equal(config.responseType, 'blob')
+    return {
+      config,
+      status: 200,
+      statusText: 'OK',
+      headers: {
+        'content-type': 'text/csv',
+        'content-disposition':
+          "attachment; filename*=UTF-8''murika%20contacts.csv",
+      },
+      data: new Blob(['email\ntest@example.com\n'], { type: 'text/csv' }),
+    }
+  }
   return {
     config,
     status: 200,
     statusText: 'OK',
     headers: {},
     data: {
-      data: [
-        {
-          id: 'tag-a',
-          name: 'Members',
-          created_at: '2026-10-22T10:00:00.000Z',
-        },
-        {
-          id: 'tag-b',
-          name: 'VIP',
-          created_at: '2026-10-23T10:00:00.000Z',
-        },
-      ],
+      data: {
+        items: [
+          {
+            id: 'tag-a',
+            name: 'Members',
+            created_at: '2026-10-22T10:00:00.000Z',
+            audience_id: 'audience-a',
+            description: 'All members',
+            color: '#7C3AED',
+            _count: { contacts: 7 },
+          },
+          {
+            tag_id: 'tag-b',
+            tag_name: 'VIP',
+            createdOn: '2026-10-23T10:00:00.000Z',
+            audience: { id: 'audience-b' },
+            contacts_count: '3',
+          },
+        ],
+      },
     },
   }
 }
-assert.deepEqual(await contactListApi.tags('audience-a'), [
-  { id: 'tag-a', name: 'Members', date: '2026-10-22T10:00:00.000Z' },
-  { id: 'tag-b', name: 'VIP', date: '2026-10-23T10:00:00.000Z' },
+assert.deepEqual(await contactListApi.tags(), [
+  {
+    id: 'tag-a',
+    name: 'Members',
+    date: '2026-10-22T10:00:00.000Z',
+    audienceId: 'audience-a',
+    description: 'All members',
+    color: '#7C3AED',
+    contactCount: 7,
+  },
+  {
+    id: 'tag-b',
+    name: 'VIP',
+    date: '2026-10-23T10:00:00.000Z',
+    audienceId: 'audience-b',
+    contactCount: 3,
+  },
 ])
-assert.deepEqual(actionRequests[0].params, { audienceId: 'audience-a' })
+assert.equal(actionRequests[0].params, undefined)
+assert.deepEqual(
+  marketingTagsFromApi({
+    tags: [
+      {
+        tag: { id: 'tag-c', name: 'Press' },
+        created_at: '2026-10-24T10:00:00.000Z',
+        contactCount: 0,
+      },
+    ],
+  }),
+  [
+    {
+      id: 'tag-c',
+      name: 'Press',
+      date: '2026-10-24T10:00:00.000Z',
+      contactCount: 0,
+    },
+  ]
+)
+assert.deepEqual(
+  marketingTagsFromApi([
+    {
+      id: 'tag-d',
+      name: 'Partners',
+      createdAt: '2026-10-25T10:00:00.000Z',
+    },
+  ]),
+  [
+    {
+      id: 'tag-d',
+      name: 'Partners',
+      date: '2026-10-25T10:00:00.000Z',
+    },
+  ]
+)
+assert.deepEqual(
+  marketingTagsFromApi({
+    data: {
+      tags: [
+        {
+          id: 'tag-e',
+          name: 'Guests',
+          date: '2026-10-26T10:00:00.000Z',
+          contacts: [{ id: 'contact-a' }, { id: 'contact-b' }],
+        },
+      ],
+    },
+  }),
+  [
+    {
+      id: 'tag-e',
+      name: 'Guests',
+      date: '2026-10-26T10:00:00.000Z',
+      contactCount: 2,
+    },
+  ]
+)
+assert.throws(
+  () => marketingTagsFromApi({ data: [{ name: 'Missing ID' }] }),
+  /without an ID or name/
+)
+assert.throws(
+  () => marketingTagsFromApi({ results: [{ id: 'tag-f' }] }),
+  /without an ID or name/
+)
 await contactListApi.createTag({
   audienceId: 'audience-a',
   name: 'Conference Lead',
@@ -309,6 +411,7 @@ await contactListApi.updateSubscription(
   'audience-a',
   'UNSUBSCRIBED'
 )
+const exportedContacts = await contactListApi.exportContacts('audience-a')
 assert.deepEqual(
   actionRequests.map(({ method, url }) => [method, url]),
   [
@@ -320,8 +423,11 @@ assert.deepEqual(
     ['delete', '/v1/marketing/tags/tag-a/contacts/contact-b'],
     ['post', '/v1/marketing/subscriptions'],
     ['post', '/v1/marketing/subscriptions'],
+    ['get', '/v1/marketing/audiences/audience-a/contacts/export'],
   ]
 )
+assert.equal(exportedContacts.filename, 'murika contacts.csv')
+assert.equal(await exportedContacts.blob.text(), 'email\ntest@example.com\n')
 assert.deepEqual(actionRequests[4].data, {
   contactIds: ['contact-a', 'contact-b'],
 })
@@ -392,39 +498,81 @@ console.log(
   'Contact API checks passed: listing, create/update, CSV and Murika-user imports, audience tags, bulk tags, subscriptions, archive/restore, and errors.'
 )
 
-apiClient.defaults.adapter = async config => {
- assert.equal(config.method, 'get')
- if (config.url?.endsWith('/import-options/skills')) {
-  assert.equal(config.params.search, 'photo')
-  return {config,status:200,statusText:'OK',headers:{},data:[{id:'skill-a',name:'Photography'}]}
- }
- assert.equal(config.url, '/v1/marketing/filter-options')
- assert.equal(config.params.audienceId, 'audience-a')
- return {config,status:200,statusText:'OK',headers:{},data:{locations:['Kigali']}}
+apiClient.defaults.adapter = async (config) => {
+  assert.equal(config.method, 'get')
+  if (config.url?.endsWith('/import-options/skills')) {
+    assert.equal(config.params.search, 'photo')
+    return {
+      config,
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      data: [{ id: 'skill-a', name: 'Photography' }],
+    }
+  }
+  assert.equal(config.url, '/v1/marketing/filter-options')
+  assert.equal(config.params.audienceId, 'audience-a')
+  return {
+    config,
+    status: 200,
+    statusText: 'OK',
+    headers: {},
+    data: { locations: ['Kigali'] },
+  }
 }
-assert.deepEqual(await contactListApi.importSkills('photo'), [{id:'skill-a',name:'Photography'}])
-assert.deepEqual(await contactListApi.importFilterOptions('audience-a'), {locations:['Kigali']})
+assert.deepEqual(await contactListApi.importSkills('photo'), [
+  { id: 'skill-a', name: 'Photography' },
+])
+assert.deepEqual(await contactListApi.importFilterOptions('audience-a'), {
+  locations: ['Kigali'],
+})
 console.log('Skills import options and audience-scoped filters passed.')
 
-const tagCalls: {method:string|undefined;url:string|undefined;data:unknown}[] = []
-apiClient.defaults.adapter = async config => {
- tagCalls.push({method:config.method,url:config.url,data:config.data ? JSON.parse(config.data) : undefined})
- return {config,status:200,statusText:'OK',headers:{},data:{id:'tag-one',name:'Renamed'}}
+const tagCalls: {
+  method: string | undefined
+  url: string | undefined
+  data: unknown
+}[] = []
+apiClient.defaults.adapter = async (config) => {
+  tagCalls.push({
+    method: config.method,
+    url: config.url,
+    data: config.data ? JSON.parse(config.data) : undefined,
+  })
+  return {
+    config,
+    status: 200,
+    statusText: 'OK',
+    headers: {},
+    data: { id: 'tag-one', name: 'Renamed' },
+  }
 }
-await contactListApi.renameTag('tag-one','Renamed')
+await contactListApi.renameTag('tag-one', 'Renamed')
 await contactListApi.tag('tag-one')
 await contactListApi.deleteTag('tag-one')
-assert.deepEqual(tagCalls.map(call => call.method), ['patch','get','delete'])
-assert.ok(tagCalls.every(call => call.url === '/v1/marketing/tags/tag-one'))
-assert.deepEqual(tagCalls[0].data, {name:'Renamed'})
+assert.deepEqual(
+  tagCalls.map((call) => call.method),
+  ['patch', 'get', 'delete']
+)
+assert.ok(tagCalls.every((call) => call.url === '/v1/marketing/tags/tag-one'))
+assert.deepEqual(tagCalls[0].data, { name: 'Renamed' })
 console.log('Tag rename, details and delete request checks passed.')
 
-apiClient.defaults.adapter = async config => {
- assert.equal(config.method,'post')
- assert.equal(config.url,'/v1/marketing/contacts')
- assert.equal(config.params.audienceId,'audience-a')
- assert.deepEqual(JSON.parse(config.data).tagIds,['tag-one','tag-two'])
- return {config,status:201,statusText:'Created',headers:{},data:{id:'contact-one'}}
+apiClient.defaults.adapter = async (config) => {
+  assert.equal(config.method, 'post')
+  assert.equal(config.url, '/v1/marketing/contacts')
+  assert.equal(config.params.audienceId, 'audience-a')
+  assert.deepEqual(JSON.parse(config.data).tagIds, ['tag-one', 'tag-two'])
+  return {
+    config,
+    status: 201,
+    statusText: 'Created',
+    headers: {},
+    data: { id: 'contact-one' },
+  }
 }
-await contactListApi.create('audience-a',{email:'test@example.com',tagIds:['tag-one','tag-two']})
+await contactListApi.create('audience-a', {
+  email: 'test@example.com',
+  tagIds: ['tag-one', 'tag-two'],
+})
 console.log('Contact creation includes selected backend tag IDs.')

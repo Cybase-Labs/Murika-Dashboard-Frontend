@@ -171,6 +171,15 @@ export function toCampaign(
     campaign.plainText ??
     readString(editorJson, 'body', 'plainText', 'plain_text') ??
     (campaign.html ? stripHtml(campaign.html) : '')
+  const reportedRecipients =
+    campaign.recipientCount ??
+    readNumber(report, 'totalRecipients', 'delivered', 'recipients')
+  const hasFilteredTargeting = Boolean(
+    campaign.targeting?.type === 'FILTERED' ||
+    campaign.targeting?.tagIds?.length ||
+    campaign.targeting?.excludeTagIds?.length ||
+    campaign.targeting?.contactIds?.length
+  )
 
   return {
     id: campaign.id,
@@ -189,15 +198,15 @@ export function toCampaign(
       ? {
           targeting: {
             type: campaign.targeting.type,
+            tagIds: campaign.targeting.tagIds,
+            excludeTagIds: campaign.targeting.excludeTagIds,
             contactIds: campaign.targeting.contactIds,
           },
         }
       : {}),
     recipients:
-      campaign.recipientCount ??
-      audience?.recipientCount ??
-      readNumber(report, 'totalRecipients', 'delivered', 'recipients') ??
-      0,
+      reportedRecipients ??
+      (hasFilteredTargeting ? 0 : (audience?.recipientCount ?? 0)),
     createdAt: safeDate(campaign.createdAt, now),
     updatedAt: safeDate(campaign.updatedAt, campaign.createdAt ?? now),
     ...(campaign.scheduledAt

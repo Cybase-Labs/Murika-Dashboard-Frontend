@@ -1,9 +1,8 @@
-import { initialAudienceTags, initialCampaigns } from './data'
-import type { AudienceTag, Campaign } from './types'
+import { initialCampaigns } from './data'
+import type { Campaign } from './types'
 
 const CAMPAIGNS_KEY = 'murika-campaigns-v2'
 const LEGACY_CAMPAIGNS_KEY = 'murika-mailchimp-drafts'
-const TAGS_KEY = 'murika-audience-tags-v1'
 
 function isCampaign(value: unknown): value is Campaign {
   if (!value || typeof value !== 'object') return false
@@ -124,42 +123,6 @@ export function saveCampaigns(campaigns: Campaign[]) {
 
   try {
     window.localStorage.setItem(CAMPAIGNS_KEY, JSON.stringify(campaigns))
-  } catch {
-    // State remains available for the current session.
-  }
-}
-
-function isAudienceTag(value: unknown): value is AudienceTag {
-  if (!value || typeof value !== 'object') return false
-  const tag = value as Partial<AudienceTag>
-  return (
-    typeof tag.id === 'string' &&
-    typeof tag.name === 'string' &&
-    typeof tag.contacts === 'number' &&
-    Number.isFinite(tag.contacts) &&
-    typeof tag.createdAt === 'string' &&
-    !Number.isNaN(new Date(tag.createdAt).getTime())
-  )
-}
-
-export function loadAudienceTags(): AudienceTag[] {
-  if (typeof window === 'undefined') return initialAudienceTags
-
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(TAGS_KEY) || 'null')
-    if (Array.isArray(saved) && saved.every(isAudienceTag)) return saved
-  } catch {
-    // Fall back to the safe starter data if browser storage is unavailable.
-  }
-
-  return initialAudienceTags
-}
-
-export function saveAudienceTags(tags: AudienceTag[]) {
-  if (typeof window === 'undefined') return
-
-  try {
-    window.localStorage.setItem(TAGS_KEY, JSON.stringify(tags))
   } catch {
     // State remains available for the current session.
   }

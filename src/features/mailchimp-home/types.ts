@@ -46,6 +46,8 @@ export type Campaign = {
   audienceName: string
   targeting?: {
     type?: 'ALL' | 'FILTERED'
+    tagIds?: string[]
+    excludeTagIds?: string[]
     contactIds?: string[]
   }
   recipients: number

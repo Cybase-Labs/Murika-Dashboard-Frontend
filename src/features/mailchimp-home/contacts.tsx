@@ -1,11 +1,5 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type FormEvent,
-} from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   Download,
   Search,
@@ -15,8 +9,6 @@ import {
   Star,
   ArrowUp,
   ArrowDown,
-  ChevronLeft,
-  ChevronRight,
   Tag,
   Mail,
   Archive,
@@ -24,10 +16,11 @@ import {
   Trash2,
   RotateCcw,
   GripVertical,
+  Loader2,
+  UserPlus,
+  UsersRound,
   X,
 } from 'lucide-react'
-import { listContacts } from '@/api/campaigns'
-import type { MarketingContactDTO } from '@/api/types/campaigns'
 import {
   contactListApi,
   contactReadError,
@@ -52,7 +45,11 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { ContactFilter } from './contact-filter'
-import { useContactList } from './use-contact-list'
+import {
+  MARKETING_TAGS_QUERY_KEY,
+  useContactList,
+  useMarketingTags,
+} from './use-contact-list'
 
 export type Contact = {
   id?: string
@@ -72,7 +69,12 @@ export type Contact = {
 }
 type ContactColumn = keyof Omit<Contact, 'id'>
 type AudienceUtilityPanel =
-  'settings' | 'fields' | 'groups' | 'import-history' | 'export-history' | null
+  | 'settings'
+  | 'fields'
+  | 'groups'
+  | 'import-history'
+  | 'export-history'
+  | null
 type AudiencePage = 'settings' | 'fields' | 'groups'
 const initialContacts: Contact[] = [
   ['candy.basomingera@rcb.rw', 'Candy Basomingera', 'Candy Basomingera'],
@@ -127,20 +129,21 @@ const columns = {
   changed: 'Last Changed',
 } as const
 const columnWidths: Record<ContactColumn, number> = {
-  email: 360,
-  first: 256,
-  last: 256,
-  address: 122,
-  phone: 137,
-  birthday: 112,
-  company: 114,
-  tag: 600,
-  status: 200,
-  source: 260,
-  rating: 180,
-  added: 200,
-  changed: 200,
+  email: 290,
+  first: 180,
+  last: 180,
+  address: 180,
+  phone: 160,
+  birthday: 130,
+  company: 180,
+  tag: 320,
+  status: 170,
+  source: 220,
+  rating: 150,
+  added: 190,
+  changed: 190,
 }
+const selectionColumnWidth = 56
 function downloadContacts(rows: Contact[], filename: string) {
   const keys: ContactColumn[] = [
     'email',
@@ -171,14 +174,17 @@ function downloadContacts(rows: Contact[], filename: string) {
   ]
     .map((row) => row.map(quote).join(','))
     .join('\r\n')
-  const url = URL.createObjectURL(
-    new Blob([csv], { type: 'text/csv;charset=utf-8' })
-  )
+  downloadFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), filename)
+}
+function downloadFile(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
   link.download = filename
+  document.body.appendChild(link)
   link.click()
-  URL.revokeObjectURL(url)
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 export function readContacts(): Contact[] {
   try {
@@ -216,21 +222,6 @@ export function readContacts(): Contact[] {
   }
   return initialContacts
 }
-const referenceTags = [
-  'testing tag',
-  'Testing mail',
-  'SIYB & DYB',
-  'Q2 63 signal',
-  'Photography',
-  'Murika',
-  'Member',
-  'End year email',
-  'Contact Import December 24 2025 12:05 pm',
-  'Contact Import December 24 2025 12:01 pm',
-  'Contact Import December 24 2025 11:50 am',
-  'Ayute sourcing',
-  '63 Signal',
-]
 const statusOptions = [
   {
     value: 'Subscribed',
@@ -290,51 +281,18 @@ export function AudienceContacts({
   const live = useContactList(query, showArchived ? 'ARCHIVED' : 'ACTIVE')
   const queryClient = useQueryClient()
   const contacts = live.contacts.data ?? []
-  const tags = useQuery({
-    queryKey: ['contact-list', live.audienceId, 'tags'],
-    queryFn: ({ signal }) => contactListApi.tags(live.audienceId, signal),
-    enabled: !!live.audienceId,
-    retry: false,
-  })
+  const totalContactCount = live.stats.data?.total ?? contacts.length
+  const subscribedContactCount =
+    live.stats.data?.subscribed ??
+    contacts.filter((contact) => contact.status === 'Subscribed').length
+  const tags = useMarketingTags(live.audienceId, !!live.audienceId)
   const [newContactTags, setNewContactTags] = useState<string[]>([])
   useEffect(() => setNewContactTags([]), [live.audienceId])
   const readOnly = true
-  const readOnlyMessage =
-    'Contact exports and file imports are not connected yet.'
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const tableRef = useRef<HTMLTableElement>(null)
-  const [tableWidth, setTableWidth] = useState(0)
-  const [viewportWidth, setViewportWidth] = useState(0)
-  const [scrollPosition, setScrollPosition] = useState(0)
-  const [scrollbarTop, setScrollbarTop] = useState(120)
+  const readOnlyMessage = 'Contact file imports are not connected yet.'
   const [addressDirection, setAddressDirection] = useState<'asc' | 'desc'>(
     'asc'
   )
-  useEffect(() => {
-    if (contactsQuery.data) setContacts(contactsQuery.data.map(toContact))
-  }, [contactsQuery.data])
-  useEffect(() => {
-    const table = tableRef.current
-    if (!table) return
-    const observer = new ResizeObserver(() => {
-      setTableWidth(table.scrollWidth)
-      setViewportWidth(scrollRef.current?.clientWidth ?? 0)
-      const panel = table.closest('.mc-contact-table-panel')
-      if (panel && table.tHead)
-        setScrollbarTop(
-          table.tHead.getBoundingClientRect().bottom -
-            panel.getBoundingClientRect().top -
-            1
-        )
-    })
-    observer.observe(table)
-    if (table.parentElement) observer.observe(table.parentElement)
-    const actions = table
-      .closest('.mc-contact-table-panel')
-      ?.querySelector('.mc-contact-table-actions')
-    if (actions) observer.observe(actions)
-    return () => observer.disconnect()
-  }, [])
   const [status, setStatus] = useState<string[]>([])
   const [tag, setTag] = useState<string[]>([])
   const [source, setSource] = useState<string[]>([])
@@ -353,9 +311,16 @@ export function AudienceContacts({
   }, [query, live.audienceId, showArchived])
   const [bulkNotice, setBulkNotice] = useState('')
   const [savingBulkAction, setSavingBulkAction] = useState(false)
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(
-    Object.keys(columns)
-  )
+  const [exportingContacts, setExportingContacts] = useState(false)
+  const [visibleColumns, setVisibleColumns] = useState<string[]>([
+    'email',
+    'first',
+    'last',
+    'status',
+    'tag',
+    'source',
+    'added',
+  ])
   const [columnsOpen, setColumnsOpen] = useState(false)
   const [columnOrder, setColumnOrder] = useState<string[]>(Object.keys(columns))
   const [draftOrder, setDraftOrder] = useState<string[]>(Object.keys(columns))
@@ -382,25 +347,7 @@ export function AudienceContacts({
   const [importNotice, setImportNotice] = useState('')
   const [reading, setReading] = useState(false)
   const [importConsent, setImportConsent] = useState(false)
-  let storedTags = referenceTags
-  try {
-    const saved: unknown = JSON.parse(
-      localStorage.getItem('murika-mailchimp-tags') || 'null'
-    )
-    if (
-      Array.isArray(saved) &&
-      saved.every((item) => item && typeof item.name === 'string')
-    )
-      storedTags = saved.map((item) => item.name)
-  } catch {
-    /* Use the reference tag list. */
-  }
-  const availableTags = [
-    ...new Set([
-      ...storedTags,
-      ...contacts.flatMap((c) => c.tag.split('|').filter(Boolean)),
-    ]),
-  ]
+  const availableTags = [...new Set((tags.data ?? []).map((item) => item.name))]
   function updateContacts(next: Contact[]) {
     if (readOnly) {
       setError(readOnlyMessage)
@@ -493,6 +440,11 @@ export function AudienceContacts({
         await queryClient.invalidateQueries({
           queryKey: ['contact-list', live.audienceId],
         })
+        if (bulkAction === 'tag') {
+          await queryClient.invalidateQueries({
+            queryKey: MARKETING_TAGS_QUERY_KEY,
+          })
+        }
       }
       if (failed) {
         const firstFailure = results.find(
@@ -602,12 +554,25 @@ export function AudienceContacts({
   )
   const allSelected =
     visible.length > 0 && visible.every((c) => selected.includes(c.email))
-  function scrollContacts(value: number) {
-    const next = Math.max(0, Math.min(value, tableWidth - viewportWidth))
-    if (scrollRef.current) scrollRef.current.scrollLeft = next
-    setScrollPosition(next)
+  const contactsLoading = live.contacts.isPending || live.searching
+  const contactsRefreshing = live.contacts.isFetching && !contactsLoading
+  const hasActiveFilters =
+    !!query ||
+    status.length > 0 ||
+    tag.length > 0 ||
+    source.length > 0 ||
+    segment.length > 0 ||
+    !!name
+  function clearContactFilters() {
+    setQuery('')
+    setStatus([])
+    setTag([])
+    setSource([])
+    setSegment([])
+    setName('')
+    setAdvanced(false)
   }
-  function exportContacts() {
+  async function exportContacts() {
     if (showArchived) {
       downloadContacts(
         contacts,
@@ -616,30 +581,25 @@ export function AudienceContacts({
       setBulkNotice(`${contacts.length} archived contacts exported.`)
       return
     }
-    if (readOnly) {
-      setBulkNotice(
-        'Export is not connected yet. This step only loads contacts, totals, and search results.'
-      )
+    if (!live.audienceId) {
+      setBulkNotice('Choose an audience before exporting contacts.')
       return
     }
-    const rows = contacts
-    const keys = Object.keys(columns) as ContactColumn[]
-    const quote = (value: string) =>
-      `"${(/^[=+@\-\t\r]/.test(value) ? "'" + value : value).replace(/"/g, '""')}"`
-    const csv = [
-      keys.map((k) => columns[k]),
-      ...rows.map((c) => keys.map((k) => c[k])),
-    ]
-      .map((row) => row.map(quote).join(','))
-      .join('\r\n')
-    const url = URL.createObjectURL(
-      new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
-    )
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'audience-contacts.csv'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    if (exportingContacts) return
+
+    setExportingContacts(true)
+    setBulkNotice('')
+    try {
+      const file = await contactListApi.exportContacts(live.audienceId)
+      downloadFile(file.blob, file.filename)
+      setBulkNotice(`${file.filename} downloaded.`)
+    } catch (cause) {
+      setBulkNotice(
+        `Contacts could not be exported. ${contactReadError(cause)}`
+      )
+    } finally {
+      setExportingContacts(false)
+    }
   }
   async function addContact(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -714,6 +674,11 @@ export function AudienceContacts({
       await queryClient.invalidateQueries({
         queryKey: ['contact-list', live.audienceId],
       })
+      if (newContactTags.length) {
+        await queryClient.invalidateQueries({
+          queryKey: MARKETING_TAGS_QUERY_KEY,
+        })
+      }
       form.reset()
       setNewContactTags([])
       setAdding(false)
@@ -725,8 +690,16 @@ export function AudienceContacts({
   }
   return (
     <section className='mc-contacts-page'>
-      <div className='mc-pagebar'>
-        <h1>Contacts</h1>
+      <div className='mc-contacts-heading'>
+        <div className='mc-contacts-title'>
+          <span className='mc-contacts-title-icon' aria-hidden='true'>
+            <UsersRound size={20} />
+          </span>
+          <div>
+            <h2>Contacts</h2>
+            <p>Manage, organize, and prepare your contacts for campaigns.</p>
+          </div>
+        </div>
         <div className='mc-contact-pagebar-actions'>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -798,6 +771,7 @@ export function AudienceContacts({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className='mc-button mc-button-primary'>
+                <UserPlus size={17} />
                 Add contacts
                 <ChevronDown size={18} />
               </button>
@@ -831,7 +805,7 @@ export function AudienceContacts({
           </DropdownMenu>
         </div>
       </div>
-      <main id='mc-contacts-main' className='mc-contacts-content'>
+      <div id='mc-contacts-main' className='mc-contacts-content'>
         {showArchived && (
           <section className='mc-archived-contact-heading'>
             <h2>Archived contacts</h2>
@@ -885,9 +859,17 @@ export function AudienceContacts({
             </select>
           </label>
         )}
-        {live.audiences.isPending && <p role='status'>Loading audiences…</p>}
+        {live.audiences.isPending && (
+          <p role='status' className='mc-contact-inline-status'>
+            <Loader2 size={15} className='animate-spin' />
+            Loading audiences…
+          </p>
+        )}
         {live.audiences.isSuccess && !live.options.length && (
-          <p>No audiences are available for this account.</p>
+          <p className='mc-contact-note'>
+            No audiences are available for contact management. Account contacts
+            are still shown below.
+          </p>
         )}
         {[live.audiences, live.contacts, live.stats]
           .filter((item) => item.isError)
@@ -899,104 +881,133 @@ export function AudienceContacts({
               </button>
             </p>
           ))}
-        {live.audienceId && (live.contacts.isFetching || live.searching) && (
-          <p role='status'>Loading contacts…</p>
-        )}
 
         {!showArchived && (
-          <div className='mc-contact-filters'>
-            <label className='mc-contact-search'>
-              <Search size={19} />
-              <input
-                aria-label='Search contacts'
-                placeholder='Search contacts'
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
+          <section className='mc-contact-controls-card'>
+            <div className='mc-contact-filters'>
+              <label className='mc-contact-search'>
+                <Search size={18} />
+                <input
+                  aria-label='Search contacts'
+                  placeholder='Search contacts'
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </label>
+              <ContactFilter
+                label='Segments'
+                options={segments.map((item) => ({
+                  value: item.name,
+                  label: item.name,
+                }))}
+                selected={segment}
+                onChange={setSegment}
+                footer='Manage segments'
+                onManage={() => {
+                  setError('')
+                  setManage('segments')
+                }}
               />
-            </label>
-            <ContactFilter
-              label='Segments'
-              options={segments.map((item) => ({
-                value: item.name,
-                label: item.name,
-              }))}
-              selected={segment}
-              onChange={setSegment}
-              footer='Manage segments'
-              onManage={() => {
-                setError('')
-                setManage('segments')
-              }}
-            />
-            <ContactFilter
-              label='Subscription status'
-              options={statusOptions}
-              selected={status}
-              onChange={setStatus}
-              searchable={false}
-              heading='Email'
-            />
-            <ContactFilter
-              label='Tags'
-              options={availableTags.map((value) => ({ value, label: value }))}
-              selected={tag}
-              onChange={setTag}
-              footer='Manage tags'
-              onManage={onManageTags}
-            />
-            <ContactFilter
-              label='Signup source'
-              options={['Admin Add', 'Hosted Signup Form', 'Import'].map(
-                (value) => ({ value, label: value })
+              <ContactFilter
+                label='Subscription status'
+                options={statusOptions}
+                selected={status}
+                onChange={setStatus}
+                searchable={false}
+                heading='Email'
+              />
+              <ContactFilter
+                label='Tags'
+                options={availableTags.map((value) => ({
+                  value,
+                  label: value,
+                }))}
+                selected={tag}
+                onChange={setTag}
+                footer='Manage tags'
+                onManage={onManageTags}
+              />
+              <ContactFilter
+                label='Signup source'
+                options={['Admin Add', 'Hosted Signup Form', 'Import'].map(
+                  (value) => ({ value, label: value })
+                )}
+                selected={source}
+                onChange={setSource}
+              />
+              <button
+                className='mc-button mc-contact-text-button'
+                aria-expanded={advanced}
+                onClick={() => setAdvanced(!advanced)}
+              >
+                <SlidersHorizontal size={17} />
+                Advanced
+              </button>
+              {hasActiveFilters && (
+                <button
+                  className='mc-button mc-contact-clear-filters'
+                  onClick={clearContactFilters}
+                >
+                  Clear filters
+                </button>
               )}
-              selected={source}
-              onChange={setSource}
-            />
-            <button
-              className='mc-button mc-contact-text-button'
-              aria-expanded={advanced}
-              onClick={() => setAdvanced(!advanced)}
-            >
-              <SlidersHorizontal size={18} />
-              Advanced filters
-            </button>
-          </div>
-        )}
-        {!showArchived && advanced && (
-          <div className='mc-contact-advanced'>
-            <label>
-              Name contains{' '}
-              <input value={name} onChange={(e) => setName(e.target.value)} />
-            </label>
-            <button
-              className='mc-button'
-              onClick={() => {
-                setName('')
-                setAdvanced(false)
-              }}
-            >
-              Clear advanced filters
-            </button>
-          </div>
-        )}
-        {!showArchived && (
-          <div className='mc-contact-summary'>
-            <p>
-              <strong>{live.stats.data?.total ?? '—'}</strong> total contacts.{' '}
-              <strong>{live.stats.data?.subscribed ?? '—'}</strong> email
-              subscribers.
-            </p>
-            <button
-              className='mc-button mc-contact-text-button'
-              onClick={onAnalytics}
-            >
-              See audience analytics
-            </button>
-          </div>
+            </div>
+            {advanced && (
+              <div className='mc-contact-advanced'>
+                <label>
+                  <span>Name contains</span>
+                  <input
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder='Search by first or last name'
+                  />
+                </label>
+                <button
+                  className='mc-button'
+                  onClick={() => {
+                    setName('')
+                    setAdvanced(false)
+                  }}
+                >
+                  Close
+                </button>
+              </div>
+            )}
+            <div className='mc-contact-summary'>
+              <div className='mc-contact-summary-metrics'>
+                <div>
+                  <UsersRound size={18} />
+                  <span>
+                    <strong>{totalContactCount}</strong>
+                    <small>Total contacts</small>
+                  </span>
+                </div>
+                <div>
+                  <Mail size={18} />
+                  <span>
+                    <strong>{subscribedContactCount}</strong>
+                    <small>Email subscribers</small>
+                  </span>
+                </div>
+              </div>
+              <button
+                className='mc-button mc-contact-text-button'
+                onClick={onAnalytics}
+              >
+                See audience analytics
+              </button>
+            </div>
+          </section>
         )}
         <div className='mc-contact-table-panel'>
           <div className='mc-contact-table-actions'>
             <div className='mc-contact-bulk-actions'>
+              {contactsRefreshing && (
+                <span className='mc-contact-refreshing' role='status'>
+                  <Loader2 size={14} className='animate-spin' />
+                  Refreshing…
+                </span>
+              )}
               {selected.length > 0 && (
                 <>
                   <span
@@ -1197,60 +1208,35 @@ export function AudienceContacts({
               </Popover>
             )}
             <button
+              type='button'
               className='mc-button mc-contact-text-button'
-              onClick={exportContacts}
+              disabled={exportingContacts}
+              aria-busy={exportingContacts}
+              onClick={() => void exportContacts()}
             >
-              <Download size={18} />
-              {showArchived ? 'Export all archived' : 'Export all contacts'}
-            </button>
-          </div>
-          <div className='mc-contact-top-scroll' style={{ top: scrollbarTop }}>
-            <button
-              aria-label='Scroll contacts left'
-              onClick={() => scrollContacts(scrollPosition - 120)}
-            >
-              <ChevronLeft size={13} fill='currentColor' />
-            </button>
-            <input
-              type='range'
-              aria-label='Scroll contact columns'
-              min={0}
-              max={Math.max(0, tableWidth - viewportWidth)}
-              step={1}
-              value={Math.min(
-                scrollPosition,
-                Math.max(0, tableWidth - viewportWidth)
+              {exportingContacts ? (
+                <Loader2 size={18} className='animate-spin' />
+              ) : (
+                <Download size={18} />
               )}
-              onChange={(event) => scrollContacts(Number(event.target.value))}
-              style={
-                {
-                  '--mc-scroll-thumb-width': `${Math.max(24, ((viewportWidth - 52) * viewportWidth) / Math.max(1, tableWidth))}px`,
-                } as CSSProperties
-              }
-            />
-            <button
-              aria-label='Scroll contacts right'
-              onClick={() => scrollContacts(scrollPosition + 120)}
-            >
-              <ChevronRight size={13} fill='currentColor' />
+              {exportingContacts
+                ? 'Exporting…'
+                : showArchived
+                  ? 'Export all archived'
+                  : 'Export all contacts'}
             </button>
           </div>
           <div
             className='mc-contact-table-scroll'
-            ref={scrollRef}
             tabIndex={0}
             role='region'
             aria-label='Contacts table'
-            onScroll={(event) =>
-              setScrollPosition(event.currentTarget.scrollLeft)
-            }
           >
             <table
               className='mc-contact-table'
-              ref={tableRef}
               style={{
                 width:
-                  110 +
+                  selectionColumnWidth +
                   tableColumns.reduce(
                     (total, key) => total + columnWidths[key],
                     0
@@ -1258,7 +1244,7 @@ export function AudienceContacts({
               }}
             >
               <colgroup>
-                <col style={{ width: 110 }} />
+                <col style={{ width: selectionColumnWidth }} />
                 {tableColumns.map((key) => (
                   <col key={key} style={{ width: columnWidths[key] }} />
                 ))}
@@ -1347,12 +1333,26 @@ export function AudienceContacts({
                   ))}
                 </tr>
               </thead>
-              <tbody aria-hidden='true' className='mc-contact-scrollbar-spacer'>
-                <tr>
-                  <td colSpan={tableColumns.length + 1} />
-                </tr>
-              </tbody>
               <tbody>
+                {contactsLoading &&
+                  !contacts.length &&
+                  [0, 1, 2, 3, 4].map((row) => (
+                    <tr key={`loading-${row}`} aria-hidden='true'>
+                      <td>
+                        <span className='mc-contact-skeleton mc-contact-skeleton-check' />
+                      </td>
+                      {tableColumns.map((key, index) => (
+                        <td key={key} data-column={key}>
+                          <span
+                            className='mc-contact-skeleton'
+                            style={{
+                              width: `${Math.max(34, 78 - index * 7)}%`,
+                            }}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
                 {visible.map((c) => (
                   <tr key={c.email}>
                     <td>
@@ -1370,7 +1370,15 @@ export function AudienceContacts({
                       />
                     </td>
                     {tableColumns.map((key) => (
-                      <td key={key} data-column={key}>
+                      <td
+                        key={key}
+                        data-column={key}
+                        title={
+                          key === 'tag'
+                            ? c.tag.split('|').filter(Boolean).join(', ')
+                            : c[key]
+                        }
+                      >
                         {key === 'email' ? (
                           <a href={`mailto:${c.email}`}>{c.email}</a>
                         ) : key === 'status' ? (
@@ -1421,20 +1429,60 @@ export function AudienceContacts({
                     ))}
                   </tr>
                 ))}
+                {!contactsLoading && !visible.length && (
+                  <tr>
+                    <td
+                      className='mc-contact-empty-cell'
+                      colSpan={tableColumns.length + 1}
+                    >
+                      <div className='mc-contact-empty-state'>
+                        <span aria-hidden='true'>
+                          <UsersRound size={21} />
+                        </span>
+                        <strong>
+                          {live.contacts.isError
+                            ? 'Contacts could not be loaded'
+                            : showArchived && !live.audienceId
+                              ? 'Choose an audience'
+                              : hasActiveFilters
+                                ? 'No matching contacts'
+                                : 'No contacts yet'}
+                        </strong>
+                        <p>
+                          {live.contacts.isError
+                            ? 'Try loading the contact service again.'
+                            : showArchived && !live.audienceId
+                              ? 'Select an audience above to view its archived contacts.'
+                              : hasActiveFilters
+                                ? 'Clear your filters or try another search.'
+                                : 'Add a contact or import an existing contact list.'}
+                        </p>
+                        {hasActiveFilters && (
+                          <button
+                            className='mc-button'
+                            onClick={clearContactFilters}
+                          >
+                            Clear filters
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
-          {!visible.length && (
-            <p className='mc-contact-empty'>
-              {!live.audienceId
-                ? 'Select an audience to view contacts.'
-                : live.contacts.isPending || live.searching
-                  ? 'Loading contacts…'
-                  : live.contacts.isError
-                    ? 'Contacts could not be loaded.'
-                    : 'No contacts match your filters.'}
-            </p>
-          )}
+          <div className='mc-contact-table-footer'>
+            <span>
+              {visible.length.toLocaleString()} contact
+              {visible.length === 1 ? '' : 's'} shown
+            </span>
+            {live.audienceId && (
+              <span>
+                {live.options.find((item) => item.id === live.audienceId)?.name}
+              </span>
+            )}
+          </div>
         </div>
         {bulkNotice && (
           <p role='status' className='mc-contact-bulk-notice'>
@@ -1457,10 +1505,7 @@ export function AudienceContacts({
             {showArchived && <span>Showing archived contacts</span>}
           </div>
         )}
-        <p className='mc-contact-footnote'>
-          {visible.length} contacts shown from the selected audience.
-        </p>
-      </main>
+      </div>
       <Dialog
         open={bulkAction !== null}
         onOpenChange={(open) => {

@@ -1,4 +1,4 @@
-import type { AudienceTag, Campaign } from './types'
+import type { Campaign } from './types'
 
 function relativeIso(days: number, hour = 9) {
   const date = new Date()
@@ -72,39 +72,6 @@ export const initialCampaigns: Campaign[] = [
     clickRate: 12.1,
     folder: 'Sent',
     tags: ['New members'],
-  },
-]
-
-export const initialAudienceTags: AudienceTag[] = [
-  {
-    id: 'tag-community',
-    name: 'Community',
-    contacts: 135,
-    createdAt: relativeIso(-42),
-  },
-  {
-    id: 'tag-events',
-    name: 'Events',
-    contacts: 74,
-    createdAt: relativeIso(-21),
-  },
-  {
-    id: 'tag-opportunities',
-    name: 'Opportunities',
-    contacts: 92,
-    createdAt: relativeIso(-18),
-  },
-  {
-    id: 'tag-newsletter',
-    name: 'Newsletter',
-    contacts: 118,
-    createdAt: relativeIso(-12),
-  },
-  {
-    id: 'tag-new-members',
-    name: 'New members',
-    contacts: 31,
-    createdAt: relativeIso(-5),
   },
 ]
 
