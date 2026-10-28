@@ -1,17 +1,39 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, Search, Trash2 } from 'lucide-react'
+import {
+  ArrowDownAZ,
+  ArrowUpAZ,
+  ChevronDown,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  Tag,
+  Trash2,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import {
   contactListApi,
   contactReadError,
   contactWriteError,
+  type AudienceTag,
 } from '@/api/contact-list'
-import { cn } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -19,80 +41,194 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useAudienceSelection } from './use-contact-list'
+import { Input } from '@/components/ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/components/ui/input-group'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import {
+  MARKETING_TAGS_QUERY_KEY,
+  useAudienceSelection,
+  useMarketingTags,
+} from './use-contact-list'
 
-type CachedTag = { id: string; name: string; date: string }
-const initialTags: CachedTag[] = [
-  { id: '1', name: 'testing tag', date: '2026-10-22' },
-  { id: '2', name: 'Testing mail', date: '2026-10-22' },
-  { id: '3', name: 'SIYB & DYB', date: '2026-05-21' },
-  { id: '4', name: 'Q2 63 signal', date: '2026-07-20' },
-]
+type TagEditor = { bulk: boolean; tag?: AudienceTag }
 
-export function readTags(): CachedTag[] {
-  try {
-    const saved: unknown = JSON.parse(
-      localStorage.getItem('murika-mailchimp-tags') || 'null'
-    )
-    if (
-      Array.isArray(saved) &&
-      saved.every(
-        (tag) =>
-          tag &&
-          typeof tag.id === 'string' &&
-          typeof tag.name === 'string' &&
-          typeof tag.date === 'string'
-      )
-    )
-      return saved
-  } catch {
-    /* Keep the legacy import flow's cached tags available. */
-  }
-  return initialTags
+function formatDate(value: string) {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(date)
 }
 
 export function AudienceTags() {
-  const { audiences, options, audienceId } = useAudienceSelection()
+  const {
+    audiences,
+    options,
+    audienceId: selectedAudienceId,
+  } = useAudienceSelection()
+  const audienceId = selectedAudienceId || options[0]?.id || ''
   const queryClient = useQueryClient()
-  const [query, setQuery] = useState('')
-  const [search, setSearch] = useState('')
-  useEffect(() => { const timer = setTimeout(() => { setSearch(query); setSelected([]) }, 300); return () => clearTimeout(timer) }, [query])
-  const tagsQuery = useQuery({
-    queryKey: ['contact-list', audienceId, 'tags', search],
-    queryFn: ({ signal }) => contactListApi.tags(audienceId, signal, search),
-    enabled: !!audienceId,
-    retry: false,
-  })
-  const tags = tagsQuery.data ?? []
-  const [sort, setSort] = useState('desc')
-  const [selected, setSelected] = useState<string[]>([])
-  const [saving, setSaving] = useState(false)
-  const [editor, setEditor] = useState<{ bulk?: boolean; id?: string } | null>(
-    null
-  )
-  const [name, setName] = useState('')
-  const [error, setError] = useState('')
-  const [deleting, setDeleting] = useState<string[] | null>(null)
-  const [viewing, setViewing] = useState<string | null>(null)
   const writeLock = useRef(false)
+  const [query, setQuery] = useState('')
+  const [sortAscending, setSortAscending] = useState(true)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [editor, setEditor] = useState<TagEditor | null>(null)
+  const [name, setName] = useState('')
+  const [editorError, setEditorError] = useState('')
+  const [deleting, setDeleting] = useState<string[] | null>(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [viewing, setViewing] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    setSelected(new Set())
+    setQuery('')
+  }, [audienceId])
+
+  const tagsQuery = useMarketingTags()
+  const tags = tagsQuery.data ?? []
   const detail = useQuery({
     queryKey: ['contact-list', audienceId, 'tag', viewing],
     queryFn: ({ signal }) => contactListApi.tag(viewing!, signal),
     enabled: !!viewing,
     retry: false,
   })
+
+  const visibleTags = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase()
+    return tags
+      .filter((tag) => tag.name.toLowerCase().includes(normalizedQuery))
+      .sort((left, right) => {
+        const result = left.name.localeCompare(right.name)
+        return sortAscending ? result : -result
+      })
+  }, [query, sortAscending, tags])
+  const allVisibleSelected =
+    visibleTags.length > 0 && visibleTags.every((tag) => selected.has(tag.id))
+  const someVisibleSelected = visibleTags.some((tag) => selected.has(tag.id))
+
   async function refreshTags() {
     await queryClient.invalidateQueries({
-      queryKey: ['contact-list', audienceId],
+      queryKey: MARKETING_TAGS_QUERY_KEY,
     })
   }
+
+  function openEditor(tag?: AudienceTag, bulk = false) {
+    setEditor({ bulk, tag })
+    setName(tag?.name ?? '')
+    setEditorError('')
+  }
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (writeLock.current) return
+    if (!audienceId) {
+      setEditorError('Choose an audience before creating tags.')
+      return
+    }
+
+    const names = (editor?.bulk ? name.split(/[\n,]/) : [name])
+      .map((value) => value.trim())
+      .filter(Boolean)
+    if (!names.length) {
+      setEditorError(
+        editor?.bulk ? 'Enter at least one tag.' : 'Enter a tag name.'
+      )
+      return
+    }
+    if (names.some((value) => value.length > 120)) {
+      setEditorError('Tag names must be 120 characters or fewer.')
+      return
+    }
+    const normalized = names.map((value) => value.toLowerCase())
+    const duplicate =
+      new Set(normalized).size !== normalized.length ||
+      names.some((value) =>
+        tags.some(
+          (tag) =>
+            tag.id !== editor?.tag?.id &&
+            tag.name.toLowerCase() === value.toLowerCase()
+        )
+      )
+    if (duplicate) {
+      setEditorError('A tag with this name already exists.')
+      return
+    }
+
+    writeLock.current = true
+    setSaving(true)
+    setEditorError('')
+    try {
+      if (editor?.tag) {
+        await contactListApi.renameTag(editor.tag.id, names[0])
+        await refreshTags()
+        setEditor(null)
+        toast.success('Tag renamed.')
+        return
+      }
+
+      const results = await Promise.allSettled(
+        names.map((tagName) =>
+          contactListApi.createTag({ audienceId, name: tagName })
+        )
+      )
+      const created = results.filter(
+        (result) => result.status === 'fulfilled'
+      ).length
+      const failed = results.length - created
+      if (created) await refreshTags()
+      if (failed) {
+        const firstFailure = results.find(
+          (result): result is PromiseRejectedResult =>
+            result.status === 'rejected'
+        )
+        setName(
+          names
+            .filter((_, index) => results[index].status === 'rejected')
+            .join('\n')
+        )
+        setEditorError(
+          created
+            ? `${created} created; ${failed} failed. ${contactWriteError(firstFailure?.reason)}`
+            : contactWriteError(firstFailure?.reason)
+        )
+        return
+      }
+
+      setSelected(new Set())
+      setQuery('')
+      setEditor(null)
+      toast.success(`${created} tag${created === 1 ? '' : 's'} created.`)
+    } catch (cause) {
+      setEditorError(contactWriteError(cause))
+    } finally {
+      writeLock.current = false
+      setSaving(false)
+    }
+  }
+
   async function confirmDelete() {
     if (!deleting || writeLock.current) return
     writeLock.current = true
     setSaving(true)
-    setError('')
+    setDeleteError('')
     const failed: string[] = []
     let cause: unknown
     try {
@@ -105,496 +241,458 @@ export function AudienceTags() {
         }
       }
       await refreshTags()
-      setSelected(failed)
+      setSelected(new Set(failed))
       if (failed.length) {
         setDeleting(failed)
-        setError(
-          `${deleting.length - failed.length} deleted. ${contactWriteError(cause)}`
+        setDeleteError(
+          `${deleting.length - failed.length} deleted; ${failed.length} failed. ${contactWriteError(cause)}`
         )
       } else {
         setDeleting(null)
-        toast.success('Tags deleted.')
+        toast.success(
+          deleting.length === 1 ? 'Tag deleted.' : 'Selected tags deleted.'
+        )
       }
     } finally {
       writeLock.current = false
       setSaving(false)
     }
   }
-  const creatingSingleTag = editor !== null && !editor.bulk
-  const visible = tags
-    .filter((tag) => tag.name.toLowerCase().includes(query.toLowerCase()))
-    .sort((a, b) =>
-      sort === 'newest'
-        ? b.date.localeCompare(a.date)
-        : a.name.localeCompare(b.name) * (sort === 'asc' ? 1 : -1)
-    )
-  const allSelected =
-    visible.length > 0 && visible.every((tag) => selected.includes(tag.id))
-  function open(bulk = false) {
-    setEditor({ bulk })
-    setName('')
-    setError('')
-  }
-  async function save(event: FormEvent) {
-    event.preventDefault()
-    if (writeLock.current) return
-    if (!audienceId) {
-      setError('Select an audience before creating tags.')
-      return
-    }
-    const names = (editor?.bulk ? name.split(/[\n,]/) : [name])
-      .map((value) => value.trim())
-      .filter(Boolean)
-    if (!names.length) return setError('Enter a tag name.')
-    if (names.some((value) => value.length > 120))
-      return setError('Tag names must be 120 characters or fewer.')
-    const normalized = names.map((value) => value.toLowerCase())
-    if (
-      new Set(normalized).size !== normalized.length ||
-      names.some((value) =>
-        tags.some(
-          (tag) =>
-            tag.id !== editor?.id &&
-            tag.name.toLowerCase() === value.toLowerCase()
-        )
-      )
-    )
-      return setError('A tag with this name already exists.')
-    writeLock.current = true
-    setSaving(true)
-    setError('')
-    try {
-      if (editor?.id) {
-        await contactListApi.renameTag(editor.id, names[0])
-        await refreshTags()
-        setEditor(null)
-        toast.success('Tag renamed.')
-        return
-      }
-      const results = await Promise.allSettled(
-        names.map((value) =>
-          contactListApi.createTag({ audienceId, name: value })
-        )
-      )
-      const created = results.filter(
-        (result) => result.status === 'fulfilled'
-      ).length
-      if (created) {
-        await queryClient.invalidateQueries({
-          queryKey: ['contact-list', audienceId, 'tags'],
-        })
-        setQuery('')
-      }
-      const failed = results.length - created
-      if (failed) {
-        const firstFailure = results.find(
-          (result): result is PromiseRejectedResult =>
-            result.status === 'rejected'
-        )
-        setName(
-          names
-            .filter((_, index) => results[index].status === 'rejected')
-            .join('\n')
-        )
-        setError(
-          created
-            ? `${created} tag${created === 1 ? '' : 's'} created; ${failed} failed. ${contactWriteError(firstFailure?.reason)}`
-            : contactWriteError(firstFailure?.reason)
-        )
-        return
-      }
-      setSelected([])
-      toast.success(`${created} tag${created === 1 ? '' : 's'} created.`)
-      setEditor(null)
-    } catch (cause) {
-      setError(contactWriteError(cause))
-    } finally {
-      writeLock.current = false
-      setSaving(false)
-    }
-  }
+
   return (
-    <section className='mc-tags-page' aria-label='Audience tags'>
-      <div className='mc-pagebar'>
-        <h1>Tags</h1>
-        <div className='mc-page-actions'>
-          <button
-            className='mc-button'
+    <section className='space-y-4' aria-label='Audience tags'>
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='flex items-start gap-3'>
+          <div className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary'>
+            <Tag className='size-4' />
+          </div>
+          <div>
+            <h2 className='text-xl font-semibold tracking-tight'>
+              Audience tags
+            </h2>
+            <p className='mt-1 text-sm text-muted-foreground'>
+              Organize contacts and reuse those groups when targeting a
+              campaign.
+            </p>
+          </div>
+        </div>
+        <div className='flex flex-wrap gap-2'>
+          <Button
+            variant='outline'
+            size='sm'
             disabled={!audienceId || saving}
-            onClick={() => open(true)}
+            onClick={() => openEditor(undefined, true)}
           >
             Bulk create
-          </button>
-          <button
-            className='mc-button mc-button-primary'
+          </Button>
+          <Button
+            size='sm'
             disabled={!audienceId || saving}
-            onClick={() => open()}
+            onClick={() => openEditor()}
           >
-            Create new tag
-          </button>
+            <Plus />
+            Create tag
+          </Button>
         </div>
       </div>
-      <main id='mc-main' className='mc-tags-content'>
-        {audiences.isPending && <p role='status'>Loading audiences…</p>}
-        {audiences.isError && (
-          <p role='alert'>
-            {contactReadError(audiences.error)}{' '}
-            <button
-              className='mc-button'
-              onClick={() => void audiences.refetch()}
-            >
-              Try again
-            </button>
-          </p>
-        )}
-        {audiences.isSuccess && !options.length && (
-          <p>No audiences are available for this account.</p>
-        )}
-        <label className='mc-tags-search'>
-          <Search size={19} />
-          <input
-            aria-label='Search tags'
-            placeholder='Search tags'
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
+
+      {audiences.isError && (
         <div
-          className={cn(
-            'mc-tags-list',
-            selected.length > 0 && 'mc-tags-has-selection'
-          )}
+          role='alert'
+          className='flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm'
         >
-          <div className='mc-tags-list-header'>
-            <div className='mc-tags-selection'>
-              <input
-                type='checkbox'
-                aria-label='Select all visible tags'
-                checked={allSelected}
-                onChange={() =>
-                  setSelected(
-                    allSelected
-                      ? selected.filter(
-                          (id) => !visible.some((tag) => tag.id === id)
-                        )
-                      : [
-                          ...new Set([
-                            ...selected,
-                            ...visible.map((tag) => tag.id),
-                          ]),
-                        ]
-                  )
-                }
-              />
-              {selected.length > 0 && (
-                <>
-                  <span className='mc-tags-selected-count' aria-live='polite'>
-                    {selected.length} Selected
-                  </span>
-                  <button
-                    className='mc-button mc-tags-delete-selected'
-                    disabled={saving}
-                    onClick={() => {
-                      setError('')
-                      setDeleting([...selected])
-                    }}
-                  >
-                    <Trash2 size={25} strokeWidth={1.8} />
-                    Delete tag
-                  </button>
-                </>
-              )}
-            </div>
-            <label hidden={selected.length > 0}>
-              <strong>Sort by:</strong>{' '}
-              <select
-                aria-label='Sort tags'
-                value={sort}
-                onChange={(event) => setSort(event.target.value)}
+          <span>{contactReadError(audiences.error)}</span>
+          <Button
+            variant='outline'
+            size='sm'
+            onClick={() => void audiences.refetch()}
+          >
+            Try again
+          </Button>
+        </div>
+      )}
+
+      <Card className='overflow-hidden py-0'>
+        <CardHeader className='gap-3 border-b px-4 py-3 sm:flex sm:flex-row sm:items-center sm:justify-between'>
+          <InputGroup className='w-full sm:max-w-sm'>
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder='Search tags'
+              aria-label='Search audience tags'
+            />
+          </InputGroup>
+          <div className='flex flex-wrap items-center gap-2'>
+            {selected.size > 0 && (
+              <Button
+                variant='outline'
+                size='sm'
+                disabled={saving}
+                onClick={() => {
+                  setDeleteError('')
+                  setDeleting([...selected])
+                }}
               >
-                <option value='desc'>Name (Z to A)</option>
-                <option value='asc'>Name (A to Z)</option>
-                <option value='newest'>Newest first</option>
-              </select>
-            </label>
-          </div>
-          {visible.map((tag) => (
-            <div
-              className={cn(
-                'mc-tag-row',
-                selected.includes(tag.id) && 'mc-tag-row-selected'
-              )}
-              key={tag.id}
+                <Trash2 />
+                Delete {selected.size}
+              </Button>
+            )}
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={() => setSortAscending((current) => !current)}
             >
-              <input
-                type='checkbox'
-                aria-label={`Select ${tag.name}`}
-                checked={selected.includes(tag.id)}
-                onChange={() =>
-                  setSelected(
-                    selected.includes(tag.id)
-                      ? selected.filter((id) => id !== tag.id)
-                      : [...selected, tag.id]
-                  )
-                }
-              />
-              <div>
-                <span className='mc-tag-badge'>{tag.name}</span>
-              </div>
-              <div className='mc-tag-date'>
-                <span>Created date</span>
-                <p>
-                  {tag.date
-                    ? new Date(tag.date).toLocaleDateString('en-US', {
-                        dateStyle: 'long',
-                      })
-                    : '—'}
-                </p>
-              </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    className='mc-button mc-tag-view'
-                    aria-label={`View actions for ${tag.name}`}
+              {sortAscending ? <ArrowDownAZ /> : <ArrowUpAZ />}
+              {sortAscending ? 'A to Z' : 'Z to A'}
+            </Button>
+          </div>
+        </CardHeader>
+
+        <CardContent className='px-0'>
+          {tagsQuery.isSuccess && visibleTags.length > 0 && (
+            <Table>
+              <TableHeader>
+                <TableRow className='bg-muted/40 hover:bg-muted/40'>
+                  <TableHead className='w-12 ps-4'>
+                    <Checkbox
+                      aria-label='Select all visible tags'
+                      checked={
+                        allVisibleSelected
+                          ? true
+                          : someVisibleSelected
+                            ? 'indeterminate'
+                            : false
+                      }
+                      onCheckedChange={(checked) => {
+                        setSelected((current) => {
+                          const next = new Set(current)
+                          visibleTags.forEach((tag) => {
+                            if (checked) next.add(tag.id)
+                            else next.delete(tag.id)
+                          })
+                          return next
+                        })
+                      }}
+                    />
+                  </TableHead>
+                  <TableHead>Tag</TableHead>
+                  <TableHead>Created</TableHead>
+                  <TableHead className='w-28 text-end'>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visibleTags.map((tag) => (
+                  <TableRow
+                    key={tag.id}
+                    data-state={selected.has(tag.id) ? 'selected' : undefined}
                   >
-                    <span>View</span>
-                    <ChevronDown size={17} />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align='end'
-                  side='top'
-                  sideOffset={8}
-                  collisionPadding={12}
-                  className='mc-menu mc-tag-menu'
-                >
-                  <DropdownMenuItem
-                    disabled={saving}
-                    onSelect={() => {
-                      setEditor({ id: tag.id })
-                      setName(tag.name)
-                      setError('')
-                    }}
-                  >
-                    Rename
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    disabled={saving}
-                    onSelect={() => {
-                      setError('')
-                      setDeleting([tag.id])
-                    }}
-                  >
-                    Delete tag
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setViewing(tag.id)}>
-                    View tag details
-                  </DropdownMenuItem>
-                  {[
-                    'Export as CSV',
-                    'Send regular email',
-                    'Send multivariate testing email',
-                    'Send plain-text email',
-                    'Send RSS email',
-                  ].map((title) => (
-                    <DropdownMenuItem key={title} disabled>
-                      {title} (not connected)
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          ))}
+                    <TableCell className='ps-4'>
+                      <Checkbox
+                        aria-label={`Select ${tag.name}`}
+                        checked={selected.has(tag.id)}
+                        onCheckedChange={(checked) => {
+                          setSelected((current) => {
+                            const next = new Set(current)
+                            if (checked) next.add(tag.id)
+                            else next.delete(tag.id)
+                            return next
+                          })
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant='secondary' className='font-normal'>
+                        {tag.name}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className='text-muted-foreground'>
+                      {formatDate(tag.date)}
+                    </TableCell>
+                    <TableCell className='text-end'>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant='outline' size='sm'>
+                            Manage
+                            <ChevronDown />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align='end'>
+                          <DropdownMenuItem onSelect={() => openEditor(tag)}>
+                            <Pencil />
+                            Rename
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => setViewing(tag.id)}>
+                            <Tag />
+                            View details
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className='text-destructive focus:text-destructive'
+                            onSelect={() => {
+                              setDeleteError('')
+                              setDeleting([tag.id])
+                            }}
+                          >
+                            <Trash2 />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+
           {tagsQuery.isPending && (
-            <p role='status' className='mc-tags-empty'>
-              Loading audience tags…
-            </p>
+            <div className='flex items-center justify-center gap-2 px-6 py-16 text-sm text-muted-foreground'>
+              <Loader2 className='size-4 animate-spin' />
+              Loading tags…
+            </div>
           )}
           {tagsQuery.isError && (
-            <p role='alert' className='mc-tags-empty'>
-              {contactReadError(tagsQuery.error)}{' '}
-              <button
-                className='mc-button'
-                onClick={() => void tagsQuery.refetch()}
-              >
-                Try again
-              </button>
-            </p>
+            <EmptyTagsState
+              icon={<Tag className='size-5' />}
+              title='Tags could not be loaded'
+              description={contactReadError(tagsQuery.error)}
+              action={
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => void tagsQuery.refetch()}
+                >
+                  Try again
+                </Button>
+              }
+            />
           )}
-          {!visible.length && (
-            <p className='mc-tags-empty'>
-              {!audienceId || tagsQuery.isPending || tagsQuery.isError
-                ? ''
-                : query
-                  ? 'No tags match your search.'
-                  : 'No tags yet. Create a new tag to get started.'}
-            </p>
+          {tagsQuery.isSuccess && !visibleTags.length && (
+            <EmptyTagsState
+              icon={<Tag className='size-5' />}
+              title={query ? 'No matching tags' : 'No tags yet'}
+              description={
+                query
+                  ? 'Try a different search term.'
+                  : audienceId
+                    ? 'Create a tag to start organizing your contacts.'
+                    : 'No audience is available for creating a tag.'
+              }
+              action={
+                !query && audienceId ? (
+                  <Button size='sm' onClick={() => openEditor()}>
+                    <Plus />
+                    Create tag
+                  </Button>
+                ) : undefined
+              }
+            />
           )}
-        </div>
-      </main>
+        </CardContent>
+      </Card>
+
       <Dialog
-        open={!!deleting}
+        open={editor !== null}
+        onOpenChange={(open) => {
+          if (!open && !saving) setEditor(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {editor?.tag
+                ? 'Rename audience tag'
+                : editor?.bulk
+                  ? 'Bulk create tags'
+                  : 'Create audience tag'}
+            </DialogTitle>
+            <DialogDescription>
+              {editor?.bulk
+                ? 'Enter one tag per line, or separate names with commas.'
+                : 'Tags help you target the right contacts when building a campaign.'}
+            </DialogDescription>
+          </DialogHeader>
+          <form className='space-y-4' onSubmit={save}>
+            <div className='space-y-2'>
+              <label
+                htmlFor='audience-tag-name'
+                className='text-sm font-medium'
+              >
+                {editor?.bulk ? 'Tag names' : 'Tag name'}
+              </label>
+              {editor?.bulk ? (
+                <textarea
+                  id='audience-tag-name'
+                  className='min-h-32 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value)
+                    if (editorError) setEditorError('')
+                  }}
+                  placeholder={'Event attendees\nNewsletter readers\nDonors'}
+                  autoFocus
+                  aria-invalid={!!editorError}
+                />
+              ) : (
+                <Input
+                  id='audience-tag-name'
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value)
+                    if (editorError) setEditorError('')
+                  }}
+                  placeholder='e.g. Event subscribers'
+                  autoFocus
+                  maxLength={120}
+                  aria-invalid={!!editorError}
+                />
+              )}
+              {editorError && (
+                <p role='alert' className='text-sm text-destructive'>
+                  {editorError}
+                </p>
+              )}
+            </div>
+            <DialogFooter>
+              <Button
+                type='button'
+                variant='outline'
+                disabled={saving}
+                onClick={() => setEditor(null)}
+              >
+                Cancel
+              </Button>
+              <Button type='submit' disabled={saving || !name.trim()}>
+                {saving && <Loader2 className='animate-spin' />}
+                {editor?.tag ? 'Save changes' : 'Create'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={deleting !== null}
         onOpenChange={(open) => {
           if (!open && !saving) setDeleting(null)
         }}
       >
-        <DialogContent className='mc-dialog'>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Delete {deleting?.length === 1 ? 'tag' : 'tags'}?
+              Delete {deleting?.length === 1 ? 'this tag' : 'selected tags'}?
             </DialogTitle>
             <DialogDescription>
-              Remove {deleting?.length} selected tags and their contact
-              assignments. Contacts will remain in the audience.
+              Contacts will remain in the audience, but these labels will be
+              removed from them.
             </DialogDescription>
           </DialogHeader>
-          {error && <p role='alert'>{error}</p>}
-          <button
-            className='mc-button'
-            disabled={saving}
-            onClick={() => setDeleting(null)}
-          >
-            Cancel
-          </button>
-          <button
-            className='mc-button mc-button-primary'
-            disabled={saving}
-            onClick={() => void confirmDelete()}
-          >
-            {saving ? 'Deleting…' : 'Delete'}
-          </button>
+          {deleteError && (
+            <p role='alert' className='text-sm text-destructive'>
+              {deleteError}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              variant='outline'
+              disabled={saving}
+              onClick={() => setDeleting(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant='destructive'
+              disabled={saving}
+              onClick={() => void confirmDelete()}
+            >
+              {saving && <Loader2 className='animate-spin' />}
+              Delete
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
+
       <Dialog
-        open={!!viewing}
+        open={viewing !== null}
         onOpenChange={(open) => {
           if (!open) setViewing(null)
         }}
       >
-        <DialogContent className='mc-dialog'>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Tag details</DialogTitle>
-            <DialogDescription>Details of the selected tag.</DialogDescription>
+            <DialogDescription>
+              Information returned by the audience tag service.
+            </DialogDescription>
           </DialogHeader>
           {detail.isPending ? (
-            <p role='status'>Loading tag…</p>
+            <div className='flex items-center gap-2 py-6 text-sm text-muted-foreground'>
+              <Loader2 className='size-4 animate-spin' />
+              Loading tag…
+            </div>
           ) : detail.isError ? (
-            <p role='alert'>
-              {contactReadError(detail.error)}{' '}
-              <button onClick={() => void detail.refetch()}>Retry</button>
-            </p>
+            <div className='space-y-3 py-4'>
+              <p role='alert' className='text-sm text-destructive'>
+                {contactReadError(detail.error)}
+              </p>
+              <Button
+                variant='outline'
+                size='sm'
+                onClick={() => void detail.refetch()}
+              >
+                Try again
+              </Button>
+            </div>
           ) : (
-            <dl>
-              {['name', 'description', 'color', 'created_at', 'createdAt']
-                .filter((key) => typeof detail.data?.[key] === 'string')
-                .map((key) => (
-                  <div key={key}>
-                    <dt>
-                      {key === 'created_at' || key === 'createdAt'
-                        ? 'Created date'
-                        : key}
-                    </dt>
-                    <dd>{String(detail.data?.[key])}</dd>
+            <dl className='grid gap-4 rounded-lg border bg-muted/20 p-4 text-sm'>
+              {[
+                ['Name', detail.data?.name],
+                ['Description', detail.data?.description],
+                ['Color', detail.data?.color],
+                ['Created', detail.data?.created_at ?? detail.data?.createdAt],
+              ]
+                .filter(([, value]) => typeof value === 'string' && value)
+                .map(([label, value]) => (
+                  <div
+                    key={String(label)}
+                    className='grid gap-1 sm:grid-cols-[120px_1fr]'
+                  >
+                    <dt className='font-medium'>{String(label)}</dt>
+                    <dd className='text-muted-foreground'>{String(value)}</dd>
                   </div>
                 ))}
             </dl>
           )}
         </DialogContent>
       </Dialog>
-      <Dialog
-        open={editor !== null}
-        onOpenChange={(value) => {
-          if (!value && !saving) setEditor(null)
-        }}
-      >
-        <DialogContent
-          className={cn(
-            'mc-dialog',
-            creatingSingleTag && 'mc-create-tag-dialog'
-          )}
-        >
-          <DialogHeader>
-            <DialogTitle>
-              {editor?.id
-                ? 'Rename tag'
-                : editor?.bulk
-                  ? 'Bulk create tags'
-                  : 'What should we name this tag?'}
-            </DialogTitle>
-            <DialogDescription
-              className={creatingSingleTag ? 'sr-only' : undefined}
-            >
-              {editor?.bulk
-                ? 'Create multiple tags by separating names with commas or new lines.'
-                : 'Create a label to organize this audience.'}
-            </DialogDescription>
-          </DialogHeader>
-          <form
-            onSubmit={save}
-            className={creatingSingleTag ? 'mc-create-tag-form' : 'mc-tag-form'}
-          >
-            <div
-              className={
-                creatingSingleTag
-                  ? 'mc-create-tag-body'
-                  : 'mc-tag-editor-fields'
-              }
-            >
-              <label htmlFor='mc-tag-name'>Tag name</label>
-              {editor?.bulk ? (
-                <textarea
-                  id='mc-tag-name'
-                  autoFocus
-                  rows={4}
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  aria-invalid={!!error}
-                />
-              ) : (
-                <input
-                  id='mc-tag-name'
-                  autoFocus
-                  type='text'
-                  value={name}
-                  onChange={(event) => {
-                    setName(event.target.value)
-                    if (error) setError('')
-                  }}
-                  aria-invalid={!!error}
-                  aria-describedby={
-                    creatingSingleTag ? 'mc-tag-name-examples' : undefined
-                  }
-                />
-              )}
-              {creatingSingleTag && (
-                <p id='mc-tag-name-examples'>
-                  Examples: Conference Lead, Influencer, or Donor
-                </p>
-              )}
-              {error && <p role='alert'>{error}</p>}
-            </div>
-            <div
-              className={creatingSingleTag ? 'mc-create-tag-footer' : undefined}
-            >
-              <button
-                type='button'
-                className='mc-button'
-                disabled={saving}
-                onClick={() => setEditor(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className='mc-button mc-button-primary'
-                type='submit'
-                disabled={saving || !audienceId}
-              >
-                {saving ? 'Saving…' : editor?.id ? 'Save' : 'Create'}
-              </button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
     </section>
+  )
+}
+
+function EmptyTagsState({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon: ReactNode
+  title: string
+  description: string
+  action?: ReactNode
+}) {
+  return (
+    <div className='flex flex-col items-center px-6 py-12 text-center'>
+      <div className='mb-3 flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground'>
+        {icon}
+      </div>
+      <h3 className='font-medium'>{title}</h3>
+      <p className='mt-1 max-w-sm text-sm text-muted-foreground'>
+        {description}
+      </p>
+      {action && <div className='mt-4'>{action}</div>}
+    </div>
   )
 }

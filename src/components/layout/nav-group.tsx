@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -191,20 +191,89 @@ function SidebarNestedCollapsibleEntry({
   href: string
   onNavigate: () => void
 }) {
-  const [manuallyOpen, setManuallyOpen] = useState(false)
   const hasActiveChild = item.items.some((child) => checkIsActive(href, child))
-  const open = hasActiveChild || manuallyOpen
+  const [manualOpen, setManualOpen] = useState<{
+    href: string
+    open: boolean
+  } | null>(null)
+  const [hoverOpen, setHoverOpen] = useState(false)
+  const hoverOpenTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const focusWithin = useRef(false)
+  const clickOpen = manualOpen?.href === href ? manualOpen.open : hasActiveChild
+  const open = clickOpen || hoverOpen
+
+  const clearHoverOpenTimer = () => {
+    if (hoverOpenTimer.current === null) return
+    clearTimeout(hoverOpenTimer.current)
+    hoverOpenTimer.current = null
+  }
+
+  const clearHoverCloseTimer = () => {
+    if (hoverCloseTimer.current === null) return
+    clearTimeout(hoverCloseTimer.current)
+    hoverCloseTimer.current = null
+  }
+
+  const scheduleHoverOpen = () => {
+    clearHoverCloseTimer()
+    if (clickOpen || hoverOpen) return
+    clearHoverOpenTimer()
+    hoverOpenTimer.current = setTimeout(() => {
+      setHoverOpen(true)
+      hoverOpenTimer.current = null
+    }, 140)
+  }
+
+  const scheduleHoverClose = () => {
+    clearHoverOpenTimer()
+    clearHoverCloseTimer()
+    hoverCloseTimer.current = setTimeout(() => {
+      if (!focusWithin.current) setHoverOpen(false)
+      hoverCloseTimer.current = null
+    }, 320)
+  }
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    clearHoverOpenTimer()
+    clearHoverCloseTimer()
+    setManualOpen({ href, open: nextOpen })
+    if (!nextOpen) setHoverOpen(false)
+  }
+
+  useEffect(
+    () => () => {
+      if (hoverOpenTimer.current !== null) clearTimeout(hoverOpenTimer.current)
+      if (hoverCloseTimer.current !== null)
+        clearTimeout(hoverCloseTimer.current)
+    },
+    []
+  )
 
   return (
     <Collapsible
       asChild
       open={open}
-      onOpenChange={setManuallyOpen}
+      onOpenChange={handleOpenChange}
       className='group/nested-collapsible'
     >
       <SidebarMenuSubItem
-        onMouseEnter={() => setManuallyOpen(true)}
-        onMouseLeave={() => setManuallyOpen(false)}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== 'touch') scheduleHoverOpen()
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'touch') scheduleHoverClose()
+        }}
+        onFocusCapture={() => {
+          focusWithin.current = true
+          clearHoverCloseTimer()
+        }}
+        onBlurCapture={(event) => {
+          if (event.currentTarget.contains(event.relatedTarget as Node | null))
+            return
+          focusWithin.current = false
+          scheduleHoverClose()
+        }}
       >
         {item.url ? (
           <div className='relative flex items-center'>
