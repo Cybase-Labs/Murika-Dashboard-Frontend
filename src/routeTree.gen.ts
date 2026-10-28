@@ -57,6 +57,10 @@ import { Route as AuthenticatedContentResourcesIndexRouteImport } from './routes
 import { Route as AuthenticatedContentFeaturedIndexRouteImport } from './routes/_authenticated/content/featured/index'
 import { Route as AuthenticatedContentCategoriesIndexRouteImport } from './routes/_authenticated/content/categories/index'
 import { Route as AuthenticatedMailchimpDashboardAudienceTagsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/tags'
+import { Route as AuthenticatedMailchimpDashboardAudienceSettingsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/settings'
+import { Route as AuthenticatedMailchimpDashboardAudienceImportRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/import'
+import { Route as AuthenticatedMailchimpDashboardAudienceGroupsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/groups'
+import { Route as AuthenticatedMailchimpDashboardAudienceFieldsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/fields'
 import { Route as AuthenticatedMailchimpDashboardAudienceContactsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/contacts'
 import { Route as AuthenticatedJobsMarketplaceOpportunityIdApplicationsRouteImport } from './routes/_authenticated/jobs-marketplace/$opportunityId/applications'
 import { Route as AuthenticatedEventsEventIdEditRouteImport } from './routes/_authenticated/events/$eventId/edit'
@@ -336,6 +340,30 @@ const AuthenticatedMailchimpDashboardAudienceTagsRoute =
     path: '/audience/tags',
     getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
   } as any)
+const AuthenticatedMailchimpDashboardAudienceSettingsRoute =
+  AuthenticatedMailchimpDashboardAudienceSettingsRouteImport.update({
+    id: '/audience/settings',
+    path: '/audience/settings',
+    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+  } as any)
+const AuthenticatedMailchimpDashboardAudienceImportRoute =
+  AuthenticatedMailchimpDashboardAudienceImportRouteImport.update({
+    id: '/audience/import',
+    path: '/audience/import',
+    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+  } as any)
+const AuthenticatedMailchimpDashboardAudienceGroupsRoute =
+  AuthenticatedMailchimpDashboardAudienceGroupsRouteImport.update({
+    id: '/audience/groups',
+    path: '/audience/groups',
+    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+  } as any)
+const AuthenticatedMailchimpDashboardAudienceFieldsRoute =
+  AuthenticatedMailchimpDashboardAudienceFieldsRouteImport.update({
+    id: '/audience/fields',
+    path: '/audience/fields',
+    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+  } as any)
 const AuthenticatedMailchimpDashboardAudienceContactsRoute =
   AuthenticatedMailchimpDashboardAudienceContactsRouteImport.update({
     id: '/audience/contacts',
@@ -419,6 +447,10 @@ export interface FileRoutesByFullPath {
   '/events/$eventId/edit': typeof AuthenticatedEventsEventIdEditRoute
   '/jobs-marketplace/$opportunityId/applications': typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute
   '/mailchimp-dashboard/audience/contacts': typeof AuthenticatedMailchimpDashboardAudienceContactsRoute
+  '/mailchimp-dashboard/audience/fields': typeof AuthenticatedMailchimpDashboardAudienceFieldsRoute
+  '/mailchimp-dashboard/audience/groups': typeof AuthenticatedMailchimpDashboardAudienceGroupsRoute
+  '/mailchimp-dashboard/audience/import': typeof AuthenticatedMailchimpDashboardAudienceImportRoute
+  '/mailchimp-dashboard/audience/settings': typeof AuthenticatedMailchimpDashboardAudienceSettingsRoute
   '/mailchimp-dashboard/audience/tags': typeof AuthenticatedMailchimpDashboardAudienceTagsRoute
   '/content/categories/': typeof AuthenticatedContentCategoriesIndexRoute
   '/content/featured/': typeof AuthenticatedContentFeaturedIndexRoute
@@ -472,6 +504,10 @@ export interface FileRoutesByTo {
   '/events/$eventId/edit': typeof AuthenticatedEventsEventIdEditRoute
   '/jobs-marketplace/$opportunityId/applications': typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute
   '/mailchimp-dashboard/audience/contacts': typeof AuthenticatedMailchimpDashboardAudienceContactsRoute
+  '/mailchimp-dashboard/audience/fields': typeof AuthenticatedMailchimpDashboardAudienceFieldsRoute
+  '/mailchimp-dashboard/audience/groups': typeof AuthenticatedMailchimpDashboardAudienceGroupsRoute
+  '/mailchimp-dashboard/audience/import': typeof AuthenticatedMailchimpDashboardAudienceImportRoute
+  '/mailchimp-dashboard/audience/settings': typeof AuthenticatedMailchimpDashboardAudienceSettingsRoute
   '/mailchimp-dashboard/audience/tags': typeof AuthenticatedMailchimpDashboardAudienceTagsRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
   '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
@@ -529,6 +565,10 @@ export interface FileRoutesById {
   '/_authenticated/events/$eventId/edit': typeof AuthenticatedEventsEventIdEditRoute
   '/_authenticated/jobs-marketplace/$opportunityId/applications': typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute
   '/_authenticated/mailchimp-dashboard/audience/contacts': typeof AuthenticatedMailchimpDashboardAudienceContactsRoute
+  '/_authenticated/mailchimp-dashboard/audience/fields': typeof AuthenticatedMailchimpDashboardAudienceFieldsRoute
+  '/_authenticated/mailchimp-dashboard/audience/groups': typeof AuthenticatedMailchimpDashboardAudienceGroupsRoute
+  '/_authenticated/mailchimp-dashboard/audience/import': typeof AuthenticatedMailchimpDashboardAudienceImportRoute
+  '/_authenticated/mailchimp-dashboard/audience/settings': typeof AuthenticatedMailchimpDashboardAudienceSettingsRoute
   '/_authenticated/mailchimp-dashboard/audience/tags': typeof AuthenticatedMailchimpDashboardAudienceTagsRoute
   '/_authenticated/content/categories/': typeof AuthenticatedContentCategoriesIndexRoute
   '/_authenticated/content/featured/': typeof AuthenticatedContentFeaturedIndexRoute
@@ -586,6 +626,10 @@ export interface FileRouteTypes {
     | '/events/$eventId/edit'
     | '/jobs-marketplace/$opportunityId/applications'
     | '/mailchimp-dashboard/audience/contacts'
+    | '/mailchimp-dashboard/audience/fields'
+    | '/mailchimp-dashboard/audience/groups'
+    | '/mailchimp-dashboard/audience/import'
+    | '/mailchimp-dashboard/audience/settings'
     | '/mailchimp-dashboard/audience/tags'
     | '/content/categories/'
     | '/content/featured/'
@@ -639,6 +683,10 @@ export interface FileRouteTypes {
     | '/events/$eventId/edit'
     | '/jobs-marketplace/$opportunityId/applications'
     | '/mailchimp-dashboard/audience/contacts'
+    | '/mailchimp-dashboard/audience/fields'
+    | '/mailchimp-dashboard/audience/groups'
+    | '/mailchimp-dashboard/audience/import'
+    | '/mailchimp-dashboard/audience/settings'
     | '/mailchimp-dashboard/audience/tags'
     | '/content/categories'
     | '/content/featured'
@@ -695,6 +743,10 @@ export interface FileRouteTypes {
     | '/_authenticated/events/$eventId/edit'
     | '/_authenticated/jobs-marketplace/$opportunityId/applications'
     | '/_authenticated/mailchimp-dashboard/audience/contacts'
+    | '/_authenticated/mailchimp-dashboard/audience/fields'
+    | '/_authenticated/mailchimp-dashboard/audience/groups'
+    | '/_authenticated/mailchimp-dashboard/audience/import'
+    | '/_authenticated/mailchimp-dashboard/audience/settings'
     | '/_authenticated/mailchimp-dashboard/audience/tags'
     | '/_authenticated/content/categories/'
     | '/_authenticated/content/featured/'
@@ -1058,6 +1110,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceTagsRouteImport
       parentRoute: typeof AuthenticatedMailchimpDashboardRoute
     }
+    '/_authenticated/mailchimp-dashboard/audience/settings': {
+      id: '/_authenticated/mailchimp-dashboard/audience/settings'
+      path: '/audience/settings'
+      fullPath: '/mailchimp-dashboard/audience/settings'
+      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceSettingsRouteImport
+      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    }
+    '/_authenticated/mailchimp-dashboard/audience/import': {
+      id: '/_authenticated/mailchimp-dashboard/audience/import'
+      path: '/audience/import'
+      fullPath: '/mailchimp-dashboard/audience/import'
+      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceImportRouteImport
+      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    }
+    '/_authenticated/mailchimp-dashboard/audience/groups': {
+      id: '/_authenticated/mailchimp-dashboard/audience/groups'
+      path: '/audience/groups'
+      fullPath: '/mailchimp-dashboard/audience/groups'
+      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceGroupsRouteImport
+      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    }
+    '/_authenticated/mailchimp-dashboard/audience/fields': {
+      id: '/_authenticated/mailchimp-dashboard/audience/fields'
+      path: '/audience/fields'
+      fullPath: '/mailchimp-dashboard/audience/fields'
+      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceFieldsRouteImport
+      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    }
     '/_authenticated/mailchimp-dashboard/audience/contacts': {
       id: '/_authenticated/mailchimp-dashboard/audience/contacts'
       path: '/audience/contacts'
@@ -1150,6 +1230,10 @@ const AuthenticatedSettingsRouteRouteWithChildren =
 interface AuthenticatedMailchimpDashboardRouteChildren {
   AuthenticatedMailchimpDashboardIndexRoute: typeof AuthenticatedMailchimpDashboardIndexRoute
   AuthenticatedMailchimpDashboardAudienceContactsRoute: typeof AuthenticatedMailchimpDashboardAudienceContactsRoute
+  AuthenticatedMailchimpDashboardAudienceFieldsRoute: typeof AuthenticatedMailchimpDashboardAudienceFieldsRoute
+  AuthenticatedMailchimpDashboardAudienceGroupsRoute: typeof AuthenticatedMailchimpDashboardAudienceGroupsRoute
+  AuthenticatedMailchimpDashboardAudienceImportRoute: typeof AuthenticatedMailchimpDashboardAudienceImportRoute
+  AuthenticatedMailchimpDashboardAudienceSettingsRoute: typeof AuthenticatedMailchimpDashboardAudienceSettingsRoute
   AuthenticatedMailchimpDashboardAudienceTagsRoute: typeof AuthenticatedMailchimpDashboardAudienceTagsRoute
 }
 
@@ -1159,6 +1243,14 @@ const AuthenticatedMailchimpDashboardRouteChildren: AuthenticatedMailchimpDashbo
       AuthenticatedMailchimpDashboardIndexRoute,
     AuthenticatedMailchimpDashboardAudienceContactsRoute:
       AuthenticatedMailchimpDashboardAudienceContactsRoute,
+    AuthenticatedMailchimpDashboardAudienceFieldsRoute:
+      AuthenticatedMailchimpDashboardAudienceFieldsRoute,
+    AuthenticatedMailchimpDashboardAudienceGroupsRoute:
+      AuthenticatedMailchimpDashboardAudienceGroupsRoute,
+    AuthenticatedMailchimpDashboardAudienceImportRoute:
+      AuthenticatedMailchimpDashboardAudienceImportRoute,
+    AuthenticatedMailchimpDashboardAudienceSettingsRoute:
+      AuthenticatedMailchimpDashboardAudienceSettingsRoute,
     AuthenticatedMailchimpDashboardAudienceTagsRoute:
       AuthenticatedMailchimpDashboardAudienceTagsRoute,
   }

@@ -44,7 +44,7 @@ export function ContactFilter({
       }}
     >
       <PopoverTrigger asChild>
-        <button className='mc-button mc-contact-filter-trigger'>
+        <button type='button' className='mc-button mc-contact-filter-trigger'>
           {label}
           {selected.length > 0 && (
             <span className='mc-filter-count'>{selected.length}</span>
@@ -94,7 +94,11 @@ export function ContactFilter({
           )}
         </div>
         {selected.length > 0 && (
-          <button className='mc-filter-clear' onClick={() => onChange([])}>
+          <button
+            type='button'
+            className='mc-filter-clear'
+            onClick={() => onChange([])}
+          >
             Clear selection
           </button>
         )}
