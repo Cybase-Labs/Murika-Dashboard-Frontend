@@ -5,7 +5,7 @@ useDefault = true
 # The Mailchimp storage module declares browser localStorage key names.
 # The generic-api-key rule flags them because the identifiers end in _KEY,
 # but they are namespaced strings, not credentials.
-[allowlist]
+[[allowlists]]
 description = "localStorage key names in the Mailchimp storage module"
 paths = ['''src/features/mailchimp-home/storage\.ts$''']
 regexes = ['''murika-(campaigns-v2|audience-tags-v1)''']
