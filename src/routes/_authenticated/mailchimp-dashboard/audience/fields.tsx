@@ -1,8 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { MailchimpHome } from '@/features/mailchimp-home'
+import { AudienceManagementPage } from '@/features/mailchimp-home/audience-management'
+import { AudiencePageShell } from '@/features/mailchimp-home/audience-page-shell'
 
 export const Route = createFileRoute(
   '/_authenticated/mailchimp-dashboard/audience/fields'
 )({
-  component: () => <MailchimpHome view='AudienceFields' />,
+  component: () => (
+    <AudiencePageShell>
+      <AudienceManagementPage page='fields' />
+    </AudiencePageShell>
+  ),
 })

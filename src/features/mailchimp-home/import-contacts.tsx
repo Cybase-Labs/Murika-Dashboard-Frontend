@@ -1,4 +1,3 @@
-import { SkillsImportPreview } from './skills-import-preview'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -21,7 +20,12 @@ import {
 } from '@/api/contact-list'
 import { cn } from '@/lib/utils'
 import './mailchimp.css'
-import { useAudienceSelection } from './use-contact-list'
+import { SkillsImportPreview } from './skills-import-preview'
+import {
+  MARKETING_TAGS_QUERY_KEY,
+  useAudienceSelection,
+  useMarketingTags,
+} from './use-contact-list'
 
 const steps = [
   'Choose Method',
@@ -76,18 +80,12 @@ const listValue = (source: Record<string, unknown>, keys: string[]) => {
 const previewTotal = (source: Record<string, unknown>, keys: string[]) =>
   countValue(source, keys) ?? '—'
 export function ContactImportPage() {
-  const { audiences, options, audienceId } =
-    useAudienceSelection()
+  const { audiences, options, audienceId } = useAudienceSelection()
   const queryClient = useQueryClient()
   const [skillsInterface, setSkillsInterface] = useState(false)
   const [step, setStep] = useState(0)
   const [importMode, setImportMode] = useState<'csv' | 'murika' | null>(null)
-  const tagsQuery = useQuery({
-    queryKey: ['contact-list', audienceId, 'tags'],
-    queryFn: ({ signal }) => contactListApi.tags(audienceId, signal),
-    enabled: !!audienceId,
-    retry: false,
-  })
+  const tagsQuery = useMarketingTags(audienceId, !!audienceId)
   const skillsQuery = useQuery({
     queryKey: ['contact-import', 'predefined-skills'],
     queryFn: ({ signal }) => contactListApi.predefinedSkills(signal),
@@ -273,6 +271,9 @@ export function ContactImportPage() {
         void queryClient.invalidateQueries({
           queryKey: ['contact-list', audienceId],
         })
+        void queryClient.invalidateQueries({
+          queryKey: MARKETING_TAGS_QUERY_KEY,
+        })
         const importId =
           typeof importResult.importId === 'string' ? importResult.importId : ''
         if (importId) {
@@ -338,7 +339,7 @@ export function ContactImportPage() {
           queryKey: ['contact-list', audienceId],
         })
         void queryClient.invalidateQueries({
-          queryKey: ['contact-list', audienceId, 'tags'],
+          queryKey: MARKETING_TAGS_QUERY_KEY,
         })
         return
       }
@@ -381,7 +382,15 @@ export function ContactImportPage() {
     },
   ]
   const activeSteps = importMode === 'murika' ? existingUserSteps : steps
-  if (skillsInterface) return <SkillsImportPreview onExit={() => { setSkillsInterface(false); setStep(0) }} />
+  if (skillsInterface)
+    return (
+      <SkillsImportPreview
+        onExit={() => {
+          setSkillsInterface(false)
+          setStep(0)
+        }}
+      />
+    )
   return (
     <div className='mc-app mc-import-page'>
       <header className='mc-import-header'>
@@ -461,10 +470,7 @@ export function ContactImportPage() {
                 <strong>Upload a file</strong>
                 <span>CSV, TXT, or XLSX. Maximum converted size: 10 MB.</span>
               </button>
-              <button
-                className='mc-import-method'
-                onClick={chooseMurikaUsers}
-              >
+              <button className='mc-import-method' onClick={chooseMurikaUsers}>
                 <UsersRound size={27} />
                 <strong>Import Murika users by skills</strong>
                 <span>

@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios'
 import type { Contact } from '@/features/mailchimp-home/contacts'
+import { normalizeContactList } from './campaigns'
 import { apiClient } from './client'
 
 const base = '/v1/marketing'
@@ -42,7 +43,12 @@ export function contactFromApi(value: unknown): Contact {
   const outer = record(value)
   const row = { ...outer, ...record(outer.contact) }
   const metadata = record(row.metadata)
-  const status = text(row.subscription_status ?? row.subscriptionStatus)
+  const status = text(
+    row.subscription_status ?? row.subscriptionStatus ?? row.status
+  )
+  const fullName = text(row.fullName ?? row.full_name ?? row.name ?? row.names)
+  const firstName = text(row.first_name ?? row.firstName)
+  const lastName = text(row.last_name ?? row.lastName)
   const labels: Record<string, string> = {
     SUBSCRIBED: 'Subscribed',
     UNSUBSCRIBED: 'Unsubscribed',
@@ -53,8 +59,8 @@ export function contactFromApi(value: unknown): Contact {
   return {
     id: text(row.id) || undefined,
     email: text(row.email),
-    first: text(row.first_name ?? row.firstName),
-    last: text(row.last_name ?? row.lastName),
+    first: firstName || (!lastName ? fullName : ''),
+    last: lastName,
     address: text(row.location ?? row.address),
     phone: text(row.phone),
     birthday: text(metadata.birthday ?? row.birthday),
@@ -115,12 +121,102 @@ export function contactWriteError(error: unknown) {
   }
   return error instanceof Error ? error.message : 'Unable to save this change.'
 }
-export type AudienceTag = { id: string; name: string; date: string }
+export type AudienceTag = {
+  id: string
+  name: string
+  date: string
+  audienceId?: string
+  description?: string
+  color?: string
+  contactCount?: number
+}
+
+function tagListItems(value: unknown, depth = 0): unknown[] {
+  if (Array.isArray(value)) return value
+  if (depth >= 4)
+    throw new Error('The service returned an unexpected tag list.')
+
+  const row = record(value)
+  for (const key of ['data', 'items', 'tags', 'results', 'result']) {
+    if (!(key in row)) continue
+    const candidate = row[key]
+    if (Array.isArray(candidate)) return candidate
+    if (candidate && typeof candidate === 'object')
+      try {
+        return tagListItems(candidate, depth + 1)
+      } catch {
+        /* Try the next supported response envelope. */
+      }
+  }
+
+  throw new Error('The service returned an unexpected tag list.')
+}
+
+function optionalText(value: unknown) {
+  const result = text(value).trim()
+  return result || undefined
+}
+
+function optionalCount(value: unknown) {
+  const numeric =
+    typeof value === 'string' && value.trim() ? Number(value) : value
+  return typeof numeric === 'number' && Number.isFinite(numeric) && numeric >= 0
+    ? numeric
+    : undefined
+}
+
+export function marketingTagsFromApi(value: unknown): AudienceTag[] {
+  return tagListItems(value).map((value) => {
+    const outer = record(value)
+    const row = { ...outer, ...record(outer.tag) }
+    const audienceId = optionalText(
+      row.audienceId ?? row.audience_id ?? record(row.audience).id
+    )
+    const description = optionalText(row.description)
+    const color = optionalText(row.color)
+    const contactCount = optionalCount(
+      row.contactCount ??
+        row.contact_count ??
+        row.contactsCount ??
+        row.contacts_count ??
+        row.totalContacts ??
+        row.total_contacts ??
+        record(row._count).contacts ??
+        record(row.counts).contacts ??
+        (Array.isArray(row.contacts) ? row.contacts.length : undefined)
+    )
+    const id = optionalText(row.id ?? row.tagId ?? row.tag_id)
+    const name = optionalText(row.name ?? row.tagName ?? row.tag_name)
+
+    if (!id || !name)
+      throw new Error('The service returned a tag without an ID or name.')
+
+    return {
+      id,
+      name,
+      date: text(
+        row.date ??
+          row.created_at ??
+          row.createdAt ??
+          row.created_on ??
+          row.createdOn
+      ),
+      ...(audienceId ? { audienceId } : {}),
+      ...(description ? { description } : {}),
+      ...(color ? { color } : {}),
+      ...(contactCount === undefined ? {} : { contactCount }),
+    }
+  })
+}
 export type NewAudienceTag = {
   audienceId: string
   name: string
   description?: string
   color?: string
+}
+export type ContactExportFile = {
+  blob: Blob
+  filename: string
 }
 export type ContactImportDelimiter = 'AUTO' | 'COMMA' | 'TAB' | 'SEMICOLON'
 export type ContactImportPayload = {
@@ -191,29 +287,46 @@ export const contactListApi = {
         )
       ).data
     ),
+  exportContacts: async (audienceId: string): Promise<ContactExportFile> => {
+    const response = await apiClient.get(
+      `${base}/audiences/${encodeURIComponent(audienceId)}/contacts/export`,
+      { responseType: 'blob' }
+    )
+    const contentType =
+      text(response.headers['content-type']) || 'text/csv;charset=utf-8'
+    const blob =
+      response.data instanceof Blob
+        ? response.data
+        : new Blob([String(response.data)], { type: contentType })
+    const disposition = text(response.headers['content-disposition'])
+    const encodedName = disposition.match(
+      /filename\*\s*=\s*UTF-8''([^;]+)/i
+    )?.[1]
+    const plainName = disposition.match(/filename\s*=\s*"?([^";]+)"?/i)?.[1]
+    let headerName = encodedName || plainName || ''
+    if (encodedName) {
+      try {
+        headerName = decodeURIComponent(encodedName)
+      } catch {
+        headerName = encodedName
+      }
+    }
+    const safeHeaderName = headerName.split(/[\\/]/).pop()?.trim()
+
+    return {
+      blob,
+      filename:
+        safeHeaderName ||
+        `contacts-${new Date().toISOString().slice(0, 10)}.csv`,
+    }
+  },
   create: async (audienceId: string, contact: NewContact) =>
     apiClient.post(base + '/contacts', contact, {
       params: { audienceId },
     }),
-  tags: async (
-    audienceId: string,
-    signal?: AbortSignal,
-    search?: string
-  ): Promise<AudienceTag[]> => {
-    const response = await apiClient.get(base + '/tags', {
-      params: { audienceId, ...(search ? { search } : {}) },
-      signal,
-    })
-    return contactListPage(response.data).items.map((value) => {
-      const row = record(value)
-      if (!text(row.id) || !text(row.name))
-        throw new Error('The service returned a tag without an ID or name.')
-      return {
-        id: text(row.id),
-        name: text(row.name),
-        date: text(row.created_at ?? row.createdAt),
-      }
-    })
+  tags: async (signal?: AbortSignal): Promise<AudienceTag[]> => {
+    const response = await apiClient.get(base + '/tags', { signal })
+    return marketingTagsFromApi(response.data)
   },
   tag: async (id: string, signal?: AbortSignal) =>
     record(
@@ -421,6 +534,18 @@ export const contactListApi = {
           }
         : {}),
     }),
+  allContacts: async (search: string, signal?: AbortSignal) => {
+    const response = await apiClient.get(base + '/contacts', { signal })
+    const contacts = normalizeContactList(response.data).map(contactFromApi)
+    const term = search.trim().toLowerCase()
+
+    if (!term) return contacts
+    return contacts.filter((contact) =>
+      [contact.email, contact.first, contact.last, contact.company].some(
+        (value) => value.toLowerCase().includes(term)
+      )
+    )
+  },
   contacts: async (
     audienceId: string,
     search: string,

@@ -72,6 +72,10 @@ function createDefaultCampaignName() {
   return `Email Campaign - ${formattedDate}`
 }
 
+function isValidEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+}
+
 function formatSentDate(campaign: Campaign) {
   const rawDate = campaign.sentAt ?? campaign.updatedAt
   const date = new Date(rawDate)
@@ -125,6 +129,7 @@ function RecentCampaignPreview({
 export function CampaignCreatePage({
   campaigns,
   audiences,
+  loadingAudiences = false,
   submitting = false,
   onBegin,
   onReplicate,
@@ -132,8 +137,15 @@ export function CampaignCreatePage({
 }: CampaignCreatePageProps) {
   const [campaignType, setCampaignType] = useState<CampaignType>('regular')
   const [campaignName, setCampaignName] = useState(createDefaultCampaignName)
+  const [senderName, setSenderName] = useState('')
+  const [senderEmail, setSenderEmail] = useState('')
   const defaultAudience = audiences[0] ?? null
-  const formIsValid = Boolean(campaignName.trim())
+  const formIsValid = Boolean(
+    campaignName.trim() &&
+    defaultAudience?.id &&
+    senderName.trim() &&
+    isValidEmail(senderEmail)
+  )
 
   const recentCampaigns = useMemo(
     () =>
@@ -150,14 +162,14 @@ export function CampaignCreatePage({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!formIsValid || submitting) return
+    if (!formIsValid || submitting || !defaultAudience) return
 
     onBegin({
       name: campaignName.trim(),
       type: campaignType,
-      audienceId: defaultAudience?.id ?? 'default-audience',
-      senderName: defaultAudience?.senderName ?? 'Murika Community',
-      senderEmail: defaultAudience?.senderEmail ?? 'community@murika.rw',
+      audienceId: defaultAudience.id,
+      senderName: senderName.trim(),
+      senderEmail: senderEmail.trim(),
     })
   }
 
@@ -184,7 +196,7 @@ export function CampaignCreatePage({
           </div>
         </header>
 
-        <form onSubmit={handleSubmit} className='space-y-8'>
+        <form onSubmit={handleSubmit} className='space-y-8' autoComplete='off'>
           <fieldset>
             <legend className='mb-3 text-sm font-medium'>Email type</legend>
             <div
@@ -250,6 +262,7 @@ export function CampaignCreatePage({
                 autoComplete='off'
                 disabled={submitting}
                 aria-describedby='campaign-name-help'
+                required
               />
               <p
                 id='campaign-name-help'
@@ -259,10 +272,67 @@ export function CampaignCreatePage({
               </p>
             </div>
 
+            <fieldset className='max-w-2xl space-y-3'>
+              <legend className='text-sm font-medium'>From details</legend>
+              <p className='text-sm text-muted-foreground'>
+                Enter the verified sender recipients should see. New campaigns
+                no longer inherit a person from the audience automatically.
+              </p>
+              <div className='grid gap-4 sm:grid-cols-2'>
+                <div className='space-y-2'>
+                  <Label htmlFor='campaign-sender-name'>From name</Label>
+                  <Input
+                    id='campaign-sender-name'
+                    value={senderName}
+                    onChange={(event) => setSenderName(event.target.value)}
+                    placeholder='e.g. Murika Team'
+                    autoComplete='off'
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+                <div className='space-y-2'>
+                  <Label htmlFor='campaign-sender-email'>From email</Label>
+                  <Input
+                    id='campaign-sender-email'
+                    type='email'
+                    value={senderEmail}
+                    onChange={(event) => setSenderEmail(event.target.value)}
+                    placeholder='sender@example.com'
+                    autoComplete='off'
+                    disabled={submitting}
+                    aria-describedby='campaign-sender-email-help'
+                    aria-invalid={
+                      senderEmail.length > 0 && !isValidEmail(senderEmail)
+                    }
+                    required
+                  />
+                  <p
+                    id='campaign-sender-email-help'
+                    className={cn(
+                      'text-xs',
+                      senderEmail.length > 0 && !isValidEmail(senderEmail)
+                        ? 'text-destructive'
+                        : 'text-muted-foreground'
+                    )}
+                  >
+                    {senderEmail.length > 0 && !isValidEmail(senderEmail)
+                      ? 'Enter a complete email address.'
+                      : 'Use an address verified by the marketing service.'}
+                  </p>
+                </div>
+              </div>
+              {!loadingAudiences && !defaultAudience && (
+                <p role='alert' className='text-sm text-destructive'>
+                  No active audience is available for this campaign.
+                </p>
+              )}
+            </fieldset>
+
             <Button
               type='submit'
               size='lg'
-              disabled={!formIsValid || submitting}
+              disabled={submitting || loadingAudiences || !defaultAudience}
             >
               {submitting ? (
                 <LoaderCircle className='animate-spin' aria-hidden='true' />

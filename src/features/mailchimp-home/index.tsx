@@ -104,22 +104,20 @@ import {
   toCreateCampaignDto,
   toUpdateCampaignDto,
 } from './api-adapter'
-import { AudienceTagsPage } from './components/audience-tags-page'
 import { CampaignAnalytics } from './components/campaign-analytics'
 import { CampaignCreatePage } from './components/campaign-create-page'
 import { CampaignEditor } from './components/campaign-editor'
 import { CampaignsPage } from './components/campaigns-page'
 import { TemplateLibrary } from './components/template-library'
 import './mailchimp.css'
-import { loadAudienceTags, saveAudienceTags } from './storage'
 import type {
-  AudienceTag,
   Campaign,
   CampaignCreateInput,
   CampaignPage,
   EmailTemplate,
   MailchimpTab,
 } from './types'
+import { useMarketingTags } from './use-contact-list'
 
 const route = getRouteApi('/_authenticated/mailchimp-dashboard')
 
@@ -1079,8 +1077,6 @@ export function MailchimpHome() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const queryClient = useQueryClient()
-  const [audienceTags, setAudienceTags] =
-    useState<AudienceTag[]>(loadAudienceTags)
   const [dateRange, setDateRange] = useState<DateRange>('30')
   const [pendingDelete, setPendingDelete] = useState<Campaign | null>(null)
   const [pendingDelivery, setPendingDelivery] = useState<DeliveryInput | null>(
@@ -1098,6 +1094,14 @@ export function MailchimpHome() {
   )
   const campaignWorkspaceActive =
     remoteWorkspaceActive && !standaloneTemplateLibrary
+
+  useEffect(() => {
+    if (search.tab !== 'audience') return
+    void navigate({
+      to: '/mailchimp-dashboard/audience/tags',
+      replace: true,
+    })
+  }, [navigate, search.tab])
 
   const campaignsQuery = useQuery({
     queryKey: CAMPAIGNS_QUERY_KEY,
@@ -1170,6 +1174,10 @@ export function MailchimpHome() {
         ...campaignOverrides[selectedServerCampaign.id],
       }
     : null
+  const campaignTagsQuery = useMarketingTags(
+    selectedCampaign?.audienceId,
+    Boolean(selectedCampaign)
+  )
 
   function goTo(
     tab: MailchimpTab,
@@ -1451,11 +1459,6 @@ export function MailchimpHome() {
     )
   }, [campaigns, dateRange])
 
-  function commitTags(next: AudienceTag[]) {
-    setAudienceTags(next)
-    saveAudienceTags(next)
-  }
-
   function beginCampaign(input: CampaignCreateInput) {
     if (!createMutation.isPending) createMutation.mutate(input)
   }
@@ -1584,7 +1587,13 @@ export function MailchimpHome() {
                     <Megaphone />
                     All campaigns
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => goTo('audience')}>
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      void navigate({
+                        to: '/mailchimp-dashboard/audience/tags',
+                      })
+                    }
+                  >
                     <Tags />
                     Audience tags
                   </DropdownMenuItem>
@@ -1670,11 +1679,17 @@ export function MailchimpHome() {
               campaign={selectedCampaign}
               audiences={audiences}
               contacts={contactsQuery.data ?? []}
+              tags={campaignTagsQuery.data ?? []}
               loadingAudiences={audiencesQuery.isLoading}
               loadingContacts={contactsQuery.isLoading}
+              loadingTags={campaignTagsQuery.isLoading}
               contactsError={contactsQuery.isError}
+              tagsError={campaignTagsQuery.isError}
               onReloadContacts={() => {
                 void contactsQuery.refetch()
+              }}
+              onReloadTags={() => {
+                void campaignTagsQuery.refetch()
               }}
               saving={saveMutation.isPending}
               sending={
@@ -1838,10 +1853,6 @@ export function MailchimpHome() {
               onViewAnalytics={() => goTo('campaigns', 'analytics')}
             />
           )}
-
-        {search.page === 'overview' && search.tab === 'audience' && (
-          <AudienceTagsPage tags={audienceTags} onChange={commitTags} />
-        )}
       </Main>
 
       <Dialog
