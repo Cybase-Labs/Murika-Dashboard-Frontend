@@ -2196,15 +2196,17 @@
 .mc-skills-chips button {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
+  gap: 6px;
+  padding: 2px 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: calc(var(--radius) - 2px);
   background: var(--card);
   color: var(--foreground);
   cursor: pointer;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
   transition:
     background-color 120ms ease,
     border-color 120ms ease;
@@ -2212,6 +2214,11 @@
 .mc-skills-chips button:hover:not(:disabled) {
   border-color: color-mix(in oklab, var(--foreground) 24%, var(--border));
   background: var(--muted);
+}
+.mc-skills-chips button:focus-visible {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 24%, transparent);
 }
 .mc-skills-card fieldset {
   display: grid;
