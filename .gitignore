@@ -3,7 +3,6 @@ logs
 *.log
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
@@ -11,7 +10,6 @@ node_modules
 dist
 dist-ssr
 *.local
-
 
 # Editor directories and files
 !.vscode/extensions.json
@@ -24,16 +22,7 @@ dist-ssr
 *.sw?
 package-lock.json
 config.bat
-<<<<<<< HEAD
-# Environment files (safe, non-secret templates remain trackable)
+
+# Environment files (only non-secret templates are trackable)
 !.env.example
 !.env.*.example
-=======
-# env files
-.env.development.local
-.env.production.local
-.env.test.local
-branch_structure.json
-temp_auto_push.bat
-temp_interactive_push.bat
->>>>>>> 191a72aa8cf5dbb988d6c7e7baa92bc1cf59f598
