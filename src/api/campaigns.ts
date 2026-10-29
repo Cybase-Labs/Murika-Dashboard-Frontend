@@ -986,6 +986,13 @@ export async function listAudiences(): Promise<AudienceDTO[]> {
   return normalizeAudienceList(response.data)
 }
 
+export async function createAudience(
+  dto: import('./types/campaigns').CreateAudienceDTO
+): Promise<AudienceDTO | null> {
+  const response = await apiClient.post<unknown>(AUDIENCES_URL, dto)
+  return normalizeAudience(response.data)
+}
+
 export async function listContacts(): Promise<
   import('./types/campaigns').MarketingContactDTO[]
 > {

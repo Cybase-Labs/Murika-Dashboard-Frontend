@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Download,
   Search,
@@ -21,11 +21,13 @@ import {
   UsersRound,
   X,
 } from 'lucide-react'
+import { createAudience } from '@/api/campaigns'
 import {
   contactListApi,
   contactReadError,
   contactWriteError,
 } from '@/api/contact-list'
+import type { CreateAudienceDTO } from '@/api/types/campaigns'
 import {
   Dialog,
   DialogContent,
@@ -44,6 +46,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { toast } from 'sonner'
 import { ContactFilter } from './contact-filter'
 import {
   MARKETING_TAGS_QUERY_KEY,
@@ -335,8 +338,16 @@ export function AudienceContacts({
     })
   }
   const [adding, setAdding] = useState(false)
+  const [creatingAudience, setCreatingAudience] = useState(false)
   const [savingContact, setSavingContact] = useState(false)
   const [error, setError] = useState('')
+  const [audienceForm, setAudienceForm] = useState<CreateAudienceDTO>({
+    name: '',
+    description: '',
+    defaultSenderName: '',
+    defaultSenderEmail: '',
+    replyToEmail: '',
+  })
   const [manage, setManage] = useState<
     'import' | 'segments' | 'integrations' | null
   >(null)
@@ -347,6 +358,36 @@ export function AudienceContacts({
   const [importNotice, setImportNotice] = useState('')
   const [reading, setReading] = useState(false)
   const [importConsent, setImportConsent] = useState(false)
+  const createAudienceMutation = useMutation({
+    mutationFn: async (dto: CreateAudienceDTO) => {
+      const created = await createAudience(dto)
+      if (!created) {
+        throw new Error('The audience could not be created.')
+      }
+      return created
+    },
+    onSuccess: async (createdAudience) => {
+      setCreatingAudience(false)
+      setAudienceForm({
+        name: '',
+        description: '',
+        defaultSenderName: '',
+        defaultSenderEmail: '',
+        replyToEmail: '',
+      })
+      live.selectAudience(createdAudience.id)
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ['contact-list', 'audiences'],
+        }),
+        queryClient.invalidateQueries({ queryKey: ['marketing', 'audiences'] }),
+      ])
+      toast.success(`Audience “${createdAudience.name}” created.`)
+    },
+    onError: (error: Error) => {
+      setError(error.message || 'The audience could not be created.')
+    },
+  })
   const availableTags = [...new Set((tags.data ?? []).map((item) => item.name))]
   function updateContacts(next: Contact[]) {
     if (readOnly) {
@@ -768,6 +809,14 @@ export function AudienceContacts({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <button
+            type='button'
+            className='mc-button'
+            onClick={() => setCreatingAudience(true)}
+          >
+            <UsersRound size={17} />
+            Create audience
+          </button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className='mc-button mc-button-primary'>
@@ -1817,6 +1866,124 @@ export function AudienceContacts({
               integrations are connected. You can add contacts manually for now.
             </p>
           )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={creatingAudience} onOpenChange={setCreatingAudience}>
+        <DialogContent className='mc-dialog'>
+          <DialogHeader>
+            <DialogTitle>Create audience</DialogTitle>
+            <DialogDescription>
+              Set up a new contact audience for your marketing campaigns.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className='mc-form-grid'
+            onSubmit={(event) => {
+              event.preventDefault()
+              const payload: CreateAudienceDTO = {
+                name: audienceForm.name.trim(),
+                description: audienceForm.description?.trim() || null,
+                defaultSenderName:
+                  audienceForm.defaultSenderName?.trim() || null,
+                defaultSenderEmail:
+                  audienceForm.defaultSenderEmail?.trim() || null,
+                replyToEmail: audienceForm.replyToEmail?.trim() || null,
+              }
+              if (!payload.name) {
+                setError('Audience name is required.')
+                return
+              }
+              setError('')
+              createAudienceMutation.mutate(payload)
+            }}
+          >
+            <div className='mc-form-field'>
+              <label htmlFor='audience-name'>Audience name</label>
+              <input
+                id='audience-name'
+                value={audienceForm.name}
+                onChange={(event) =>
+                  setAudienceForm((previous) => ({
+                    ...previous,
+                    name: event.target.value,
+                  }))
+                }
+                required
+              />
+            </div>
+            <div className='mc-form-field'>
+              <label htmlFor='audience-description'>Description</label>
+              <textarea
+                id='audience-description'
+                rows={4}
+                value={audienceForm.description ?? ''}
+                onChange={(event) =>
+                  setAudienceForm((previous) => ({
+                    ...previous,
+                    description: event.target.value,
+                  }))
+                }
+              />
+            </div>
+            <div className='mc-form-field'>
+              <label htmlFor='audience-default-sender-name'>Default sender name</label>
+              <input
+                id='audience-default-sender-name'
+                value={audienceForm.defaultSenderName ?? ''}
+                onChange={(event) =>
+                  setAudienceForm((previous) => ({
+                    ...previous,
+                    defaultSenderName: event.target.value,
+                  }))
+                }
+              />
+            </div>
+            <div className='mc-form-field'>
+              <label htmlFor='audience-default-sender-email'>Default sender email</label>
+              <input
+                id='audience-default-sender-email'
+                type='email'
+                value={audienceForm.defaultSenderEmail ?? ''}
+                onChange={(event) =>
+                  setAudienceForm((previous) => ({
+                    ...previous,
+                    defaultSenderEmail: event.target.value,
+                  }))
+                }
+              />
+            </div>
+            <div className='mc-form-field'>
+              <label htmlFor='audience-reply-to-email'>Reply-to email</label>
+              <input
+                id='audience-reply-to-email'
+                type='email'
+                value={audienceForm.replyToEmail ?? ''}
+                onChange={(event) =>
+                  setAudienceForm((previous) => ({
+                    ...previous,
+                    replyToEmail: event.target.value,
+                  }))
+                }
+              />
+            </div>
+            {error && <p className='mc-form-error'>{error}</p>}
+            <div className='mc-dialog-actions'>
+              <button
+                type='button'
+                className='mc-button'
+                onClick={() => setCreatingAudience(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type='submit'
+                className='mc-button mc-button-primary'
+                disabled={createAudienceMutation.isPending}
+              >
+                {createAudienceMutation.isPending ? 'Creating…' : 'Create audience'}
+              </button>
+            </div>
+          </form>
         </DialogContent>
       </Dialog>
       <Dialog open={adding} onOpenChange={setAdding}>

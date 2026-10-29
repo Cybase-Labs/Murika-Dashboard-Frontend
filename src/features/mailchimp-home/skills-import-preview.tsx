@@ -1,18 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, Search, X } from 'lucide-react'
+import { ArrowLeft, Check, Search, X } from 'lucide-react'
 import {
   contactListApi,
   contactReadError,
   contactWriteError,
   type ExistingUserImportPayload,
 } from '@/api/contact-list'
+import { cn } from '@/lib/utils'
+import {
+  ContactAvatar,
+  contactName,
+  previewStats,
+} from './import-preview'
 import {
   MARKETING_TAGS_QUERY_KEY,
   useAudienceSelection,
   useMarketingTags,
 } from './use-contact-list'
+
+const skillSteps = ['Choose skills', 'Review contacts', 'Complete']
 
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
@@ -169,6 +177,7 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
   const rows = Array.isArray(rowsValue) ? rowsValue.map(object) : []
   const count = review ? total(review.data) : null
   const report = audit.data ?? result
+  const phase = result ? 2 : review ? 1 : 0
   return (
     <section className='mc-app mc-skills-import'>
       <header>
@@ -178,7 +187,23 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
         </button>
         <div>
           <h1>Import Murika users by skills</h1>
-          <p>Choose skills → Review contacts → Import</p>
+          <ol className='mc-import-steps' aria-label='Import progress'>
+            {skillSteps.map((stepLabel, index) => (
+              <li
+                key={stepLabel}
+                aria-current={index === phase ? 'step' : undefined}
+                className={cn(
+                  index === phase && 'mc-import-step-active',
+                  index < phase && 'mc-import-step-done'
+                )}
+              >
+                <span className='mc-import-step-marker'>
+                  {index < phase ? <Check size={12} /> : index + 1}
+                </span>
+                <span className='mc-import-step-label'>{stepLabel}</span>
+              </li>
+            ))}
+          </ol>
         </div>
         <button className='mc-button' disabled={busy} onClick={onExit}>
           Exit
@@ -201,9 +226,14 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
           ))}
         {error && <p role='alert'>{error}</p>}
         {result ? (
-          <section className='mc-skills-card'>
-            <h2>Import request completed</h2>
-            {importId && <p>Import reference: {importId}</p>}
+          <section className='mc-skills-card mc-skills-done'>
+            <span className='mc-skills-done-icon'>
+              <Check size={26} />
+            </span>
+            <h2>Import complete</h2>
+            {importId && (
+              <p className='mc-skills-ref'>Import reference {importId}</p>
+            )}
             {audit.isFetching && <p role='status'>Loading import result…</p>}
             {audit.isError && (
               <p role='alert'>
@@ -216,19 +246,14 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
                 </button>
               </p>
             )}
-            <dl>
-              {Object.entries(report ?? {})
-                .filter(
-                  ([, value]) =>
-                    typeof value === 'number' || typeof value === 'string'
-                )
-                .map(([key, value]) => (
-                  <div key={key}>
-                    <dt>{key.replace(/([A-Z])/g, ' $1')}</dt>
-                    <dd>{label(value)}</dd>
-                  </div>
-                ))}
-            </dl>
+            <div className='mc-import-stats'>
+              {previewStats(report ?? {}).map((stat) => (
+                <div key={stat.key}>
+                  <strong>{stat.value.toLocaleString()}</strong>
+                  <span>{stat.label}</span>
+                </div>
+              ))}
+            </div>
             <Link
               className='mc-button mc-button-primary'
               to='/mailchimp-dashboard/audience/contacts'
@@ -241,6 +266,11 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
             <h2>
               {review ? 'Review matching contacts' : 'Find contacts by skill'}
             </h2>
+            <p className='mc-import-lede'>
+              {review
+                ? 'Check these numbers before the users are added to your audience.'
+                : 'Select the skills that describe the people you want to reach, then preview the matches.'}
+            </p>
             {!review ? (
               <div className='mc-skills-layout'>
                 <section className='mc-skills-card'>
@@ -359,59 +389,73 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
               </div>
             ) : (
               <section className='mc-skills-card mc-skills-results'>
-                <h3>
-                  {count === null
-                    ? 'Import preview'
-                    : `${count} matching users`}
-                </h3>
-                <p>
-                  Skills: {selected.map((item) => item.name).join(', ')} · Match{' '}
-                  {match.toLowerCase()}
-                  {location ? ` · ${location}` : ''}
-                  {selectedTagIds.length
-                    ? ` · ${selectedTagIds.length} tag${selectedTagIds.length === 1 ? '' : 's'}`
-                    : ''}
-                </p>
-                <p>
-                  Import includes all users matching these filters. Any rows
-                  below are a preview and may not be the complete list.
-                </p>
-                <dl>
-                  {Object.entries(review.data)
-                    .filter(([, value]) => typeof value === 'number')
-                    .map(([key, value]) => (
-                      <div key={key}>
-                        {key.replace(/([A-Z])/g, ' $1')}: {label(value)}
-                      </div>
-                    ))}
-                </dl>
-                {rows.length > 0 && (
-                  <div className='mc-skills-table-scroll'>
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Name</th>
-                          <th>Email address</th>
-                          <th>Location</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map((row, index) => (
-                          <tr key={index}>
-                            <td>
-                              {label(row.name) ||
-                                [
-                                  label(row.firstName ?? row.first_name),
-                                  label(row.lastName ?? row.last_name),
-                                ].join(' ')}
-                            </td>
-                            <td>{label(row.email)}</td>
-                            <td>{label(row.location)}</td>
+                <h3>Import preview</h3>
+                <div className='mc-skills-summary'>
+                  <span className='mc-skills-summary-label'>Filters</span>
+                  {selected.map((item) => (
+                    <span className='mc-import-tag' key={item.id}>
+                      {item.name}
+                    </span>
+                  ))}
+                  <span className='mc-import-tag'>
+                    Match {match.toLowerCase()}
+                  </span>
+                  {location && <span className='mc-import-tag'>{location}</span>}
+                  {selectedTagIds.length > 0 && (
+                    <span className='mc-import-tag'>
+                      {selectedTagIds.length} tag
+                      {selectedTagIds.length === 1 ? '' : 's'}
+                    </span>
+                  )}
+                </div>
+                <div className='mc-import-stats'>
+                  {previewStats(review.data).map((stat) => (
+                    <div key={stat.key}>
+                      <strong>{stat.value.toLocaleString()}</strong>
+                      <span>{stat.label}</span>
+                    </div>
+                  ))}
+                </div>
+                {rows.length > 0 ? (
+                  <>
+                    <div className='mc-skills-table-scroll'>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Name</th>
+                            <th>Email address</th>
+                            <th>Location</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {rows.map((row, index) => (
+                            <tr key={index}>
+                              <td>
+                                <span className='mc-skills-contact'>
+                                  <ContactAvatar
+                                    name={contactName(row)}
+                                    email={label(row.email)}
+                                  />
+                                  {contactName(row) || 'Unnamed contact'}
+                                </span>
+                              </td>
+                              <td>{label(row.email)}</td>
+                              <td>{label(row.location) || '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className='mc-skills-note'>
+                      These rows are a sample. The import includes every user
+                      matching your filters.
+                    </p>
+                  </>
+                ) : (
+                  <p className='mc-skills-empty'>
+                    No sample rows were returned. The import still includes
+                    every user matching your filters.
+                  </p>
                 )}
                 <button
                   disabled={busy}
@@ -440,7 +484,9 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
                 {busy
                   ? 'Processing…'
                   : review
-                    ? 'Import contacts'
+                    ? count && count > 0
+                      ? `Import ${count.toLocaleString()} contact${count === 1 ? '' : 's'}`
+                      : 'Import contacts'
                     : 'Review contacts'}
               </button>
             </footer>

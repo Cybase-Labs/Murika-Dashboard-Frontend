@@ -1097,17 +1097,17 @@
 
 .mc-import-page {
   min-height: 100dvh;
-  background: white;
+  background: var(--background);
+  color: var(--foreground);
 }
 .mc-import-header {
   display: flex;
   align-items: center;
   gap: 18px;
   min-height: 100px;
-  padding: 18px 36px 18px 8px;
-  border-top: 4px solid #ffe01b;
-  border-bottom: 1px solid #dce5e9;
-  background: white;
+  padding: 18px 36px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
 }
 .mc-import-back,
 .mc-import-logo {
@@ -1115,11 +1115,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #111;
+  color: var(--foreground);
   text-decoration: none;
 }
 .mc-import-back {
-  width: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  transition: background-color 150ms ease;
+}
+.mc-import-back:hover {
+  background: var(--muted);
 }
 .mc-import-logo {
   width: 42px;
@@ -1129,31 +1135,70 @@
   min-width: 0;
 }
 .mc-import-heading h1 {
+  margin: 0;
+  color: var(--foreground);
   font-size: 20px;
-  color: #111;
+  font-weight: 600;
+  letter-spacing: -0.3px;
 }
 .mc-import-steps {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 3px 0 0;
+  align-items: center;
+  margin: 9px 0 0;
   padding: 0;
   list-style: none;
 }
 .mc-import-steps li {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: #7a858b;
+  gap: 7px;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
 }
-.mc-import-step-active span {
-  border-bottom: 2px solid #007c89;
-  padding-bottom: 3px;
-  color: #111;
+.mc-import-steps li:not(:last-child)::after {
+  content: '';
+  width: 22px;
+  height: 1px;
+  margin: 0 9px;
+  background: var(--border);
+}
+.mc-import-step-marker {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.mc-import-step-label {
+  white-space: nowrap;
+}
+.mc-import-step-active {
+  color: var(--foreground);
   font-weight: 600;
 }
+.mc-import-step-active .mc-import-step-marker {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
 .mc-import-steps .mc-import-step-done {
-  color: #41484c;
+  color: var(--foreground);
+}
+.mc-import-steps .mc-import-step-done .mc-import-step-marker {
+  border-color: color-mix(in oklab, var(--primary) 28%, var(--border));
+  background: color-mix(in oklab, var(--primary) 10%, var(--card));
+  color: var(--primary);
+}
+.mc-import-steps .mc-import-step-done:not(:last-child)::after {
+  background: color-mix(in oklab, var(--primary) 28%, var(--border));
 }
 .mc-import-exit {
   margin-left: auto;
@@ -1161,87 +1206,451 @@
 }
 .mc-import-main {
   width: min(1136px, calc(100% - 64px));
-  margin: 80px auto 40px;
+  margin: 56px auto;
 }
 .mc-import-main h2 {
-  margin-bottom: 8px;
-  font-size: 36px;
-  font-weight: 500;
-  letter-spacing: -1px;
-  color: #111;
+  margin: 0 0 10px;
+  color: var(--foreground);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+}
+.mc-import-lede {
+  max-width: 64ch;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.mc-import-audience {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+.mc-import-audience:empty {
+  display: none;
+}
+.mc-import-audience p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+}
+.mc-import-audience-note strong {
+  color: var(--foreground);
+}
+.mc-import-audience-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+.mc-import-audience-pick select {
+  min-width: 230px;
+  padding: 9px 12px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 400;
+}
+.mc-import-hint {
+  margin: 14px 0 0;
+  color: var(--destructive);
+  font-size: 13px;
 }
 .mc-import-methods {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 26px;
 }
 .mc-import-method {
-  min-height: 240px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 28px;
-  border: 1px dashed #bdcdd5;
-  border-radius: 14px;
-  background: #f7f9fa;
-  text-align: center;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 22px 24px;
+  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  border-radius: calc(var(--radius) + 8px);
+  background: color-mix(in oklab, var(--card) 95%, transparent);
+  color: var(--foreground);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 1px 2px 0 color-mix(in oklab, var(--foreground) 5%, transparent);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
-.mc-import-method:hover {
-  background: #eff4f6;
-  border-color: #111;
+.mc-import-method:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--foreground) 24%, var(--border));
+  background: var(--muted);
+  box-shadow: 0 8px 20px color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+.mc-import-method:focus-visible {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 24%, transparent);
+}
+.mc-import-method:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  background: var(--muted);
+}
+.mc-import-method-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--foreground) 7%, var(--card));
+  color: var(--foreground);
 }
 .mc-import-method strong {
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 600;
+  line-height: 1.35;
+}
+.mc-import-method-desc {
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.mc-import-method-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 14px;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+.mc-import-method-cta svg {
+  transition: transform 150ms ease;
+}
+.mc-import-method:hover:not(:disabled) .mc-import-method-cta svg {
+  transform: translateX(3px);
 }
 .mc-import-step-panel {
   display: grid;
-  gap: 18px;
-  margin-top: 24px;
-  padding: 28px;
-  border: 1px solid #dce5e9;
-  border-radius: 12px;
+  gap: 22px;
+  margin-top: 26px;
+  padding: 24px;
+  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  border-radius: calc(var(--radius) + 8px);
+  background: color-mix(in oklab, var(--card) 95%, transparent);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px 0 color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+.mc-import-step-panel > p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.mc-import-note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
 }
 .mc-import-step-panel label {
   display: grid;
-  gap: 10px;
+  gap: 8px;
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 600;
 }
 .mc-import-step-panel textarea,
 .mc-import-step-panel select,
+.mc-import-step-panel input:not([type='checkbox']):not([type='file']) {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 400;
+}
 .mc-import-step-panel input[type='file'] {
   width: 100%;
   padding: 12px;
-  border: 1px solid #bdcdd5;
-  border-radius: 6px;
-  background: white;
+  border: 1px dashed var(--input);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--muted-foreground);
   font: inherit;
+  font-weight: 400;
 }
 .mc-import-step-panel textarea {
+  min-height: 140px;
   resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.mc-import-step-panel small {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 400;
 }
 .mc-import-step-panel .mc-import-check {
   display: flex;
   align-items: center;
   gap: 12px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 400;
 }
 .mc-import-check input {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
-  accent-color: #111;
+  accent-color: var(--primary);
+}
+.mc-import-step-panel fieldset {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--muted) 55%, var(--card));
+}
+.mc-import-step-panel legend {
+  padding: 0 6px;
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.mc-import-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 12px;
+}
+.mc-import-stats > div {
+  display: grid;
+  gap: 5px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--muted) 55%, var(--card));
+}
+.mc-import-stats strong {
+  color: var(--foreground);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  line-height: 1.1;
+}
+.mc-import-stats span {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.mc-import-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mc-import-tags-label {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.mc-import-tag {
+  padding: 2px 8px;
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.mc-import-sample {
+  display: grid;
+  gap: 10px;
+}
+.mc-import-sample h3 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+.mc-import-sample-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.mc-import-sample table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.mc-import-sample th,
+.mc-import-sample td {
+  max-width: 260px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-import-sample thead th {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mc-import-sample tbody tr:nth-child(even) {
+  background: color-mix(in oklab, var(--muted) 40%, var(--card));
+}
+.mc-import-sample tbody tr:last-child td {
+  border-bottom: 0;
+}
+.mc-import-raw summary {
+  cursor: pointer;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+.mc-import-raw pre {
+  max-height: 260px;
+  margin: 10px 0 0;
+  padding: 14px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+}
+.mc-existing-user-import {
+  display: grid;
+  gap: 18px;
+}
+.mc-existing-user-import > p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.mc-existing-skill-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--muted-foreground);
+}
+.mc-existing-skill-search:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 18%, transparent);
+}
+.mc-import-step-panel .mc-existing-skill-search input:not([type='file']) {
+  padding: 11px 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+}
+.mc-import-step-panel .mc-existing-skill-search input:focus-visible {
+  outline: none;
+}
+.mc-existing-skill-list {
+  display: grid;
+  gap: 2px;
+  max-height: 320px;
+  padding: 8px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.mc-existing-skill-list .mc-import-check {
+  padding: 9px 10px;
+  border-radius: calc(var(--radius) - 4px);
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 120ms ease;
+}
+.mc-existing-skill-list .mc-import-check:hover {
+  background: var(--muted);
+}
+.mc-existing-skill-list .mc-import-check > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.mc-existing-skill-list .mc-import-check small {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-existing-skill-list > p {
+  margin: 0;
+  padding: 18px 10px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-align: center;
+}
+.mc-existing-user-date-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.mc-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 .mc-import-actions {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  margin-top: 24px;
   gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.mc-import-actions-start {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.mc-import-progress {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
 }
 .mc-import-actions .mc-button,
 .mc-import-confirmation .mc-button {
-  min-height: 38px;
-  padding: 8px 18px;
+  min-height: 40px;
+  padding: 9px 20px;
 }
 .mc-import-mapping {
   display: grid;
@@ -1256,22 +1665,57 @@
 .mc-import-mapping small {
   display: block;
   margin-top: 6px;
-  color: #636c72;
+  color: var(--muted-foreground);
+  font-weight: 400;
 }
 .mc-import-error {
-  margin-top: 16px !important;
-  color: #b42318;
-}
-.mc-import-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in oklab, var(--destructive) 32%, var(--border));
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--destructive) 8%, var(--card));
+  color: var(--destructive);
+  font-size: 13.5px;
 }
 .mc-import-confirmation {
   display: grid;
   justify-items: center;
-  gap: 20px;
-  padding: 40px 20px;
+  gap: 14px;
+  padding: 48px 24px;
+  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  border-radius: calc(var(--radius) + 8px);
+  background: color-mix(in oklab, var(--card) 95%, transparent);
+  box-shadow: 0 1px 2px 0 color-mix(in oklab, var(--foreground) 5%, transparent);
   text-align: center;
+}
+.mc-import-confirmation h2 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+.mc-import-confirmation-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--chart-2) 16%, var(--card));
+  color: color-mix(in oklab, var(--chart-2) 72%, var(--foreground));
+}
+.mc-import-confirmation .mc-import-stats,
+.mc-import-confirmation .mc-import-raw {
+  width: min(760px, 100%);
+  text-align: left;
+}
+.mc-import-confirmation .mc-import-lede {
+  text-align: center;
+}
+@media (max-width: 1000px) {
+  .mc-import-methods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 760px) {
   .mc-import-header {
@@ -1286,29 +1730,40 @@
     height: 28px;
   }
   .mc-import-steps {
-    gap: 6px;
     font-size: 12px;
+  }
+  .mc-import-steps li:not(:last-child)::after {
+    width: 12px;
+    margin: 0 6px;
+  }
+  .mc-import-steps li:not(.mc-import-step-active) .mc-import-step-label {
+    display: none;
   }
   .mc-import-main {
     width: calc(100% - 32px);
-    margin-top: 36px;
+    margin: 32px auto 40px;
   }
   .mc-import-main h2 {
-    font-size: 28px;
+    font-size: 24px;
   }
   .mc-import-methods {
     grid-template-columns: 1fr;
   }
   .mc-import-method {
-    min-height: 190px;
-    padding: 24px 16px;
+    padding: 18px;
   }
   .mc-import-step-panel {
-    padding: 20px;
+    padding: 18px;
   }
   .mc-import-mapping label {
     grid-template-columns: 1fr;
     gap: 8px;
+  }
+  .mc-existing-user-date-range {
+    grid-template-columns: 1fr;
+  }
+  .mc-import-actions {
+    flex-wrap: wrap;
   }
 }
 
@@ -1602,178 +2057,322 @@
 }
 
 .mc-skills-import {
-  min-height: 100vh;
-  background: #fff;
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
 }
 .mc-skills-import > header {
   display: flex;
-  gap: 20px;
   align-items: center;
-  padding: 24px 32px;
-  border-bottom: 1px solid #dce5e9;
+  gap: 18px;
+  min-height: 100px;
+  padding: 18px 36px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
 }
 .mc-skills-import header div {
+  min-width: 0;
   flex: 1;
 }
 .mc-skills-import h1 {
-  font-size: 22px;
+  margin: 0 0 2px;
+  color: var(--foreground);
+  font-size: 20px;
   font-weight: 600;
-  margin: 0 0 6px;
+  letter-spacing: -0.3px;
 }
 .mc-skills-import main {
-  max-width: 1150px;
-  margin: auto;
-  padding: 32px;
+  width: min(1136px, calc(100% - 64px));
+  margin: 0 auto;
+  padding: 40px 0 56px;
 }
 .mc-skills-import h2 {
-  font-size: 28px;
-  margin: 24px 0 8px;
-}
-.mc-skills-demo {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 14px 18px;
-  background: #f0f5f6;
-  border: 1px solid #dce5e9;
-  border-radius: 8px;
+  margin: 0 0 10px;
+  color: var(--foreground);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
 }
 .mc-skills-layout {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  margin: 24px 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin: 26px 0 0;
 }
 .mc-skills-card {
-  border: 1px solid #dce5e9;
-  border-radius: 10px;
+  display: grid;
+  gap: 18px;
+  align-content: start;
   padding: 24px;
+  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  border-radius: calc(var(--radius) + 8px);
+  background: color-mix(in oklab, var(--card) 95%, transparent);
+  box-shadow: 0 1px 2px 0 color-mix(in oklab, var(--foreground) 5%, transparent);
 }
 .mc-skills-card h3 {
-  font-size: 18px;
+  margin: 0;
+  color: var(--foreground);
+  font-size: 16px;
   font-weight: 600;
-  margin-bottom: 18px;
+}
+.mc-skills-card > p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  line-height: 1.55;
 }
 .mc-skills-search {
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid #b9cbd3;
-  border-radius: 6px;
-  padding: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--muted-foreground);
+}
+.mc-skills-search:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 18%, transparent);
 }
 .mc-skills-search input {
+  width: 100%;
+  padding: 11px 0;
   border: 0;
   outline: none;
-  width: 100%;
   background: transparent;
+  color: var(--foreground);
+  font: inherit;
 }
 .mc-skills-options {
-  max-height: 280px;
-  overflow: auto;
-  margin-top: 12px;
+  display: grid;
+  gap: 2px;
+  max-height: 300px;
+  padding: 8px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
 }
 .mc-skills-options label,
 .mc-skills-card fieldset label {
   display: flex;
-  gap: 12px;
   align-items: center;
-  padding: 10px 0;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: calc(var(--radius) - 4px);
+  color: var(--foreground);
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 120ms ease;
+}
+.mc-skills-options label:hover,
+.mc-skills-card fieldset label:hover {
+  background: var(--muted);
 }
 .mc-skills-import input[type='checkbox'],
 .mc-skills-import input[type='radio'] {
   width: 18px;
   height: 18px;
-  accent-color: #111;
+  flex-shrink: 0;
+  accent-color: var(--primary);
 }
 .mc-skills-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  min-height: 60px;
-  margin-bottom: 20px;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--muted) 45%, var(--card));
+}
+.mc-skills-chips:empty::after {
+  content: 'No skills selected yet';
+  color: var(--muted-foreground);
+  font-size: 13px;
 }
 .mc-skills-chips button {
-  display: flex;
-  gap: 8px;
+  display: inline-flex;
   align-items: center;
-  background: #edf2f4;
-  padding: 6px 10px;
-  border-radius: 5px;
+  gap: 7px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+.mc-skills-chips button:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--foreground) 24%, var(--border));
+  background: var(--muted);
 }
 .mc-skills-card fieldset {
-  margin-bottom: 16px;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--muted) 45%, var(--card));
+}
+.mc-skills-card legend {
+  padding: 0 6px;
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.mc-skills-card fieldset > p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
 }
 .mc-skills-location {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 8px;
-  margin-bottom: 18px;
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 600;
 }
+.mc-skills-location input,
 .mc-skills-location select {
-  border: 1px solid #b9cbd3;
-  border-radius: 6px;
-  padding: 10px;
-  background: white;
+  padding: 11px 12px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 400;
 }
-.mc-skills-result-heading,
-.mc-skills-result-heading h3 {
+.mc-skills-summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+}
+.mc-skills-summary-label {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.mc-skills-note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
 }
 .mc-skills-table-scroll {
-  overflow: auto;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 .mc-skills-results table {
   width: 100%;
   border-collapse: collapse;
+  font-size: 13px;
   text-align: left;
-}
-.mc-skills-results th {
-  background: #f0f4f5;
-  font-weight: 500;
 }
 .mc-skills-results td,
 .mc-skills-results th {
-  padding: 14px 12px;
-  border-bottom: 1px solid #dce5e9;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.mc-skills-results thead th {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mc-skills-results tbody tr:nth-child(even) {
+  background: color-mix(in oklab, var(--muted) 40%, var(--card));
+}
+.mc-skills-results tbody tr:last-child td {
+  border-bottom: 0;
+}
+.mc-skills-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--foreground);
+  font-weight: 500;
 }
 .mc-skills-empty {
-  padding: 32px;
+  padding: 28px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  font-size: 13.5px;
   text-align: center;
-  color: #68757b;
+}
+.mc-skills-done {
+  justify-items: center;
+  padding: 40px 24px;
+  text-align: center;
+}
+.mc-skills-done-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--chart-2) 16%, var(--card));
+  color: color-mix(in oklab, var(--chart-2) 72%, var(--foreground));
+}
+.mc-skills-done h2 {
+  margin: 0;
+  font-size: 26px;
+}
+.mc-skills-ref {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+}
+.mc-skills-done .mc-import-stats {
+  width: min(760px, 100%);
+  text-align: left;
 }
 .mc-skills-import footer {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 24px 0;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 13px;
 }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .mc-skills-layout {
     grid-template-columns: 1fr;
   }
+}
+@media (max-width: 700px) {
   .mc-skills-import main {
-    padding: 20px;
+    width: calc(100% - 32px);
+    padding-top: 28px;
   }
   .mc-skills-import > header {
-    padding: 16px;
     gap: 10px;
+    padding: 16px;
+  }
+  .mc-skills-import footer {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
   }
 }
-
-.mc-skills-location input {
-  border: 1px solid #b9cbd3;
-  border-radius: 6px;
-  padding: 10px;
-  background: white;
-  font: inherit;
-}
 .mc-skills-import button:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .mc-add-contact-tags {

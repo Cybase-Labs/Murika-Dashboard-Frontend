@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
+  ArrowRight,
+  Check,
   ChevronLeft,
-  ChevronRight,
   ClipboardCopy,
   CloudUpload,
   UsersRound,
@@ -20,6 +21,7 @@ import {
 } from '@/api/contact-list'
 import { cn } from '@/lib/utils'
 import './mailchimp.css'
+import { previewLabel, previewStats } from './import-preview'
 import { SkillsImportPreview } from './skills-import-preview'
 import {
   MARKETING_TAGS_QUERY_KEY,
@@ -54,6 +56,42 @@ const existingUserSteps = [
   'Review',
   'Complete',
 ]
+const csvStepCopy: Record<number, { title: string; hint: string }> = {
+  1: {
+    title: 'Paste your contacts',
+    hint: 'One contact per line. Keep the column headings row if your data has one.',
+  },
+  2: {
+    title: 'Organize your contacts',
+    hint: 'Decide whether imported values may overwrite contacts you already have.',
+  },
+  3: {
+    title: 'Tag your contacts',
+    hint: 'Tags make these contacts easy to find and target later.',
+  },
+  4: {
+    title: 'Match your columns',
+    hint: 'Tell us which column holds each field. Exactly one email column is required.',
+  },
+  5: {
+    title: 'Review consent settings',
+    hint: 'Confirm how these contacts are allowed to be emailed.',
+  },
+  6: {
+    title: 'Review your import',
+    hint: 'Nothing is added to the audience until you confirm on this screen.',
+  },
+}
+const murikaStepCopy: Record<number, { title: string; hint: string }> = {
+  1: {
+    title: 'Filter Murika users by skills',
+    hint: 'Pick the skills that describe the people you want to reach.',
+  },
+  2: {
+    title: 'Review Murika user import',
+    hint: 'Nothing is added to the audience until you confirm on this screen.',
+  },
+}
 const splitValues = (value: string) => [
   ...new Set(
     value
@@ -77,10 +115,17 @@ const listValue = (source: Record<string, unknown>, keys: string[]) => {
   }
   return []
 }
-const previewTotal = (source: Record<string, unknown>, keys: string[]) =>
-  countValue(source, keys) ?? '—'
+const rowRecord = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+const cellText = (value: unknown) =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) : ''
+const sampleColumns = (rows: Record<string, unknown>[]) =>
+  [...new Set(rows.flatMap((row) => Object.keys(row)))]
+    .filter((key) => rows.some((row) => cellText(row[key])))
+    .slice(0, 6)
 export function ContactImportPage() {
-  const { audiences, options, audienceId } = useAudienceSelection()
+  const { audiences, options, audienceId, selectAudience } =
+    useAudienceSelection()
   const queryClient = useQueryClient()
   const [skillsInterface, setSkillsInterface] = useState(false)
   const [step, setStep] = useState(0)
@@ -353,35 +398,50 @@ export function ContactImportPage() {
   const previewErrors = preview
     ? listValue(preview, ['errors', 'rowErrors'])
     : []
-  const previewSample = preview
-    ? listValue(preview, ['sample', 'normalizedSample'])
+  const previewRows = preview
+    ? listValue(preview, ['sample', 'normalizedSample']).map(rowRecord)
     : []
-  const resultCreated = result
-    ? countValue(result, ['created', 'createdContacts'])
-    : null
-  const resultUpdated = result
-    ? countValue(result, ['updated', 'updatedContacts'])
-    : null
-  const resultImported = result
-    ? countValue(result, ['imported', 'totalImported'])
-    : null
-  const resultSkipped = result
-    ? countValue(result, ['skipped', 'invalid', 'invalidRows'])
-    : null
+  const previewColumns = previewRows.length ? sampleColumns(previewRows) : []
+  const previewTags = preview
+    ? listValue(preview, ['tagNamesToCreate', 'tagsToCreate'])
+        .map(cellText)
+        .filter(Boolean)
+    : []
+  const reviewing =
+    (importMode === 'murika' && step === 2) ||
+    (importMode === 'csv' && step === 6)
   const resultErrors = result ? listValue(result, ['errors']) : []
-  const murikaPreviewCounts: { keys: string[]; label: string }[] = [
-    { keys: ['matchedUsers', 'totalUsers', 'total'], label: 'matching users' },
-    { keys: ['eligibleUsers', 'eligibleCount'], label: 'eligible users' },
-    {
-      keys: ['alreadyInAudience', 'alreadyInAudienceCount'],
-      label: 'already in audience',
-    },
-    {
-      keys: ['willImport', 'importableCount', 'importCount'],
-      label: 'will be imported',
-    },
-  ]
   const activeSteps = importMode === 'murika' ? existingUserSteps : steps
+  const stepCopy =
+    (importMode === 'murika' ? murikaStepCopy[step] : csvStepCopy[step]) ?? {
+      title: 'Import contacts',
+      hint: '',
+    }
+  const stepTitle =
+    importMode === 'csv' && step === 1 && method === 'file'
+      ? 'Upload your contacts'
+      : stepCopy.title
+  const busyLabel =
+    importMode === 'murika'
+      ? step === 1
+        ? 'Previewing users…'
+        : 'Importing users…'
+      : step === 1
+        ? 'Parsing contacts…'
+        : step === 5
+          ? 'Previewing import…'
+          : step === 6
+            ? 'Importing contacts…'
+            : 'Continuing…'
+  const idleLabel = reviewing
+    ? importMode === 'murika'
+      ? 'Import users'
+      : 'Import contacts'
+    : importMode === 'murika' && step === 1
+      ? 'Review contacts'
+      : importMode === 'csv' && step === 5
+        ? 'Review import'
+        : 'Continue'
   if (skillsInterface)
     return (
       <SkillsImportPreview
@@ -420,8 +480,10 @@ export function ContactImportPage() {
                   index < step && 'mc-import-step-done'
                 )}
               >
-                <span>{label}</span>
-                {index < activeSteps.length - 1 && <ChevronRight size={13} />}
+                <span className='mc-import-step-marker'>
+                  {index < step ? <Check size={12} /> : index + 1}
+                </span>
+                <span className='mc-import-step-label'>{label}</span>
               </li>
             ))}
           </ol>
@@ -447,68 +509,118 @@ export function ContactImportPage() {
           {audiences.isSuccess && !options.length && (
             <p>No audiences are available for this account.</p>
           )}
+          {audiences.isSuccess && options.length > 1 && (
+            <label className='mc-import-audience-pick'>
+              <span>Importing into</span>
+              <select
+                value={audienceId}
+                onChange={(event) => selectAudience(event.target.value)}
+              >
+                <option value=''>Select an audience…</option>
+                {options.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {audiences.isSuccess && options.length === 1 && (
+            <p className='mc-import-audience-note'>
+              Importing into <strong>{options[0].name}</strong>
+            </p>
+          )}
         </div>
         {step === 0 ? (
           <>
             <h2>Add your contacts</h2>
+            <p className='mc-import-lede'>
+              Choose where your contacts come from. Nothing is added until you
+              review it.
+            </p>
             <div className='mc-import-methods'>
               <button
                 className='mc-import-method'
                 disabled={!audienceId || audiences.isPending}
                 onClick={() => choose('paste')}
               >
-                <ClipboardCopy size={25} />
+                <span className='mc-import-method-icon'>
+                  <ClipboardCopy size={19} />
+                </span>
                 <strong>Paste your contacts</strong>
-                <span>Separating by commas, one per line</span>
+                <span className='mc-import-method-desc'>
+                  Comma-separated values, one contact per line.
+                </span>
+                <span className='mc-import-method-cta'>
+                  Start <ArrowRight size={15} />
+                </span>
               </button>
               <button
                 className='mc-import-method'
                 disabled={!audienceId || audiences.isPending}
                 onClick={() => choose('file')}
               >
-                <CloudUpload size={27} />
+                <span className='mc-import-method-icon'>
+                  <CloudUpload size={19} />
+                </span>
                 <strong>Upload a file</strong>
-                <span>CSV, TXT, or XLSX. Maximum converted size: 10 MB.</span>
+                <span className='mc-import-method-desc'>
+                  CSV, TXT, or XLSX up to 10 MB after conversion.
+                </span>
+                <span className='mc-import-method-cta'>
+                  Start <ArrowRight size={15} />
+                </span>
               </button>
               <button className='mc-import-method' onClick={chooseMurikaUsers}>
-                <UsersRound size={27} />
+                <span className='mc-import-method-icon'>
+                  <UsersRound size={19} />
+                </span>
                 <strong>Import Murika users by skills</strong>
-                <span>
-                  Select predefined skills and filters, then preview the users
-                  before importing.
+                <span className='mc-import-method-desc'>
+                  Filter existing Murika users by skill and preview the matches.
+                </span>
+                <span className='mc-import-method-cta'>
+                  Start <ArrowRight size={15} />
                 </span>
               </button>
             </div>
+            {!audienceId && audiences.isSuccess && options.length > 1 && (
+              <p className='mc-import-hint'>
+                Select an audience above to start a paste or file import.
+              </p>
+            )}
           </>
         ) : ((importMode === 'murika' && step === 3) ||
             (importMode === 'csv' && step === 7)) &&
           result ? (
           <section className='mc-import-confirmation'>
-            <CheckCircle2 size={42} />
+            <span className='mc-import-confirmation-icon'>
+              <CheckCircle2 size={30} />
+            </span>
             <h2>Import complete</h2>
-            {importMode === 'murika' ? (
-              <>
-                <p>
-                  Import request completed.
-                  {typeof result.importId === 'string'
-                    ? ` Import ID: ${result.importId}`
-                    : ''}
-                </p>
-                {auditError && <p role='alert'>{auditError}</p>}
-                <details open={!!auditResult}>
-                  <summary>Import result</summary>
-                  <pre>{JSON.stringify(auditResult ?? result, null, 2)}</pre>
-                </details>
-              </>
-            ) : (
-              <p>
-                {resultImported ?? resultCreated ?? '—'} contacts imported.{' '}
-                {resultCreated ?? '—'} created. {resultUpdated ?? '—'} updated.{' '}
-                {resultSkipped ?? '—'} skipped.
+            <p className='mc-import-lede'>
+              {importMode === 'murika'
+                ? 'The Murika user import finished.'
+                : 'Your contacts were added to the audience.'}
+              {typeof result.importId === 'string' && result.importId
+                ? ` Import reference ${result.importId}.`
+                : ''}
+            </p>
+            {auditError && (
+              <p role='alert' className='mc-import-error'>
+                {auditError}
               </p>
             )}
-            {importMode === 'csv' && resultErrors.length > 0 && (
-              <details>
+            <div className='mc-import-stats'>
+              {previewStats(auditResult ?? result).map((stat) => (
+                <div key={stat.key}>
+                  <strong>{stat.value.toLocaleString()}</strong>
+                  <span>{stat.label}</span>
+                </div>
+              ))}
+            </div>
+            {resultErrors.length > 0 && (
+              <details className='mc-import-raw'>
                 <summary>Import errors ({resultErrors.length})</summary>
                 <pre>{JSON.stringify(resultErrors, null, 2)}</pre>
               </details>
@@ -519,25 +631,10 @@ export function ContactImportPage() {
           </section>
         ) : (
           <>
-            <h2>
-              {importMode === 'murika'
-                ? step === 1
-                  ? 'Filter Murika users by skills'
-                  : 'Review Murika user import'
-                : step === 1
-                  ? method === 'paste'
-                    ? 'Paste your contacts'
-                    : 'Upload your contacts'
-                  : step === 2
-                    ? 'Organize your contacts'
-                    : step === 3
-                      ? 'Tag your contacts'
-                      : step === 4
-                        ? 'Match your columns'
-                        : step === 5
-                          ? 'Review consent settings'
-                          : 'Review your import'}
-            </h2>
+            <h2>{stepTitle}</h2>
+            {stepCopy.hint && (
+              <p className='mc-import-lede'>{stepCopy.hint}</p>
+            )}
             <div className='mc-import-step-panel'>
               {step === 1 &&
                 importMode === 'csv' &&
@@ -909,84 +1006,78 @@ export function ContactImportPage() {
                   </p>
                 </>
               )}
-              {step === 2 && importMode === 'murika' && preview && (
+              {reviewing && preview && (
                 <>
-                  <p>
-                    Review the matching Murika users before they are added to
-                    the selected audience. Use the same filters to execute.
+                  <p className='mc-import-lede'>
+                    Nothing has been imported yet. Check these numbers before
+                    you continue.
                   </p>
-                  {murikaPreviewCounts.map(({ keys, label }) => {
-                    const value = countValue(preview, keys)
-                    return value === null ? null : (
-                      <p key={label}>
-                        {value.toLocaleString()} {label}
-                      </p>
-                    )
-                  })}
-                  <details>
-                    <summary>View preview details</summary>
-                    <pre>{JSON.stringify(preview, null, 2)}</pre>
-                  </details>
-                  <p>
-                    Imported users are added as non-subscribed. This action does
-                    not record marketing consent.
-                  </p>
-                </>
-              )}
-              {step === 6 && importMode === 'csv' && preview && (
-                <>
-                  <p>
-                    {previewTotal(preview, ['totalRows', 'total', 'rowCount'])}{' '}
-                    total rows · {previewTotal(preview, ['validRows', 'valid'])}{' '}
-                    valid · {previewTotal(preview, ['invalidRows', 'invalid'])}{' '}
-                    invalid
-                  </p>
-                  <p>
-                    {previewTotal(preview, ['newContacts', 'created'])} new ·{' '}
-                    {previewTotal(preview, ['existingContacts'])} existing ·{' '}
-                    {previewTotal(preview, [
-                      'alreadyInAudience',
-                      'alreadyInAudienceCount',
-                    ])}{' '}
-                    already in audience ·{' '}
-                    {previewTotal(preview, [
-                      'updatedContacts',
-                      'willUpdate',
-                      'updated',
-                    ])}{' '}
-                    to update
-                  </p>
-                  {listValue(preview, ['tagNamesToCreate', 'tagsToCreate'])
-                    .length > 0 && (
-                    <p>
-                      Tags to create:{' '}
-                      {listValue(preview, [
-                        'tagNamesToCreate',
-                        'tagsToCreate',
-                      ]).join(', ')}
-                    </p>
+                  <div className='mc-import-stats'>
+                    {previewStats(preview).map((stat) => (
+                      <div key={stat.key}>
+                        <strong>{stat.value.toLocaleString()}</strong>
+                        <span>{stat.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {previewTags.length > 0 && (
+                    <div className='mc-import-tags'>
+                      <span className='mc-import-tags-label'>New tags</span>
+                      {previewTags.map((name) => (
+                        <span className='mc-import-tag' key={name}>
+                          {name}
+                        </span>
+                      ))}
+                    </div>
                   )}
-                  {previewSample.length > 0 && (
-                    <details>
-                      <summary>View normalized sample</summary>
-                      <pre>{JSON.stringify(previewSample, null, 2)}</pre>
-                    </details>
+                  {previewColumns.length > 0 && (
+                    <div className='mc-import-sample'>
+                      <h3>Preview rows</h3>
+                      <div className='mc-import-sample-scroll'>
+                        <table>
+                          <thead>
+                            <tr>
+                              {previewColumns.map((key) => (
+                                <th key={key} scope='col'>
+                                  {previewLabel(key)}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {previewRows.slice(0, 8).map((row, index) => (
+                              <tr key={index}>
+                                {previewColumns.map((key) => (
+                                  <td key={key}>{cellText(row[key])}</td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      {previewRows.length > 8 && (
+                        <p className='mc-import-note'>
+                          Showing 8 of {previewRows.length} preview rows. The
+                          import includes every matching contact.
+                        </p>
+                      )}
+                    </div>
                   )}
                   {previewErrors.length > 0 && (
-                    <details>
+                    <details className='mc-import-raw'>
                       <summary>Row errors ({previewErrors.length})</summary>
                       <pre>{JSON.stringify(previewErrors, null, 2)}</pre>
                     </details>
                   )}
+                  {importMode === 'murika' && (
+                    <p className='mc-import-note'>
+                      Imported users are added as non-subscribed. This action
+                      does not record marketing consent.
+                    </p>
+                  )}
                 </>
               )}
-              {step === 2 && importMode === 'murika' && !preview && (
-                <p role='alert'>
-                  Import preview is missing. Go back and preview the users again
-                  before importing.
-                </p>
-              )}
-              {step === 6 && importMode === 'csv' && !preview && (
+              {reviewing && !preview && (
                 <p role='alert'>
                   Import preview is missing. Go back and run the preview again
                   before importing.
@@ -999,17 +1090,22 @@ export function ContactImportPage() {
               </p>
             )}
             <div className='mc-import-actions'>
-              <button
-                className='mc-button'
-                disabled={busy}
-                onClick={() => {
-                  setError('')
-
-                  setStep(step - 1)
-                }}
-              >
-                Back
-              </button>
+              <div className='mc-import-actions-start'>
+                <button
+                  className='mc-button'
+                  disabled={busy}
+                  onClick={() => {
+                    setError('')
+                    setStep(step - 1)
+                  }}
+                >
+                  <ChevronLeft size={15} />
+                  Back
+                </button>
+                <span className='mc-import-progress'>
+                  Step {step + 1} of {activeSteps.length}
+                </span>
+              </div>
               <button
                 className='mc-button mc-button-primary'
                 disabled={
@@ -1031,24 +1127,8 @@ export function ContactImportPage() {
                 }
                 onClick={next}
               >
-                {busy
-                  ? importMode === 'murika'
-                    ? step === 1
-                      ? 'Previewing users…'
-                      : 'Importing users…'
-                    : step === 1
-                      ? 'Parsing contacts…'
-                      : step === 5
-                        ? 'Previewing import…'
-                        : step === 6
-                          ? 'Importing contacts…'
-                          : 'Continuing…'
-                  : (importMode === 'murika' && step === 2) ||
-                      (importMode === 'csv' && step === 6)
-                    ? importMode === 'murika'
-                      ? 'Import users'
-                      : 'Import contacts'
-                    : 'Continue'}
+                {busy ? busyLabel : idleLabel}
+                {!busy && !reviewing && <ArrowRight size={15} />}
               </button>
             </div>
           </>
