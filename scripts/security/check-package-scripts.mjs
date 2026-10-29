@@ -6,7 +6,10 @@ const lifecycleNames = new Set([
   'preinstall', 'install', 'postinstall', 'prepare',
   'prestart', 'start', 'poststart', 'dev', 'build',
 ]);
-const suspicious = /(?:\bcurl\b|\bwget\b|powershell|\b(?:ba|z|k)?sh\b|cmd\.exe|\beval\b|child_process|\bexec(?:File)?\b|\bspawn\b|base64|fromCharCode|Buffer\.from|https?:\/\/|(?:^|[;&| ])(?:\/tmp|%TEMP%|\$TMPDIR)[/\\]|node\s+[^;&| ]*api\.(?:js|ts)\b)/i;
+const alwaysReview = new Set([
+  'preinstall', 'install', 'postinstall', 'prepare', 'prestart', 'poststart',
+]);
+const suspicious = /(?:\bcurl\b|\bwget\b|powershell|\b(?:ba|z|k)?sh\b|cmd\.exe|\beval\b|child_process|\bexec(?:File)?\b|\bspawn\b|base64|fromCharCode|Buffer\.from|https?:\/\/|(?:^|[;&| ])(?:\/tmp|%TEMP%|\$TMPDIR)[/\\]|\bnode\s+\S+)/i;
 
 function scriptsFrom(text) {
   return JSON.parse(text).scripts ?? {};
@@ -27,13 +30,14 @@ for (const name of lifecycleNames) {
   const before = previous[name];
   const after = current[name];
   if (after === undefined || after === before) continue;
-  if (['preinstall', 'install', 'postinstall', 'prepare', 'prestart', 'poststart'].includes(name) || suspicious.test(after)) {
-    findings.push(name);
+  if (alwaysReview.has(name) || suspicious.test(after)) {
+    findings.push(`${name} = ${JSON.stringify(after)}`);
   }
 }
 
 if (findings.length) {
-  console.error(`Suspicious package lifecycle script changes: ${findings.join(', ')}`);
+  console.error('Suspicious package lifecycle script changes:');
+  for (const finding of findings) console.error(`  ${finding}`);
   process.exit(1);
 }
 
