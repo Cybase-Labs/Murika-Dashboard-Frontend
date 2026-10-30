@@ -13,6 +13,7 @@ import type {
   CampaignTargetingDTO,
   CampaignTrackingDTO,
   CampaignType,
+  CreateAudienceDTO,
   CreateCampaignDTO,
   CreateTemplateDTO,
   EmailTemplateDTO,
@@ -447,8 +448,7 @@ export function normalizeContact(
       ? readString(profile, 'fullName', 'full_name', 'name', 'names')
       : undefined) ??
     (([firstName, lastName].filter(Boolean).join(' ') || undefined) as
-      | string
-      | undefined)
+      string | undefined)
 
   return {
     ...payload,
@@ -984,6 +984,36 @@ export async function getCampaignAnalytics(
 export async function listAudiences(): Promise<AudienceDTO[]> {
   const response = await apiClient.get<unknown>(AUDIENCES_URL)
   return normalizeAudienceList(response.data)
+}
+
+export async function getAudience(id: string): Promise<AudienceDTO> {
+  const response = await apiClient.get<unknown>(
+    `${AUDIENCES_URL}/${encodeURIComponent(id)}`
+  )
+  const audience = normalizeAudience(response.data)
+  if (!audience)
+    throw new Error('The service returned an invalid audience record.')
+  return audience
+}
+
+export async function createAudience(
+  payload: CreateAudienceDTO
+): Promise<AudienceDTO> {
+  const response = await apiClient.post<unknown>(AUDIENCES_URL, payload)
+  const audience = normalizeAudience(response.data)
+  if (!audience)
+    throw new Error('The service created an audience without returning its ID.')
+  return audience
+}
+
+export async function updateAudience(
+  id: string,
+  payload: Partial<CreateAudienceDTO>
+): Promise<void> {
+  await apiClient.patch<unknown>(
+    `${AUDIENCES_URL}/${encodeURIComponent(id)}`,
+    payload
+  )
 }
 
 export async function listContacts(): Promise<

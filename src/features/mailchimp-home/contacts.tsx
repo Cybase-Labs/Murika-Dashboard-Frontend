@@ -733,7 +733,7 @@ export function AudienceContacts({
                 onSelect={() => {
                   setShowArchived(false)
                   setSelected([])
-                  setStatus(['Subscribed'])
+                  setStatus(['Unsubscribed'])
                 }}
               >
                 Unsubscribe emails
@@ -1647,8 +1647,8 @@ export function AudienceContacts({
                   : audienceUtilityPanel === 'groups'
                     ? 'This UI panel is not connected to saved audience groups yet.'
                     : audienceUtilityPanel === 'import-history'
-                      ? 'Import history is not available in this UI yet.'
-                      : 'Export history is not available in this UI yet.'}
+                      ? 'The API can look up an import when you have its import ID, but it does not provide an endpoint to list past imports. A complete history needs a backend list endpoint.'
+                      : 'Contact exports can be downloaded, but the API does not provide an export-history endpoint. A complete history needs backend audit records and a list endpoint.'}
             </DialogDescription>
           </DialogHeader>
           {audienceUtilityPanel === 'settings' && (

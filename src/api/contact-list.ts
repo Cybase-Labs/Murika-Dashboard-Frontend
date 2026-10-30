@@ -275,7 +275,18 @@ export const contactListApi = {
     return contactListPage(response.data).items.map((value) => {
       const row = record(value)
       if (!text(row.id)) throw new Error('An audience is missing its ID.')
-      return { id: text(row.id), name: text(row.name) }
+      return {
+        id: text(row.id),
+        name: text(row.name),
+        description: optionalText(row.description),
+        defaultSenderName: optionalText(
+          row.defaultSenderName ?? row.default_sender_name
+        ),
+        defaultSenderEmail: optionalText(
+          row.defaultSenderEmail ?? row.default_sender_email
+        ),
+        replyToEmail: optionalText(row.replyToEmail ?? row.reply_to_email),
+      }
     })
   },
   stats: async (audienceId: string, signal?: AbortSignal) =>

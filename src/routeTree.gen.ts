@@ -10,66 +10,121 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as authEmailSignInRouteImport } from './routes/(auth)/email-sign-in'
+import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
+import { Route as authOtpRouteImport } from './routes/(auth)/otp'
+import { Route as authResetPasswordOtpRouteImport } from './routes/(auth)/reset-password-otp'
+import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
+import { Route as authSignInOtpRouteImport } from './routes/(auth)/sign-in-otp'
+import { Route as errors401RouteImport } from './routes/(errors)/401'
+import { Route as errors403RouteImport } from './routes/(errors)/403'
+import { Route as errors404RouteImport } from './routes/(errors)/404'
+import { Route as errors500RouteImport } from './routes/(errors)/500'
+import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedMailchimpDashboardRouteImport } from './routes/_authenticated/mailchimp-dashboard'
-import { Route as errors503RouteImport } from './routes/(errors)/503'
-import { Route as errors500RouteImport } from './routes/(errors)/500'
-import { Route as errors404RouteImport } from './routes/(errors)/404'
-import { Route as errors403RouteImport } from './routes/(errors)/403'
-import { Route as errors401RouteImport } from './routes/(errors)/401'
-import { Route as authSignInOtpRouteImport } from './routes/(auth)/sign-in-otp'
-import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
-import { Route as authResetPasswordOtpRouteImport } from './routes/(auth)/reset-password-otp'
-import { Route as authOtpRouteImport } from './routes/(auth)/otp'
-import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
-import { Route as authEmailSignInRouteImport } from './routes/(auth)/email-sign-in'
-import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
 import { Route as AuthenticatedMarketEcommerceRouteRouteImport } from './routes/_authenticated/market-ecommerce/route'
-import { Route as AuthenticatedVerificationCenterIndexRouteImport } from './routes/_authenticated/verification-center/index'
-import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
-import { Route as AuthenticatedSupportIndexRouteImport } from './routes/_authenticated/support/index'
-import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
-import { Route as AuthenticatedPaymentsIndexRouteImport } from './routes/_authenticated/payments/index'
-import { Route as AuthenticatedModerationIndexRouteImport } from './routes/_authenticated/moderation/index'
-import { Route as AuthenticatedMailchimpDashboardIndexRouteImport } from './routes/_authenticated/mailchimp-dashboard/index'
-import { Route as AuthenticatedJobsMarketplaceIndexRouteImport } from './routes/_authenticated/jobs-marketplace/index'
-import { Route as AuthenticatedHelpCenterIndexRouteImport } from './routes/_authenticated/help-center/index'
-import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events/index'
-import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
-import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
-import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
-import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
-import { Route as AuthenticatedPaymentsVideosRouteImport } from './routes/_authenticated/payments/videos'
-import { Route as AuthenticatedPaymentsProductsRouteImport } from './routes/_authenticated/payments/products'
-import { Route as AuthenticatedPaymentsEventsRouteImport } from './routes/_authenticated/payments/events'
-import { Route as AuthenticatedMarketEcommerceSizesRouteImport } from './routes/_authenticated/market-ecommerce/sizes'
-import { Route as AuthenticatedMarketEcommerceColorsRouteImport } from './routes/_authenticated/market-ecommerce/colors'
-import { Route as AuthenticatedMarketEcommerceCategoriesRouteImport } from './routes/_authenticated/market-ecommerce/categories'
-import { Route as AuthenticatedJobsMarketplacePostRouteImport } from './routes/_authenticated/jobs-marketplace/post'
-import { Route as AuthenticatedEventsNewRouteImport } from './routes/_authenticated/events/new'
-import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
-import { Route as AuthenticatedCommunitySettingsRouteImport } from './routes/_authenticated/community/settings'
-import { Route as AuthenticatedCommunityReportsRouteImport } from './routes/_authenticated/community/reports'
+import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
 import { Route as AuthenticatedCommunityGroupsRouteImport } from './routes/_authenticated/community/groups'
-import { Route as AuthenticatedContentTagsIndexRouteImport } from './routes/_authenticated/content/tags/index'
-import { Route as AuthenticatedContentSkillsIndexRouteImport } from './routes/_authenticated/content/skills/index'
-import { Route as AuthenticatedContentResourcesIndexRouteImport } from './routes/_authenticated/content/resources/index'
-import { Route as AuthenticatedContentFeaturedIndexRouteImport } from './routes/_authenticated/content/featured/index'
+import { Route as AuthenticatedCommunityReportsRouteImport } from './routes/_authenticated/community/reports'
+import { Route as AuthenticatedCommunitySettingsRouteImport } from './routes/_authenticated/community/settings'
+import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
+import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events/index'
+import { Route as AuthenticatedEventsNewRouteImport } from './routes/_authenticated/events/new'
+import { Route as AuthenticatedHelpCenterIndexRouteImport } from './routes/_authenticated/help-center/index'
+import { Route as AuthenticatedJobsMarketplaceIndexRouteImport } from './routes/_authenticated/jobs-marketplace/index'
+import { Route as AuthenticatedJobsMarketplacePostRouteImport } from './routes/_authenticated/jobs-marketplace/post'
+import { Route as AuthenticatedMailchimpDashboardIndexRouteImport } from './routes/_authenticated/mailchimp-dashboard/index'
+import { Route as AuthenticatedMarketEcommerceCategoriesRouteImport } from './routes/_authenticated/market-ecommerce/categories'
+import { Route as AuthenticatedMarketEcommerceColorsRouteImport } from './routes/_authenticated/market-ecommerce/colors'
+import { Route as AuthenticatedMarketEcommerceSizesRouteImport } from './routes/_authenticated/market-ecommerce/sizes'
+import { Route as AuthenticatedModerationIndexRouteImport } from './routes/_authenticated/moderation/index'
+import { Route as AuthenticatedPaymentsIndexRouteImport } from './routes/_authenticated/payments/index'
+import { Route as AuthenticatedPaymentsEventsRouteImport } from './routes/_authenticated/payments/events'
+import { Route as AuthenticatedPaymentsProductsRouteImport } from './routes/_authenticated/payments/products'
+import { Route as AuthenticatedPaymentsVideosRouteImport } from './routes/_authenticated/payments/videos'
+import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
+import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
+import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
+import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
+import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
+import { Route as AuthenticatedSupportIndexRouteImport } from './routes/_authenticated/support/index'
+import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
+import { Route as AuthenticatedVerificationCenterIndexRouteImport } from './routes/_authenticated/verification-center/index'
 import { Route as AuthenticatedContentCategoriesIndexRouteImport } from './routes/_authenticated/content/categories/index'
-import { Route as AuthenticatedMailchimpDashboardAudienceTagsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/tags'
-import { Route as AuthenticatedMailchimpDashboardAudienceSettingsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/settings'
-import { Route as AuthenticatedMailchimpDashboardAudienceImportRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/import'
-import { Route as AuthenticatedMailchimpDashboardAudienceGroupsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/groups'
-import { Route as AuthenticatedMailchimpDashboardAudienceFieldsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/fields'
-import { Route as AuthenticatedMailchimpDashboardAudienceContactsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/contacts'
-import { Route as AuthenticatedJobsMarketplaceOpportunityIdApplicationsRouteImport } from './routes/_authenticated/jobs-marketplace/$opportunityId/applications'
-import { Route as AuthenticatedEventsEventIdEditRouteImport } from './routes/_authenticated/events/$eventId/edit'
+import { Route as AuthenticatedContentFeaturedIndexRouteImport } from './routes/_authenticated/content/featured/index'
+import { Route as AuthenticatedContentResourcesIndexRouteImport } from './routes/_authenticated/content/resources/index'
 import { Route as AuthenticatedContentResourcesNewResourceRouteImport } from './routes/_authenticated/content/resources/new-resource'
+import { Route as AuthenticatedContentSkillsIndexRouteImport } from './routes/_authenticated/content/skills/index'
+import { Route as AuthenticatedContentTagsIndexRouteImport } from './routes/_authenticated/content/tags/index'
+import { Route as AuthenticatedEventsEventIdEditRouteImport } from './routes/_authenticated/events/$eventId/edit'
+import { Route as AuthenticatedJobsMarketplaceOpportunityIdApplicationsRouteImport } from './routes/_authenticated/jobs-marketplace/$opportunityId/applications'
+import { Route as AuthenticatedMailchimpDashboardAudienceContactsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/contacts'
+import { Route as AuthenticatedMailchimpDashboardAudienceFieldsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/fields'
+import { Route as AuthenticatedMailchimpDashboardAudienceGroupsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/groups'
+import { Route as AuthenticatedMailchimpDashboardAudienceImportRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/import'
+import { Route as AuthenticatedMailchimpDashboardAudienceSettingsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/settings'
+import { Route as AuthenticatedMailchimpDashboardAudienceTagsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/tags'
 import { Route as AuthenticatedContentResourcesResourceIdIndexRouteImport } from './routes/_authenticated/content/resources/$resourceId/index'
 import { Route as AuthenticatedContentResourcesResourceIdEditRouteImport } from './routes/_authenticated/content/resources/$resourceId/edit'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authEmailSignInRoute = authEmailSignInRouteImport.update({
+  id: '/(auth)/email-sign-in',
+  path: '/email-sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authForgotPasswordRoute = authForgotPasswordRouteImport.update({
+  id: '/(auth)/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authOtpRoute = authOtpRouteImport.update({
+  id: '/(auth)/otp',
+  path: '/otp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authResetPasswordOtpRoute = authResetPasswordOtpRouteImport.update({
+  id: '/(auth)/reset-password-otp',
+  path: '/reset-password-otp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authSignInRoute = authSignInRouteImport.update({
+  id: '/(auth)/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authSignInOtpRoute = authSignInOtpRouteImport.update({
+  id: '/(auth)/sign-in-otp',
+  path: '/sign-in-otp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const errors401Route = errors401RouteImport.update({
+  id: '/(errors)/401',
+  path: '/401',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const errors403Route = errors403RouteImport.update({
+  id: '/(errors)/403',
+  path: '/403',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const errors404Route = errors404RouteImport.update({
+  id: '/(errors)/404',
+  path: '/404',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const errors500Route = errors500RouteImport.update({
+  id: '/(errors)/500',
+  path: '/500',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const errors503Route = errors503RouteImport.update({
+  id: '/(errors)/503',
+  path: '/503',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
@@ -83,219 +138,16 @@ const AuthenticatedMailchimpDashboardRoute =
     path: '/mailchimp-dashboard',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const errors503Route = errors503RouteImport.update({
-  id: '/(errors)/503',
-  path: '/503',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const errors500Route = errors500RouteImport.update({
-  id: '/(errors)/500',
-  path: '/500',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const errors404Route = errors404RouteImport.update({
-  id: '/(errors)/404',
-  path: '/404',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const errors403Route = errors403RouteImport.update({
-  id: '/(errors)/403',
-  path: '/403',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const errors401Route = errors401RouteImport.update({
-  id: '/(errors)/401',
-  path: '/401',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const authSignInOtpRoute = authSignInOtpRouteImport.update({
-  id: '/(auth)/sign-in-otp',
-  path: '/sign-in-otp',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const authSignInRoute = authSignInRouteImport.update({
-  id: '/(auth)/sign-in',
-  path: '/sign-in',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const authResetPasswordOtpRoute = authResetPasswordOtpRouteImport.update({
-  id: '/(auth)/reset-password-otp',
-  path: '/reset-password-otp',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const authOtpRoute = authOtpRouteImport.update({
-  id: '/(auth)/otp',
-  path: '/otp',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const authForgotPasswordRoute = authForgotPasswordRouteImport.update({
-  id: '/(auth)/forgot-password',
-  path: '/forgot-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const authEmailSignInRoute = authEmailSignInRouteImport.update({
-  id: '/(auth)/email-sign-in',
-  path: '/email-sign-in',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedSettingsRouteRoute =
-  AuthenticatedSettingsRouteRouteImport.update({
-    id: '/settings',
-    path: '/settings',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedMarketEcommerceRouteRoute =
   AuthenticatedMarketEcommerceRouteRouteImport.update({
     id: '/market-ecommerce',
     path: '/market-ecommerce',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedVerificationCenterIndexRoute =
-  AuthenticatedVerificationCenterIndexRouteImport.update({
-    id: '/verification-center/',
-    path: '/verification-center/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
-  id: '/users/',
-  path: '/users/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedSupportIndexRoute =
-  AuthenticatedSupportIndexRouteImport.update({
-    id: '/support/',
-    path: '/support/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedSettingsIndexRoute =
-  AuthenticatedSettingsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
-  } as any)
-const AuthenticatedPaymentsIndexRoute =
-  AuthenticatedPaymentsIndexRouteImport.update({
-    id: '/payments/',
-    path: '/payments/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedModerationIndexRoute =
-  AuthenticatedModerationIndexRouteImport.update({
-    id: '/moderation/',
-    path: '/moderation/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedMailchimpDashboardIndexRoute =
-  AuthenticatedMailchimpDashboardIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
-  } as any)
-const AuthenticatedJobsMarketplaceIndexRoute =
-  AuthenticatedJobsMarketplaceIndexRouteImport.update({
-    id: '/jobs-marketplace/',
-    path: '/jobs-marketplace/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedHelpCenterIndexRoute =
-  AuthenticatedHelpCenterIndexRouteImport.update({
-    id: '/help-center/',
-    path: '/help-center/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedEventsIndexRoute =
-  AuthenticatedEventsIndexRouteImport.update({
-    id: '/events/',
-    path: '/events/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedSettingsNotificationsRoute =
-  AuthenticatedSettingsNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
-  } as any)
-const AuthenticatedSettingsDisplayRoute =
-  AuthenticatedSettingsDisplayRouteImport.update({
-    id: '/display',
-    path: '/display',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
-  } as any)
-const AuthenticatedSettingsAppearanceRoute =
-  AuthenticatedSettingsAppearanceRouteImport.update({
-    id: '/appearance',
-    path: '/appearance',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
-  } as any)
-const AuthenticatedSettingsAccountRoute =
-  AuthenticatedSettingsAccountRouteImport.update({
-    id: '/account',
-    path: '/account',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
-  } as any)
-const AuthenticatedPaymentsVideosRoute =
-  AuthenticatedPaymentsVideosRouteImport.update({
-    id: '/payments/videos',
-    path: '/payments/videos',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedPaymentsProductsRoute =
-  AuthenticatedPaymentsProductsRouteImport.update({
-    id: '/payments/products',
-    path: '/payments/products',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedPaymentsEventsRoute =
-  AuthenticatedPaymentsEventsRouteImport.update({
-    id: '/payments/events',
-    path: '/payments/events',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedMarketEcommerceSizesRoute =
-  AuthenticatedMarketEcommerceSizesRouteImport.update({
-    id: '/sizes',
-    path: '/sizes',
-    getParentRoute: () => AuthenticatedMarketEcommerceRouteRoute,
-  } as any)
-const AuthenticatedMarketEcommerceColorsRoute =
-  AuthenticatedMarketEcommerceColorsRouteImport.update({
-    id: '/colors',
-    path: '/colors',
-    getParentRoute: () => AuthenticatedMarketEcommerceRouteRoute,
-  } as any)
-const AuthenticatedMarketEcommerceCategoriesRoute =
-  AuthenticatedMarketEcommerceCategoriesRouteImport.update({
-    id: '/categories',
-    path: '/categories',
-    getParentRoute: () => AuthenticatedMarketEcommerceRouteRoute,
-  } as any)
-const AuthenticatedJobsMarketplacePostRoute =
-  AuthenticatedJobsMarketplacePostRouteImport.update({
-    id: '/jobs-marketplace/post',
-    path: '/jobs-marketplace/post',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedEventsNewRoute = AuthenticatedEventsNewRouteImport.update({
-  id: '/events/new',
-  path: '/events/new',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedErrorsErrorRoute =
-  AuthenticatedErrorsErrorRouteImport.update({
-    id: '/errors/$error',
-    path: '/errors/$error',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedCommunitySettingsRoute =
-  AuthenticatedCommunitySettingsRouteImport.update({
-    id: '/community/settings',
-    path: '/community/settings',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedCommunityReportsRoute =
-  AuthenticatedCommunityReportsRouteImport.update({
-    id: '/community/reports',
-    path: '/community/reports',
+const AuthenticatedSettingsRouteRoute =
+  AuthenticatedSettingsRouteRouteImport.update({
+    id: '/settings',
+    path: '/settings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedCommunityGroupsRoute =
@@ -304,28 +156,152 @@ const AuthenticatedCommunityGroupsRoute =
     path: '/community/groups',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedContentTagsIndexRoute =
-  AuthenticatedContentTagsIndexRouteImport.update({
-    id: '/content/tags/',
-    path: '/content/tags/',
+const AuthenticatedCommunityReportsRoute =
+  AuthenticatedCommunityReportsRouteImport.update({
+    id: '/community/reports',
+    path: '/community/reports',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedContentSkillsIndexRoute =
-  AuthenticatedContentSkillsIndexRouteImport.update({
-    id: '/content/skills/',
-    path: '/content/skills/',
+const AuthenticatedCommunitySettingsRoute =
+  AuthenticatedCommunitySettingsRouteImport.update({
+    id: '/community/settings',
+    path: '/community/settings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedContentResourcesIndexRoute =
-  AuthenticatedContentResourcesIndexRouteImport.update({
-    id: '/content/resources/',
-    path: '/content/resources/',
+const AuthenticatedErrorsErrorRoute =
+  AuthenticatedErrorsErrorRouteImport.update({
+    id: '/errors/$error',
+    path: '/errors/$error',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedContentFeaturedIndexRoute =
-  AuthenticatedContentFeaturedIndexRouteImport.update({
-    id: '/content/featured/',
-    path: '/content/featured/',
+const AuthenticatedEventsIndexRoute =
+  AuthenticatedEventsIndexRouteImport.update({
+    id: '/events/',
+    path: '/events/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedEventsNewRoute = AuthenticatedEventsNewRouteImport.update({
+  id: '/events/new',
+  path: '/events/new',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedHelpCenterIndexRoute =
+  AuthenticatedHelpCenterIndexRouteImport.update({
+    id: '/help-center/',
+    path: '/help-center/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedJobsMarketplaceIndexRoute =
+  AuthenticatedJobsMarketplaceIndexRouteImport.update({
+    id: '/jobs-marketplace/',
+    path: '/jobs-marketplace/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedJobsMarketplacePostRoute =
+  AuthenticatedJobsMarketplacePostRouteImport.update({
+    id: '/jobs-marketplace/post',
+    path: '/jobs-marketplace/post',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMailchimpDashboardIndexRoute =
+  AuthenticatedMailchimpDashboardIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+  } as any)
+const AuthenticatedMarketEcommerceCategoriesRoute =
+  AuthenticatedMarketEcommerceCategoriesRouteImport.update({
+    id: '/categories',
+    path: '/categories',
+    getParentRoute: () => AuthenticatedMarketEcommerceRouteRoute,
+  } as any)
+const AuthenticatedMarketEcommerceColorsRoute =
+  AuthenticatedMarketEcommerceColorsRouteImport.update({
+    id: '/colors',
+    path: '/colors',
+    getParentRoute: () => AuthenticatedMarketEcommerceRouteRoute,
+  } as any)
+const AuthenticatedMarketEcommerceSizesRoute =
+  AuthenticatedMarketEcommerceSizesRouteImport.update({
+    id: '/sizes',
+    path: '/sizes',
+    getParentRoute: () => AuthenticatedMarketEcommerceRouteRoute,
+  } as any)
+const AuthenticatedModerationIndexRoute =
+  AuthenticatedModerationIndexRouteImport.update({
+    id: '/moderation/',
+    path: '/moderation/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPaymentsIndexRoute =
+  AuthenticatedPaymentsIndexRouteImport.update({
+    id: '/payments/',
+    path: '/payments/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPaymentsEventsRoute =
+  AuthenticatedPaymentsEventsRouteImport.update({
+    id: '/payments/events',
+    path: '/payments/events',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPaymentsProductsRoute =
+  AuthenticatedPaymentsProductsRouteImport.update({
+    id: '/payments/products',
+    path: '/payments/products',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPaymentsVideosRoute =
+  AuthenticatedPaymentsVideosRouteImport.update({
+    id: '/payments/videos',
+    path: '/payments/videos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSettingsIndexRoute =
+  AuthenticatedSettingsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedSettingsAccountRoute =
+  AuthenticatedSettingsAccountRouteImport.update({
+    id: '/account',
+    path: '/account',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedSettingsAppearanceRoute =
+  AuthenticatedSettingsAppearanceRouteImport.update({
+    id: '/appearance',
+    path: '/appearance',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedSettingsDisplayRoute =
+  AuthenticatedSettingsDisplayRouteImport.update({
+    id: '/display',
+    path: '/display',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedSettingsNotificationsRoute =
+  AuthenticatedSettingsNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedSupportIndexRoute =
+  AuthenticatedSupportIndexRouteImport.update({
+    id: '/support/',
+    path: '/support/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedVerificationCenterIndexRoute =
+  AuthenticatedVerificationCenterIndexRouteImport.update({
+    id: '/verification-center/',
+    path: '/verification-center/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedContentCategoriesIndexRoute =
@@ -334,46 +310,34 @@ const AuthenticatedContentCategoriesIndexRoute =
     path: '/content/categories/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedMailchimpDashboardAudienceTagsRoute =
-  AuthenticatedMailchimpDashboardAudienceTagsRouteImport.update({
-    id: '/audience/tags',
-    path: '/audience/tags',
-    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+const AuthenticatedContentFeaturedIndexRoute =
+  AuthenticatedContentFeaturedIndexRouteImport.update({
+    id: '/content/featured/',
+    path: '/content/featured/',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedMailchimpDashboardAudienceSettingsRoute =
-  AuthenticatedMailchimpDashboardAudienceSettingsRouteImport.update({
-    id: '/audience/settings',
-    path: '/audience/settings',
-    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+const AuthenticatedContentResourcesIndexRoute =
+  AuthenticatedContentResourcesIndexRouteImport.update({
+    id: '/content/resources/',
+    path: '/content/resources/',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedMailchimpDashboardAudienceImportRoute =
-  AuthenticatedMailchimpDashboardAudienceImportRouteImport.update({
-    id: '/audience/import',
-    path: '/audience/import',
-    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+const AuthenticatedContentResourcesNewResourceRoute =
+  AuthenticatedContentResourcesNewResourceRouteImport.update({
+    id: '/content/resources/new-resource',
+    path: '/content/resources/new-resource',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedMailchimpDashboardAudienceGroupsRoute =
-  AuthenticatedMailchimpDashboardAudienceGroupsRouteImport.update({
-    id: '/audience/groups',
-    path: '/audience/groups',
-    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+const AuthenticatedContentSkillsIndexRoute =
+  AuthenticatedContentSkillsIndexRouteImport.update({
+    id: '/content/skills/',
+    path: '/content/skills/',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedMailchimpDashboardAudienceFieldsRoute =
-  AuthenticatedMailchimpDashboardAudienceFieldsRouteImport.update({
-    id: '/audience/fields',
-    path: '/audience/fields',
-    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
-  } as any)
-const AuthenticatedMailchimpDashboardAudienceContactsRoute =
-  AuthenticatedMailchimpDashboardAudienceContactsRouteImport.update({
-    id: '/audience/contacts',
-    path: '/audience/contacts',
-    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
-  } as any)
-const AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute =
-  AuthenticatedJobsMarketplaceOpportunityIdApplicationsRouteImport.update({
-    id: '/jobs-marketplace/$opportunityId/applications',
-    path: '/jobs-marketplace/$opportunityId/applications',
+const AuthenticatedContentTagsIndexRoute =
+  AuthenticatedContentTagsIndexRouteImport.update({
+    id: '/content/tags/',
+    path: '/content/tags/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedEventsEventIdEditRoute =
@@ -382,11 +346,47 @@ const AuthenticatedEventsEventIdEditRoute =
     path: '/events/$eventId/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedContentResourcesNewResourceRoute =
-  AuthenticatedContentResourcesNewResourceRouteImport.update({
-    id: '/content/resources/new-resource',
-    path: '/content/resources/new-resource',
+const AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute =
+  AuthenticatedJobsMarketplaceOpportunityIdApplicationsRouteImport.update({
+    id: '/jobs-marketplace/$opportunityId/applications',
+    path: '/jobs-marketplace/$opportunityId/applications',
     getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMailchimpDashboardAudienceContactsRoute =
+  AuthenticatedMailchimpDashboardAudienceContactsRouteImport.update({
+    id: '/audience/contacts',
+    path: '/audience/contacts',
+    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+  } as any)
+const AuthenticatedMailchimpDashboardAudienceFieldsRoute =
+  AuthenticatedMailchimpDashboardAudienceFieldsRouteImport.update({
+    id: '/audience/fields',
+    path: '/audience/fields',
+    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+  } as any)
+const AuthenticatedMailchimpDashboardAudienceGroupsRoute =
+  AuthenticatedMailchimpDashboardAudienceGroupsRouteImport.update({
+    id: '/audience/groups',
+    path: '/audience/groups',
+    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+  } as any)
+const AuthenticatedMailchimpDashboardAudienceImportRoute =
+  AuthenticatedMailchimpDashboardAudienceImportRouteImport.update({
+    id: '/audience/import',
+    path: '/audience/import',
+    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+  } as any)
+const AuthenticatedMailchimpDashboardAudienceSettingsRoute =
+  AuthenticatedMailchimpDashboardAudienceSettingsRouteImport.update({
+    id: '/audience/settings',
+    path: '/audience/settings',
+    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
+  } as any)
+const AuthenticatedMailchimpDashboardAudienceTagsRoute =
+  AuthenticatedMailchimpDashboardAudienceTagsRouteImport.update({
+    id: '/audience/tags',
+    path: '/audience/tags',
+    getParentRoute: () => AuthenticatedMailchimpDashboardRoute,
   } as any)
 const AuthenticatedContentResourcesResourceIdIndexRoute =
   AuthenticatedContentResourcesResourceIdIndexRouteImport.update({
@@ -781,6 +781,83 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(auth)/email-sign-in': {
+      id: '/(auth)/email-sign-in'
+      path: '/email-sign-in'
+      fullPath: '/email-sign-in'
+      preLoaderRoute: typeof authEmailSignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/forgot-password': {
+      id: '/(auth)/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof authForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/otp': {
+      id: '/(auth)/otp'
+      path: '/otp'
+      fullPath: '/otp'
+      preLoaderRoute: typeof authOtpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/reset-password-otp': {
+      id: '/(auth)/reset-password-otp'
+      path: '/reset-password-otp'
+      fullPath: '/reset-password-otp'
+      preLoaderRoute: typeof authResetPasswordOtpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/sign-in': {
+      id: '/(auth)/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof authSignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/sign-in-otp': {
+      id: '/(auth)/sign-in-otp'
+      path: '/sign-in-otp'
+      fullPath: '/sign-in-otp'
+      preLoaderRoute: typeof authSignInOtpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(errors)/401': {
+      id: '/(errors)/401'
+      path: '/401'
+      fullPath: '/401'
+      preLoaderRoute: typeof errors401RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(errors)/403': {
+      id: '/(errors)/403'
+      path: '/403'
+      fullPath: '/403'
+      preLoaderRoute: typeof errors403RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(errors)/404': {
+      id: '/(errors)/404'
+      path: '/404'
+      fullPath: '/404'
+      preLoaderRoute: typeof errors404RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(errors)/500': {
+      id: '/(errors)/500'
+      path: '/500'
+      fullPath: '/500'
+      preLoaderRoute: typeof errors500RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(errors)/503': {
+      id: '/(errors)/503'
+      path: '/503'
+      fullPath: '/503'
+      preLoaderRoute: typeof errors503RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/': {
       id: '/_authenticated/'
       path: '/'
@@ -795,90 +872,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMailchimpDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/(errors)/503': {
-      id: '/(errors)/503'
-      path: '/503'
-      fullPath: '/503'
-      preLoaderRoute: typeof errors503RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(errors)/500': {
-      id: '/(errors)/500'
-      path: '/500'
-      fullPath: '/500'
-      preLoaderRoute: typeof errors500RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(errors)/404': {
-      id: '/(errors)/404'
-      path: '/404'
-      fullPath: '/404'
-      preLoaderRoute: typeof errors404RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(errors)/403': {
-      id: '/(errors)/403'
-      path: '/403'
-      fullPath: '/403'
-      preLoaderRoute: typeof errors403RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(errors)/401': {
-      id: '/(errors)/401'
-      path: '/401'
-      fullPath: '/401'
-      preLoaderRoute: typeof errors401RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(auth)/sign-in-otp': {
-      id: '/(auth)/sign-in-otp'
-      path: '/sign-in-otp'
-      fullPath: '/sign-in-otp'
-      preLoaderRoute: typeof authSignInOtpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(auth)/sign-in': {
-      id: '/(auth)/sign-in'
-      path: '/sign-in'
-      fullPath: '/sign-in'
-      preLoaderRoute: typeof authSignInRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(auth)/reset-password-otp': {
-      id: '/(auth)/reset-password-otp'
-      path: '/reset-password-otp'
-      fullPath: '/reset-password-otp'
-      preLoaderRoute: typeof authResetPasswordOtpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(auth)/otp': {
-      id: '/(auth)/otp'
-      path: '/otp'
-      fullPath: '/otp'
-      preLoaderRoute: typeof authOtpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(auth)/forgot-password': {
-      id: '/(auth)/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof authForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(auth)/email-sign-in': {
-      id: '/(auth)/email-sign-in'
-      path: '/email-sign-in'
-      fullPath: '/email-sign-in'
-      preLoaderRoute: typeof authEmailSignInRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/market-ecommerce': {
       id: '/_authenticated/market-ecommerce'
       path: '/market-ecommerce'
@@ -886,179 +879,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMarketEcommerceRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/verification-center/': {
-      id: '/_authenticated/verification-center/'
-      path: '/verification-center'
-      fullPath: '/verification-center/'
-      preLoaderRoute: typeof AuthenticatedVerificationCenterIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/users/': {
-      id: '/_authenticated/users/'
-      path: '/users'
-      fullPath: '/users/'
-      preLoaderRoute: typeof AuthenticatedUsersIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/support/': {
-      id: '/_authenticated/support/'
-      path: '/support'
-      fullPath: '/support/'
-      preLoaderRoute: typeof AuthenticatedSupportIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/settings/': {
-      id: '/_authenticated/settings/'
-      path: '/'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
-    }
-    '/_authenticated/payments/': {
-      id: '/_authenticated/payments/'
-      path: '/payments'
-      fullPath: '/payments/'
-      preLoaderRoute: typeof AuthenticatedPaymentsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/moderation/': {
-      id: '/_authenticated/moderation/'
-      path: '/moderation'
-      fullPath: '/moderation/'
-      preLoaderRoute: typeof AuthenticatedModerationIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/mailchimp-dashboard/': {
-      id: '/_authenticated/mailchimp-dashboard/'
-      path: '/'
-      fullPath: '/mailchimp-dashboard/'
-      preLoaderRoute: typeof AuthenticatedMailchimpDashboardIndexRouteImport
-      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
-    }
-    '/_authenticated/jobs-marketplace/': {
-      id: '/_authenticated/jobs-marketplace/'
-      path: '/jobs-marketplace'
-      fullPath: '/jobs-marketplace/'
-      preLoaderRoute: typeof AuthenticatedJobsMarketplaceIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/help-center/': {
-      id: '/_authenticated/help-center/'
-      path: '/help-center'
-      fullPath: '/help-center/'
-      preLoaderRoute: typeof AuthenticatedHelpCenterIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/events/': {
-      id: '/_authenticated/events/'
-      path: '/events'
-      fullPath: '/events/'
-      preLoaderRoute: typeof AuthenticatedEventsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/settings/notifications': {
-      id: '/_authenticated/settings/notifications'
-      path: '/notifications'
-      fullPath: '/settings/notifications'
-      preLoaderRoute: typeof AuthenticatedSettingsNotificationsRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
-    }
-    '/_authenticated/settings/display': {
-      id: '/_authenticated/settings/display'
-      path: '/display'
-      fullPath: '/settings/display'
-      preLoaderRoute: typeof AuthenticatedSettingsDisplayRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
-    }
-    '/_authenticated/settings/appearance': {
-      id: '/_authenticated/settings/appearance'
-      path: '/appearance'
-      fullPath: '/settings/appearance'
-      preLoaderRoute: typeof AuthenticatedSettingsAppearanceRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
-    }
-    '/_authenticated/settings/account': {
-      id: '/_authenticated/settings/account'
-      path: '/account'
-      fullPath: '/settings/account'
-      preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
-    }
-    '/_authenticated/payments/videos': {
-      id: '/_authenticated/payments/videos'
-      path: '/payments/videos'
-      fullPath: '/payments/videos'
-      preLoaderRoute: typeof AuthenticatedPaymentsVideosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/payments/products': {
-      id: '/_authenticated/payments/products'
-      path: '/payments/products'
-      fullPath: '/payments/products'
-      preLoaderRoute: typeof AuthenticatedPaymentsProductsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/payments/events': {
-      id: '/_authenticated/payments/events'
-      path: '/payments/events'
-      fullPath: '/payments/events'
-      preLoaderRoute: typeof AuthenticatedPaymentsEventsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/market-ecommerce/sizes': {
-      id: '/_authenticated/market-ecommerce/sizes'
-      path: '/sizes'
-      fullPath: '/market-ecommerce/sizes'
-      preLoaderRoute: typeof AuthenticatedMarketEcommerceSizesRouteImport
-      parentRoute: typeof AuthenticatedMarketEcommerceRouteRoute
-    }
-    '/_authenticated/market-ecommerce/colors': {
-      id: '/_authenticated/market-ecommerce/colors'
-      path: '/colors'
-      fullPath: '/market-ecommerce/colors'
-      preLoaderRoute: typeof AuthenticatedMarketEcommerceColorsRouteImport
-      parentRoute: typeof AuthenticatedMarketEcommerceRouteRoute
-    }
-    '/_authenticated/market-ecommerce/categories': {
-      id: '/_authenticated/market-ecommerce/categories'
-      path: '/categories'
-      fullPath: '/market-ecommerce/categories'
-      preLoaderRoute: typeof AuthenticatedMarketEcommerceCategoriesRouteImport
-      parentRoute: typeof AuthenticatedMarketEcommerceRouteRoute
-    }
-    '/_authenticated/jobs-marketplace/post': {
-      id: '/_authenticated/jobs-marketplace/post'
-      path: '/jobs-marketplace/post'
-      fullPath: '/jobs-marketplace/post'
-      preLoaderRoute: typeof AuthenticatedJobsMarketplacePostRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/events/new': {
-      id: '/_authenticated/events/new'
-      path: '/events/new'
-      fullPath: '/events/new'
-      preLoaderRoute: typeof AuthenticatedEventsNewRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/errors/$error': {
-      id: '/_authenticated/errors/$error'
-      path: '/errors/$error'
-      fullPath: '/errors/$error'
-      preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/community/settings': {
-      id: '/_authenticated/community/settings'
-      path: '/community/settings'
-      fullPath: '/community/settings'
-      preLoaderRoute: typeof AuthenticatedCommunitySettingsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/community/reports': {
-      id: '/_authenticated/community/reports'
-      path: '/community/reports'
-      fullPath: '/community/reports'
-      preLoaderRoute: typeof AuthenticatedCommunityReportsRouteImport
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/community/groups': {
@@ -1068,32 +893,179 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCommunityGroupsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/content/tags/': {
-      id: '/_authenticated/content/tags/'
-      path: '/content/tags'
-      fullPath: '/content/tags/'
-      preLoaderRoute: typeof AuthenticatedContentTagsIndexRouteImport
+    '/_authenticated/community/reports': {
+      id: '/_authenticated/community/reports'
+      path: '/community/reports'
+      fullPath: '/community/reports'
+      preLoaderRoute: typeof AuthenticatedCommunityReportsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/content/skills/': {
-      id: '/_authenticated/content/skills/'
-      path: '/content/skills'
-      fullPath: '/content/skills/'
-      preLoaderRoute: typeof AuthenticatedContentSkillsIndexRouteImport
+    '/_authenticated/community/settings': {
+      id: '/_authenticated/community/settings'
+      path: '/community/settings'
+      fullPath: '/community/settings'
+      preLoaderRoute: typeof AuthenticatedCommunitySettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/content/resources/': {
-      id: '/_authenticated/content/resources/'
-      path: '/content/resources'
-      fullPath: '/content/resources/'
-      preLoaderRoute: typeof AuthenticatedContentResourcesIndexRouteImport
+    '/_authenticated/errors/$error': {
+      id: '/_authenticated/errors/$error'
+      path: '/errors/$error'
+      fullPath: '/errors/$error'
+      preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/content/featured/': {
-      id: '/_authenticated/content/featured/'
-      path: '/content/featured'
-      fullPath: '/content/featured/'
-      preLoaderRoute: typeof AuthenticatedContentFeaturedIndexRouteImport
+    '/_authenticated/events/': {
+      id: '/_authenticated/events/'
+      path: '/events'
+      fullPath: '/events/'
+      preLoaderRoute: typeof AuthenticatedEventsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/events/new': {
+      id: '/_authenticated/events/new'
+      path: '/events/new'
+      fullPath: '/events/new'
+      preLoaderRoute: typeof AuthenticatedEventsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/help-center/': {
+      id: '/_authenticated/help-center/'
+      path: '/help-center'
+      fullPath: '/help-center/'
+      preLoaderRoute: typeof AuthenticatedHelpCenterIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/jobs-marketplace/': {
+      id: '/_authenticated/jobs-marketplace/'
+      path: '/jobs-marketplace'
+      fullPath: '/jobs-marketplace/'
+      preLoaderRoute: typeof AuthenticatedJobsMarketplaceIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/jobs-marketplace/post': {
+      id: '/_authenticated/jobs-marketplace/post'
+      path: '/jobs-marketplace/post'
+      fullPath: '/jobs-marketplace/post'
+      preLoaderRoute: typeof AuthenticatedJobsMarketplacePostRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mailchimp-dashboard/': {
+      id: '/_authenticated/mailchimp-dashboard/'
+      path: '/'
+      fullPath: '/mailchimp-dashboard/'
+      preLoaderRoute: typeof AuthenticatedMailchimpDashboardIndexRouteImport
+      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    }
+    '/_authenticated/market-ecommerce/categories': {
+      id: '/_authenticated/market-ecommerce/categories'
+      path: '/categories'
+      fullPath: '/market-ecommerce/categories'
+      preLoaderRoute: typeof AuthenticatedMarketEcommerceCategoriesRouteImport
+      parentRoute: typeof AuthenticatedMarketEcommerceRouteRoute
+    }
+    '/_authenticated/market-ecommerce/colors': {
+      id: '/_authenticated/market-ecommerce/colors'
+      path: '/colors'
+      fullPath: '/market-ecommerce/colors'
+      preLoaderRoute: typeof AuthenticatedMarketEcommerceColorsRouteImport
+      parentRoute: typeof AuthenticatedMarketEcommerceRouteRoute
+    }
+    '/_authenticated/market-ecommerce/sizes': {
+      id: '/_authenticated/market-ecommerce/sizes'
+      path: '/sizes'
+      fullPath: '/market-ecommerce/sizes'
+      preLoaderRoute: typeof AuthenticatedMarketEcommerceSizesRouteImport
+      parentRoute: typeof AuthenticatedMarketEcommerceRouteRoute
+    }
+    '/_authenticated/moderation/': {
+      id: '/_authenticated/moderation/'
+      path: '/moderation'
+      fullPath: '/moderation/'
+      preLoaderRoute: typeof AuthenticatedModerationIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payments/': {
+      id: '/_authenticated/payments/'
+      path: '/payments'
+      fullPath: '/payments/'
+      preLoaderRoute: typeof AuthenticatedPaymentsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payments/events': {
+      id: '/_authenticated/payments/events'
+      path: '/payments/events'
+      fullPath: '/payments/events'
+      preLoaderRoute: typeof AuthenticatedPaymentsEventsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payments/products': {
+      id: '/_authenticated/payments/products'
+      path: '/payments/products'
+      fullPath: '/payments/products'
+      preLoaderRoute: typeof AuthenticatedPaymentsProductsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payments/videos': {
+      id: '/_authenticated/payments/videos'
+      path: '/payments/videos'
+      fullPath: '/payments/videos'
+      preLoaderRoute: typeof AuthenticatedPaymentsVideosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/settings/': {
+      id: '/_authenticated/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/settings/account': {
+      id: '/_authenticated/settings/account'
+      path: '/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/settings/appearance': {
+      id: '/_authenticated/settings/appearance'
+      path: '/appearance'
+      fullPath: '/settings/appearance'
+      preLoaderRoute: typeof AuthenticatedSettingsAppearanceRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/settings/display': {
+      id: '/_authenticated/settings/display'
+      path: '/display'
+      fullPath: '/settings/display'
+      preLoaderRoute: typeof AuthenticatedSettingsDisplayRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/settings/notifications': {
+      id: '/_authenticated/settings/notifications'
+      path: '/notifications'
+      fullPath: '/settings/notifications'
+      preLoaderRoute: typeof AuthenticatedSettingsNotificationsRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/support/': {
+      id: '/_authenticated/support/'
+      path: '/support'
+      fullPath: '/support/'
+      preLoaderRoute: typeof AuthenticatedSupportIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/users/': {
+      id: '/_authenticated/users/'
+      path: '/users'
+      fullPath: '/users/'
+      preLoaderRoute: typeof AuthenticatedUsersIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/verification-center/': {
+      id: '/_authenticated/verification-center/'
+      path: '/verification-center'
+      fullPath: '/verification-center/'
+      preLoaderRoute: typeof AuthenticatedVerificationCenterIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/content/categories/': {
@@ -1103,53 +1075,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedContentCategoriesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/mailchimp-dashboard/audience/tags': {
-      id: '/_authenticated/mailchimp-dashboard/audience/tags'
-      path: '/audience/tags'
-      fullPath: '/mailchimp-dashboard/audience/tags'
-      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceTagsRouteImport
-      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    '/_authenticated/content/featured/': {
+      id: '/_authenticated/content/featured/'
+      path: '/content/featured'
+      fullPath: '/content/featured/'
+      preLoaderRoute: typeof AuthenticatedContentFeaturedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/mailchimp-dashboard/audience/settings': {
-      id: '/_authenticated/mailchimp-dashboard/audience/settings'
-      path: '/audience/settings'
-      fullPath: '/mailchimp-dashboard/audience/settings'
-      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceSettingsRouteImport
-      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    '/_authenticated/content/resources/': {
+      id: '/_authenticated/content/resources/'
+      path: '/content/resources'
+      fullPath: '/content/resources/'
+      preLoaderRoute: typeof AuthenticatedContentResourcesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/mailchimp-dashboard/audience/import': {
-      id: '/_authenticated/mailchimp-dashboard/audience/import'
-      path: '/audience/import'
-      fullPath: '/mailchimp-dashboard/audience/import'
-      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceImportRouteImport
-      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    '/_authenticated/content/resources/new-resource': {
+      id: '/_authenticated/content/resources/new-resource'
+      path: '/content/resources/new-resource'
+      fullPath: '/content/resources/new-resource'
+      preLoaderRoute: typeof AuthenticatedContentResourcesNewResourceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/mailchimp-dashboard/audience/groups': {
-      id: '/_authenticated/mailchimp-dashboard/audience/groups'
-      path: '/audience/groups'
-      fullPath: '/mailchimp-dashboard/audience/groups'
-      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceGroupsRouteImport
-      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    '/_authenticated/content/skills/': {
+      id: '/_authenticated/content/skills/'
+      path: '/content/skills'
+      fullPath: '/content/skills/'
+      preLoaderRoute: typeof AuthenticatedContentSkillsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/mailchimp-dashboard/audience/fields': {
-      id: '/_authenticated/mailchimp-dashboard/audience/fields'
-      path: '/audience/fields'
-      fullPath: '/mailchimp-dashboard/audience/fields'
-      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceFieldsRouteImport
-      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
-    }
-    '/_authenticated/mailchimp-dashboard/audience/contacts': {
-      id: '/_authenticated/mailchimp-dashboard/audience/contacts'
-      path: '/audience/contacts'
-      fullPath: '/mailchimp-dashboard/audience/contacts'
-      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceContactsRouteImport
-      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
-    }
-    '/_authenticated/jobs-marketplace/$opportunityId/applications': {
-      id: '/_authenticated/jobs-marketplace/$opportunityId/applications'
-      path: '/jobs-marketplace/$opportunityId/applications'
-      fullPath: '/jobs-marketplace/$opportunityId/applications'
-      preLoaderRoute: typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRouteImport
+    '/_authenticated/content/tags/': {
+      id: '/_authenticated/content/tags/'
+      path: '/content/tags'
+      fullPath: '/content/tags/'
+      preLoaderRoute: typeof AuthenticatedContentTagsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/events/$eventId/edit': {
@@ -1159,12 +1117,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEventsEventIdEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/content/resources/new-resource': {
-      id: '/_authenticated/content/resources/new-resource'
-      path: '/content/resources/new-resource'
-      fullPath: '/content/resources/new-resource'
-      preLoaderRoute: typeof AuthenticatedContentResourcesNewResourceRouteImport
+    '/_authenticated/jobs-marketplace/$opportunityId/applications': {
+      id: '/_authenticated/jobs-marketplace/$opportunityId/applications'
+      path: '/jobs-marketplace/$opportunityId/applications'
+      fullPath: '/jobs-marketplace/$opportunityId/applications'
+      preLoaderRoute: typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mailchimp-dashboard/audience/contacts': {
+      id: '/_authenticated/mailchimp-dashboard/audience/contacts'
+      path: '/audience/contacts'
+      fullPath: '/mailchimp-dashboard/audience/contacts'
+      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceContactsRouteImport
+      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    }
+    '/_authenticated/mailchimp-dashboard/audience/fields': {
+      id: '/_authenticated/mailchimp-dashboard/audience/fields'
+      path: '/audience/fields'
+      fullPath: '/mailchimp-dashboard/audience/fields'
+      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceFieldsRouteImport
+      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    }
+    '/_authenticated/mailchimp-dashboard/audience/groups': {
+      id: '/_authenticated/mailchimp-dashboard/audience/groups'
+      path: '/audience/groups'
+      fullPath: '/mailchimp-dashboard/audience/groups'
+      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceGroupsRouteImport
+      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    }
+    '/_authenticated/mailchimp-dashboard/audience/import': {
+      id: '/_authenticated/mailchimp-dashboard/audience/import'
+      path: '/audience/import'
+      fullPath: '/mailchimp-dashboard/audience/import'
+      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceImportRouteImport
+      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    }
+    '/_authenticated/mailchimp-dashboard/audience/settings': {
+      id: '/_authenticated/mailchimp-dashboard/audience/settings'
+      path: '/audience/settings'
+      fullPath: '/mailchimp-dashboard/audience/settings'
+      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceSettingsRouteImport
+      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
+    }
+    '/_authenticated/mailchimp-dashboard/audience/tags': {
+      id: '/_authenticated/mailchimp-dashboard/audience/tags'
+      path: '/audience/tags'
+      fullPath: '/mailchimp-dashboard/audience/tags'
+      preLoaderRoute: typeof AuthenticatedMailchimpDashboardAudienceTagsRouteImport
+      parentRoute: typeof AuthenticatedMailchimpDashboardRoute
     }
     '/_authenticated/content/resources/$resourceId/': {
       id: '/_authenticated/content/resources/$resourceId/'

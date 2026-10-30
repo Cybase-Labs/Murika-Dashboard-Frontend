@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react'
+import { isAxiosError } from 'axios'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Plus, X } from 'lucide-react'
+import { toast } from 'sonner'
+import { createAudience, getAudience, updateAudience } from '@/api/campaigns'
+import { contactReadError, contactWriteError } from '@/api/contact-list'
+import type { CreateAudienceDTO } from '@/api/types/campaigns'
 import {
   Dialog,
   DialogContent,
@@ -8,25 +13,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useAudienceSelection } from './use-contact-list'
+import { useMarketingTags, useAudienceSelection } from './use-contact-list'
 
 type AudienceManagementPageName = 'settings' | 'fields' | 'groups'
-type GroupOption = { id: number; value: string }
-type Group = {
-  name: string
-  type: string
-  options: string[]
-}
+type AudienceFormMode = 'create' | 'edit' | null
 
 const contactsPath = '/mailchimp-dashboard/audience/contacts' as const
 const defaultFields = [
-  { label: 'Email Address', type: 'Email', merge: '*|EMAIL|* OR *|MERGE0|*' },
-  { label: 'First Name', type: 'Text', merge: '*|FNAME|* OR *|MERGE1|*' },
-  { label: 'Last Name', type: 'Text', merge: '*|LNAME|* OR *|MERGE2|*' },
-  { label: 'Address', type: 'Address', merge: '*|ADDRESS|* OR *|MERGE3|*' },
-  { label: 'Phone Number', type: 'Phone', merge: '*|PHONE|* OR *|MERGE4|*' },
-  { label: 'Birthday', type: 'Birthday', merge: '*|BIRTHDAY|* OR *|MERGE5|*' },
-  { label: 'Company', type: 'Text', merge: '*|COMPANY|* OR *|MERGE6|*' },
+  { label: 'First Name', type: 'Text', merge: '{{firstName}}' },
+  { label: 'Last Name', type: 'Text', merge: '{{lastName}}' },
+  { label: 'Location', type: 'Text', merge: '{{location}}' },
+  { label: 'Unsubscribe URL', type: 'System URL', merge: '{{unsubscribeUrl}}' },
 ]
 
 export function AudienceManagementPage({
@@ -34,42 +31,90 @@ export function AudienceManagementPage({
 }: {
   page: AudienceManagementPageName
 }) {
-  const { options, audienceId } = useAudienceSelection()
-  const audience = options.find((item) => item.id === audienceId)
-  const [createGroupOpen, setCreateGroupOpen] = useState(false)
-  const [groupType, setGroupType] = useState('Checkboxes')
-  const [groupName, setGroupName] = useState('')
-  const [groupOptions, setGroupOptions] = useState<GroupOption[]>([
-    { id: 1, value: '' },
-  ])
-  const [groups, setGroups] = useState<Group[]>([])
-  const [createFieldOpen, setCreateFieldOpen] = useState(false)
+  const { audiences, options, audienceId, selectAudience } =
+    useAudienceSelection()
+  const audienceOption = options.find((item) => item.id === audienceId)
+  const audienceDetails = useQuery({
+    queryKey: ['marketing', 'audience', audienceId],
+    queryFn: () => getAudience(audienceId),
+    enabled: page === 'settings' && !!audienceId,
+    retry: false,
+  })
+  const audience = audienceDetails.data ?? audienceOption
+  const queryClient = useQueryClient()
+  const tags = useMarketingTags(audienceId, page === 'groups' && !!audienceId)
+  const [audienceFormMode, setAudienceFormMode] =
+    useState<AudienceFormMode>(null)
+  const [audienceName, setAudienceName] = useState('')
+  const [audienceDescription, setAudienceDescription] = useState('')
+  const [senderName, setSenderName] = useState('')
+  const [senderEmail, setSenderEmail] = useState('')
+  const [replyToEmail, setReplyToEmail] = useState('')
+  const [audienceError, setAudienceError] = useState('')
+  const [savingAudience, setSavingAudience] = useState(false)
 
-  function addGroupOption() {
-    setGroupOptions((previous) => [
-      ...previous,
-      {
-        id: Math.max(0, ...previous.map((option) => option.id)) + 1,
-        value: '',
-      },
-    ])
+  function openAudienceForm(mode: Exclude<AudienceFormMode, null>) {
+    setAudienceError('')
+    setAudienceName(mode === 'edit' ? (audience?.name ?? '') : '')
+    setAudienceDescription(mode === 'edit' ? (audience?.description ?? '') : '')
+    setSenderName(mode === 'edit' ? (audience?.defaultSenderName ?? '') : '')
+    setSenderEmail(mode === 'edit' ? (audience?.defaultSenderEmail ?? '') : '')
+    setReplyToEmail(mode === 'edit' ? (audience?.replyToEmail ?? '') : '')
+    setAudienceFormMode(mode)
   }
 
-  function submitGroup(event: FormEvent<HTMLFormElement>) {
+  function audienceErrorMessage(error: unknown) {
+    if (isAxiosError(error)) {
+      const response = error.response?.data
+      if (response && typeof response === 'object' && 'message' in response) {
+        const message = response.message
+        if (typeof message === 'string') return message
+      }
+    }
+    return contactWriteError(error)
+  }
+
+  async function submitAudience(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const name = groupName.trim()
-    const values = groupOptions
-      .map((option) => option.value.trim())
-      .filter(Boolean)
-    if (!name || !values.length) return
-    setGroups((previous) => [
-      ...previous,
-      { name, type: groupType, options: values },
-    ])
-    setCreateGroupOpen(false)
-    setGroupName('')
-    setGroupType('Checkboxes')
-    setGroupOptions([{ id: 1, value: '' }])
+    if (savingAudience) return
+    const payload: CreateAudienceDTO = {
+      name: audienceName.trim(),
+      description: audienceDescription.trim(),
+      defaultSenderName: senderName.trim(),
+      defaultSenderEmail: senderEmail.trim(),
+      replyToEmail: replyToEmail.trim(),
+    }
+    setSavingAudience(true)
+    setAudienceError('')
+    try {
+      let audienceId = ''
+      if (audienceFormMode === 'edit' && audience) {
+        await updateAudience(audience.id, payload)
+        audienceId = audience.id
+      } else {
+        audienceId = (await createAudience(payload)).id
+      }
+      selectAudience(audienceId)
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ['contact-list', 'audiences'],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['marketing', 'audiences'],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['marketing', 'audience', audienceId],
+        }),
+      ])
+      setAudienceFormMode(null)
+      toast.success(
+        audienceFormMode === 'edit' ? 'Audience updated.' : 'Audience created.'
+      )
+    } catch (error) {
+      setAudienceError(audienceErrorMessage(error))
+    } finally {
+      setSavingAudience(false)
+    }
   }
 
   const title =
@@ -103,61 +148,104 @@ export function AudienceManagementPage({
             <p className='mc-audience-management-current'>{audience.name}</p>
           )}
         </div>
-        {page === 'fields' ? (
+        {page === 'settings' ? (
           <button
             className='mc-button mc-button-primary'
-            onClick={() => setCreateFieldOpen(true)}
+            disabled={
+              !!audience &&
+              (audienceDetails.isLoading || audienceDetails.isError)
+            }
+            onClick={() => openAudienceForm(audience ? 'edit' : 'create')}
           >
-            Create a new field
-          </button>
-        ) : page === 'groups' ? (
-          <button
-            className='mc-button mc-button-primary'
-            onClick={() => setCreateGroupOpen(true)}
-          >
-            Create group
+            {audience
+              ? audienceDetails.isLoading
+                ? 'Loading audience…'
+                : 'Edit audience'
+              : 'Create audience'}
           </button>
         ) : null}
       </header>
 
       {page === 'settings' && (
         <main className='mc-audience-settings-content'>
+          {options.length > 1 && (
+            <label className='mc-audience-selector'>
+              Selected audience
+              <select
+                value={audienceId}
+                onChange={(event) => selectAudience(event.target.value)}
+              >
+                <option value=''>Choose an audience</option>
+                {options.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {audiences.isError && (
+            <p className='mc-audience-management-note' role='alert'>
+              {contactReadError(audiences.error)}{' '}
+              <button
+                className='mc-audience-text-action'
+                onClick={() => void audiences.refetch()}
+              >
+                Retry
+              </button>
+            </p>
+          )}
+          {audienceDetails.isError && (
+            <p className='mc-audience-management-note' role='alert'>
+              {contactReadError(audienceDetails.error)}{' '}
+              <button
+                className='mc-audience-text-action'
+                onClick={() => void audienceDetails.refetch()}
+              >
+                Retry audience details
+              </button>
+            </p>
+          )}
+          {audiences.isSuccess && !options.length && (
+            <p className='mc-audience-management-note'>
+              No active audience is available. Create one to start adding
+              contacts and preparing campaigns.
+            </p>
+          )}
           <section className='mc-audience-settings-card'>
             <div className='mc-audience-setting-row'>
               <span>Audience name</span>
               <strong>{audience?.name ?? 'Select an audience'}</strong>
-              <button
-                className='mc-audience-text-action'
-                disabled
-                title='Audience settings are not connected for editing yet.'
-              >
-                Edit
-              </button>
+              <span />
+            </div>
+            <div className='mc-audience-setting-row'>
+              <span>Description</span>
+              <strong>{audience?.description || '—'}</strong>
+              <span />
+            </div>
+            <div className='mc-audience-setting-row'>
+              <span>Default sender</span>
+              <strong>
+                {audience?.defaultSenderName || '—'}
+                {audience?.defaultSenderEmail
+                  ? ` <${audience.defaultSenderEmail}>`
+                  : ''}
+              </strong>
+              <span />
+            </div>
+            <div className='mc-audience-setting-row'>
+              <span>Reply-to email</span>
+              <strong>{audience?.replyToEmail || '—'}</strong>
+              <span />
             </div>
             <Link
               className='mc-audience-setting-row mc-audience-setting-link'
               to='/mailchimp-dashboard/audience/fields'
             >
               <span>Audience fields and merge tags</span>
-              <strong>Edit audience fields</strong>
+              <strong>View documented fields</strong>
               <span aria-hidden='true'>→</span>
             </Link>
-            <div className='mc-audience-setting-row'>
-              <span>Webhooks</span>
-              <span />
-              <span className='mc-audience-muted'>Not configured</span>
-            </div>
-            <div className='mc-audience-setting-row'>
-              <span>Google Analytics on archive pages</span>
-              <span />
-              <button
-                className='mc-audience-text-action'
-                disabled
-                title='Audience settings are not connected for editing yet.'
-              >
-                Edit
-              </button>
-            </div>
             <div className='mc-audience-setting-row'>
               <span>Audience ID</span>
               <code>{audienceId || '—'}</code>
@@ -170,36 +258,6 @@ export function AudienceManagementPage({
               </button>
             </div>
           </section>
-          <h2>Email settings (audience-wide defaults)</h2>
-          <section className='mc-audience-settings-card'>
-            {[
-              'Default from email address',
-              'Default from name',
-              'Required email footer content',
-              'Subscriber notification emails',
-              'Email campaign URL',
-              'Archive Bar',
-              'Email Beamer',
-            ].map((label) => (
-              <div className='mc-audience-setting-row' key={label}>
-                <span>{label}</span>
-                <span className='mc-audience-muted'>Not configured</span>
-                <button
-                  className='mc-audience-text-action'
-                  disabled
-                  title='Audience settings are not connected for editing yet.'
-                >
-                  {label === 'Archive Bar' || label === 'Email Beamer'
-                    ? 'Manage'
-                    : 'Edit'}
-                </button>
-              </div>
-            ))}
-          </section>
-          <p className='mc-audience-management-note'>
-            Audience settings are shown for reference. Editing these settings is
-            not connected yet.
-          </p>
         </main>
       )}
 
@@ -211,8 +269,7 @@ export function AudienceManagementPage({
                 <th>Field label</th>
                 <th>Data type</th>
                 <th>Merge tag</th>
-                <th>Default merge tag value</th>
-                <th aria-label='Actions' />
+                <th>Availability</th>
               </tr>
             </thead>
             <tbody>
@@ -221,215 +278,156 @@ export function AudienceManagementPage({
                   <td>{field.label}</td>
                   <td>{field.type}</td>
                   <td>{field.merge}</td>
-                  <td />
-                  <td>
-                    {field.label !== 'Email Address' && (
-                      <button
-                        className='mc-button mc-audience-field-menu'
-                        aria-label={`Actions for ${field.label}`}
-                        onClick={() => setCreateFieldOpen(true)}
-                      >
-                        ⋮
-                      </button>
-                    )}
-                  </td>
+                  <td>Supported contact data</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <p className='mc-audience-management-note'>
+            These are the personalization tokens documented by the marketing
+            API. Custom audience field management is not documented yet.
+          </p>
         </main>
       )}
 
       {page === 'groups' && (
         <main className='mc-audience-groups-content'>
-          {groups.length ? (
-            <div className='mc-audience-groups-list'>
-              {groups.map((group) => (
-                <article key={group.name}>
-                  <h2>{group.name}</h2>
-                  <p>{group.type}</p>
-                  <ul>
-                    {group.options.map((option) => (
-                      <li key={option}>{option}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
+          <section className='mc-audience-groups-empty'>
+            <div>
+              <h2>Groups are not supported by the marketing API yet</h2>
+              <p>
+                You can organize contacts with audience tags today. Tags are
+                saved on the backend and can be used to target campaigns, but
+                they are not signup-form groups.
+              </p>
+              <Link
+                className='mc-button mc-button-primary'
+                to='/mailchimp-dashboard/audience/tags'
+              >
+                Manage audience tags
+              </Link>
+              {audienceId && (
+                <div className='mc-audience-supported-tags'>
+                  <h3>Current audience tags</h3>
+                  {tags.isPending ? (
+                    <p>Loading tags…</p>
+                  ) : tags.isError ? (
+                    <p role='alert'>
+                      {contactReadError(tags.error)}{' '}
+                      <button
+                        className='mc-audience-text-action'
+                        onClick={() => void tags.refetch()}
+                      >
+                        Retry
+                      </button>
+                    </p>
+                  ) : tags.data?.length ? (
+                    <ul>
+                      {tags.data.map((tag) => (
+                        <li key={tag.id}>{tag.name}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>No tags have been created for this audience yet.</p>
+                  )}
+                </div>
+              )}
             </div>
-          ) : (
-            <section className='mc-audience-groups-empty'>
-              <div>
-                <h2>Create your first group</h2>
-                <p>
-                  Your groups will appear here. They allow the people who
-                  receive your marketing to tell you what they’re interested in.
-                </p>
-                <ul>
-                  <li>Let your contacts tell you what messages they want</li>
-                  <li>Personalize your marketing to match their preferences</li>
-                </ul>
-                <button
-                  className='mc-button mc-button-primary'
-                  onClick={() => setCreateGroupOpen(true)}
-                >
-                  Create group
-                </button>
-              </div>
-              <div className='mc-audience-groups-art' aria-hidden='true'>
-                <span>● ● ●</span>
-                <span>● ● ●</span>
-              </div>
-            </section>
-          )}
+          </section>
           <p className='mc-audience-management-note'>
-            Groups are currently a local UI preview and are not saved to the
-            backend.
+            To add native groups and signup-form options, the backend needs a
+            dedicated groups API.
           </p>
         </main>
       )}
 
-      <Dialog open={createGroupOpen} onOpenChange={setCreateGroupOpen}>
-        <DialogContent className='mc-dialog mc-audience-create-group-dialog'>
+      <Dialog
+        open={audienceFormMode !== null}
+        onOpenChange={(open) => {
+          if (!open && !savingAudience) setAudienceFormMode(null)
+        }}
+      >
+        <DialogContent className='mc-dialog mc-audience-form-dialog'>
           <DialogHeader>
-            <DialogTitle>Create group</DialogTitle>
-            <DialogDescription className='sr-only'>
-              Set the group type, category, and selectable options.
+            <DialogTitle>
+              {audienceFormMode === 'edit'
+                ? 'Edit audience'
+                : 'Create audience'}
+            </DialogTitle>
+            <DialogDescription>
+              The sender email must be authorized by the configured email
+              provider.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={submitGroup}>
-            <fieldset>
-              <legend>Group type</legend>
-              <p>How should we show group options on your signup form?</p>
-              {[
-                ['Checkboxes', 'Contacts may select more than one.'],
-                ['Radio buttons', 'Contacts may only select one.'],
-                ['Dropdown', 'Contacts may only select one.'],
-                ['Hidden', "Don't show this group on my signup form."],
-              ].map(([value, description]) => (
-                <label className='mc-audience-group-type' key={value}>
-                  <input
-                    type='radio'
-                    name='groupType'
-                    value={value}
-                    checked={groupType === value}
-                    onChange={() => setGroupType(value)}
-                  />
-                  <span>
-                    {value}
-                    <small>{description}</small>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
+          <form onSubmit={submitAudience}>
             <label className='mc-audience-group-name'>
-              Group category
+              Audience name
               <input
-                value={groupName}
-                onChange={(event) => setGroupName(event.target.value)}
-                placeholder='Favorite Ice Cream'
+                autoFocus
+                maxLength={160}
+                minLength={2}
                 required
+                value={audienceName}
+                onChange={(event) => setAudienceName(event.target.value)}
               />
             </label>
-            <fieldset className='mc-audience-group-options'>
-              <legend>Group options</legend>
-              {groupOptions.map((option, index) => (
-                <div key={option.id}>
-                  <span aria-hidden='true'>⠿</span>
-                  <input
-                    aria-label={`Group option ${index + 1}`}
-                    value={option.value}
-                    onChange={(event) =>
-                      setGroupOptions((previous) =>
-                        previous.map((item) =>
-                          item.id === option.id
-                            ? { ...item, value: event.target.value }
-                            : item
-                        )
-                      )
-                    }
-                    placeholder='Strawberry'
-                    required={index === 0}
-                  />
-                  {groupOptions.length > 1 && (
-                    <button
-                      type='button'
-                      className='mc-button'
-                      aria-label={`Remove option ${index + 1}`}
-                      onClick={() =>
-                        setGroupOptions((previous) =>
-                          previous.filter((item) => item.id !== option.id)
-                        )
-                      }
-                    >
-                      <X size={16} />
-                    </button>
-                  )}
-                </div>
-              ))}
-              <button
-                type='button'
-                className='mc-audience-add-option'
-                onClick={addGroupOption}
-              >
-                <Plus size={16} /> Add option
-              </button>
-            </fieldset>
+            <label className='mc-audience-group-name'>
+              Description (optional)
+              <textarea
+                rows={3}
+                value={audienceDescription}
+                onChange={(event) => setAudienceDescription(event.target.value)}
+              />
+            </label>
+            <label className='mc-audience-group-name'>
+              Default sender name
+              <input
+                required
+                value={senderName}
+                onChange={(event) => setSenderName(event.target.value)}
+              />
+            </label>
+            <label className='mc-audience-group-name'>
+              Default sender email
+              <input
+                required
+                type='email'
+                value={senderEmail}
+                onChange={(event) => setSenderEmail(event.target.value)}
+              />
+            </label>
+            <label className='mc-audience-group-name'>
+              Reply-to email
+              <input
+                required
+                type='email'
+                value={replyToEmail}
+                onChange={(event) => setReplyToEmail(event.target.value)}
+              />
+            </label>
+            {audienceError && <p role='alert'>{audienceError}</p>}
             <footer>
               <button
-                type='button'
                 className='mc-button'
-                onClick={() => setCreateGroupOpen(false)}
+                disabled={savingAudience}
+                onClick={() => setAudienceFormMode(null)}
+                type='button'
               >
                 Cancel
               </button>
-              <button type='submit' className='mc-button mc-button-primary'>
-                Create group
+              <button
+                className='mc-button mc-button-primary'
+                disabled={savingAudience}
+                type='submit'
+              >
+                {savingAudience
+                  ? 'Saving…'
+                  : audienceFormMode === 'edit'
+                    ? 'Save changes'
+                    : 'Create audience'}
               </button>
             </footer>
           </form>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={createFieldOpen} onOpenChange={setCreateFieldOpen}>
-        <DialogContent className='mc-dialog'>
-          <DialogHeader>
-            <DialogTitle>
-              {page === 'fields'
-                ? 'Create a new field'
-                : 'Edit audience setting'}
-            </DialogTitle>
-            <DialogDescription>
-              This editor is a UI preview. Audience fields and settings are not
-              saved to the backend yet.
-            </DialogDescription>
-          </DialogHeader>
-          <label className='mc-audience-group-name'>
-            Field label
-            <input placeholder='Enter a field label' />
-          </label>
-          <label className='mc-audience-group-name'>
-            Data type
-            <select defaultValue='Text'>
-              <option>Text</option>
-              <option>Number</option>
-              <option>Date</option>
-              <option>Address</option>
-              <option>Phone</option>
-            </select>
-          </label>
-          <footer>
-            <button
-              className='mc-button'
-              onClick={() => setCreateFieldOpen(false)}
-            >
-              Cancel
-            </button>
-            <button
-              className='mc-button mc-button-primary'
-              onClick={() => setCreateFieldOpen(false)}
-            >
-              Done
-            </button>
-          </footer>
         </DialogContent>
       </Dialog>
     </section>

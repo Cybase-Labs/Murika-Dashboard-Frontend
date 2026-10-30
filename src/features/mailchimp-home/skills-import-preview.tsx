@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, Search, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  CheckCircle2,
+  MapPin,
+  Search,
+  Sparkles,
+  UsersRound,
+  X,
+} from 'lucide-react'
 import {
   contactListApi,
   contactReadError,
@@ -18,6 +26,7 @@ const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
 const label = (value: unknown) =>
   typeof value === 'string' || typeof value === 'number' ? String(value) : ''
+const MAX_IMPORT_SKILLS = 100
 function total(row: Record<string, unknown>) {
   for (const key of [
     'totalMatched',
@@ -36,6 +45,9 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
   const client = useQueryClient()
   const [search, setSearch] = useState('')
   const [debounced, setDebounced] = useState('')
+  const [availableSkillCount, setAvailableSkillCount] = useState<number | null>(
+    null
+  )
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(search), 300)
     return () => clearTimeout(timer)
@@ -80,12 +92,35 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
     setError('')
   }
   function toggle(skill: { id: string; name: string }) {
-    setSelected((previous) =>
-      previous.some((item) => item.id === skill.id)
-        ? previous.filter((item) => item.id !== skill.id)
-        : [...previous, skill]
-    )
+    setSelected((previous) => {
+      if (previous.some((item) => item.id === skill.id))
+        return previous.filter((item) => item.id !== skill.id)
+      if (previous.length >= MAX_IMPORT_SKILLS) return previous
+      return [...previous, skill]
+    })
     reset()
+  }
+  async function selectAllSkills() {
+    if (busy) return
+    setError('')
+    try {
+      const allSkills =
+        debounced === '' && skillsQuery.data
+          ? skillsQuery.data
+          : await client.fetchQuery({
+              queryKey: ['skills-import', 'skills', ''],
+              queryFn: ({ signal }) => contactListApi.importSkills('', signal),
+            })
+      if (!allSkills.length) {
+        setError('No skills are available to select.')
+        return
+      }
+      setAvailableSkillCount(allSkills.length)
+      setSelected(allSkills.slice(0, MAX_IMPORT_SKILLS))
+      reset()
+    } catch (cause) {
+      setError(contactReadError(cause))
+    }
   }
   function toggleTag(id: string) {
     setSelectedTagIds((previous) =>
@@ -244,7 +279,32 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
             {!review ? (
               <div className='mc-skills-layout'>
                 <section className='mc-skills-card'>
-                  <h3>Skills</h3>
+                  <div className='mc-skills-options-header'>
+                    <h3>Skills</h3>
+                    <button
+                      className='mc-button'
+                      disabled={busy}
+                      onClick={() => void selectAllSkills()}
+                    >
+                      Select up to {MAX_IMPORT_SKILLS}
+                    </button>
+                  </div>
+                  {availableSkillCount !== null &&
+                    availableSkillCount > MAX_IMPORT_SKILLS && (
+                      <p className='mc-skills-selection-limit' role='status'>
+                        The import service accepts up to {MAX_IMPORT_SKILLS}{' '}
+                        skills per request. The first {MAX_IMPORT_SKILLS} of{' '}
+                        {availableSkillCount.toLocaleString()} are selected.
+                        Search for specific skills or remove selections to
+                        choose a different set.
+                      </p>
+                    )}
+                  {selected.length >= MAX_IMPORT_SKILLS && (
+                    <p className='mc-skills-selection-limit' role='status'>
+                      You’ve reached the {MAX_IMPORT_SKILLS}-skill limit. Remove
+                      a selected skill before choosing another.
+                    </p>
+                  )}
                   <label className='mc-skills-search'>
                     <Search size={18} />
                     <input
@@ -265,7 +325,7 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
                           type='checkbox'
                           disabled={
                             busy ||
-                            (selected.length >= 100 &&
+                            (selected.length >= MAX_IMPORT_SKILLS &&
                               !selected.some((item) => item.id === skill.id))
                           }
                           checked={selected.some(
@@ -359,67 +419,122 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
               </div>
             ) : (
               <section className='mc-skills-card mc-skills-results'>
-                <h3>
-                  {count === null
-                    ? 'Import preview'
-                    : `${count} matching users`}
-                </h3>
-                <p>
-                  Skills: {selected.map((item) => item.name).join(', ')} · Match{' '}
-                  {match.toLowerCase()}
-                  {location ? ` · ${location}` : ''}
-                  {selectedTagIds.length
-                    ? ` · ${selectedTagIds.length} tag${selectedTagIds.length === 1 ? '' : 's'}`
-                    : ''}
-                </p>
-                <p>
-                  Import includes all users matching these filters. Any rows
+                <header className='mc-skills-results-header'>
+                  <div>
+                    <span className='mc-skills-results-eyebrow'>
+                      <UsersRound size={15} aria-hidden='true' />
+                      Contact import
+                    </span>
+                    <h3>
+                      {count === null
+                        ? 'Import preview'
+                        : `${count.toLocaleString()} matching users`}
+                    </h3>
+                  </div>
+                  <span className='mc-skills-preview-badge'>
+                    <CheckCircle2 size={15} aria-hidden='true' />
+                    Preview
+                  </span>
+                </header>
+                <div
+                  className='mc-skills-filter-summary'
+                  aria-label='Selected import filters'
+                >
+                  <span className='mc-skills-filter-chip'>
+                    <Sparkles size={15} aria-hidden='true' />
+                    {selected.map((item) => item.name).join(', ')}
+                  </span>
+                  <span className='mc-skills-filter-chip'>
+                    Match {match.toLowerCase()}
+                  </span>
+                  {location && (
+                    <span className='mc-skills-filter-chip'>
+                      <MapPin size={15} aria-hidden='true' />
+                      {location}
+                    </span>
+                  )}
+                  {selectedTagIds.length > 0 && (
+                    <span className='mc-skills-filter-chip'>
+                      {selectedTagIds.length} tag
+                      {selectedTagIds.length === 1 ? '' : 's'}
+                    </span>
+                  )}
+                </div>
+                <p className='mc-skills-preview-note'>
+                  Import includes everyone matching these filters. The contacts
                   below are a preview and may not be the complete list.
                 </p>
-                <dl>
+                <dl className='mc-skills-metrics'>
                   {Object.entries(review.data)
                     .filter(([, value]) => typeof value === 'number')
                     .map(([key, value]) => (
                       <div key={key}>
-                        {key.replace(/([A-Z])/g, ' $1')}: {label(value)}
+                        <dt>
+                          {key
+                            .replace(/([A-Z])/g, ' $1')
+                            .replace(/[_-]+/g, ' ')
+                            .replace(/^./, (character) =>
+                              character.toUpperCase()
+                            )}
+                        </dt>
+                        <dd>{Number(value).toLocaleString()}</dd>
                       </div>
                     ))}
                 </dl>
-                {rows.length > 0 && (
-                  <div className='mc-skills-table-scroll'>
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Name</th>
-                          <th>Email address</th>
-                          <th>Location</th>
+                <div className='mc-skills-table-heading'>
+                  <h4>Matching contacts</h4>
+                  <span>
+                    {rows.length.toLocaleString()} shown
+                    {count !== null && count > rows.length
+                      ? ` of ${count.toLocaleString()}`
+                      : ''}
+                  </span>
+                </div>
+                <div className='mc-skills-table-scroll'>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Email address</th>
+                        <th>Location</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row, index) => (
+                        <tr key={index}>
+                          <td>
+                            {label(row.name) ||
+                              [
+                                label(row.firstName ?? row.first_name),
+                                label(row.lastName ?? row.last_name),
+                              ]
+                                .filter(Boolean)
+                                .join(' ') ||
+                              '—'}
+                          </td>
+                          <td>{label(row.email) || '—'}</td>
+                          <td>{label(row.location) || '—'}</td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map((row, index) => (
-                          <tr key={index}>
-                            <td>
-                              {label(row.name) ||
-                                [
-                                  label(row.firstName ?? row.first_name),
-                                  label(row.lastName ?? row.last_name),
-                                ].join(' ')}
-                            </td>
-                            <td>{label(row.email)}</td>
-                            <td>{label(row.location)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                <button
-                  disabled={busy}
-                  className='mc-button'
-                  onClick={() => setReview(null)}
-                >
-                  Edit filters
-                </button>
+                      ))}
+                      {rows.length === 0 && (
+                        <tr>
+                          <td className='mc-skills-table-empty' colSpan={3}>
+                            No contact rows were returned for this preview.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <div className='mc-skills-results-actions'>
+                  <button
+                    disabled={busy}
+                    className='mc-button'
+                    onClick={() => setReview(null)}
+                  >
+                    Edit filters
+                  </button>
+                </div>
               </section>
             )}
             <footer>

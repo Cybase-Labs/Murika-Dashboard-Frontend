@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createAudience, getAudience, updateAudience } from './campaigns'
 import { apiClient } from './client'
 import {
   contactFromApi,
@@ -41,6 +42,86 @@ assert.equal(requests, 2)
 assert.equal(contacts.length, 2)
 assert.equal(contacts[0].status, 'Subscribed')
 assert.equal(contacts[0].first, 'Test')
+const audiencePayload = {
+  name: 'Murika Creatives',
+  description: 'Contacts who opted in to updates.',
+  defaultSenderName: 'Murika Team',
+  defaultSenderEmail: 'hello@murika.rw',
+  replyToEmail: 'support@murika.rw',
+}
+apiClient.defaults.adapter = async (config) => {
+  assert.equal(config.method, 'post')
+  assert.equal(config.url, '/v1/marketing/audiences')
+  assert.deepEqual(JSON.parse(String(config.data)), audiencePayload)
+  return {
+    config,
+    status: 201,
+    statusText: 'Created',
+    headers: {},
+    data: { id: 'audience-new', name: audiencePayload.name, status: 'ACTIVE' },
+  }
+}
+assert.equal((await createAudience(audiencePayload)).id, 'audience-new')
+apiClient.defaults.adapter = async (config) => {
+  assert.equal(config.method, 'get')
+  assert.equal(config.url, '/v1/marketing/audiences/audience-a')
+  return {
+    config,
+    status: 200,
+    statusText: 'OK',
+    headers: {},
+    data: {
+      id: 'audience-a',
+      name: audiencePayload.name,
+      description: audiencePayload.description,
+      default_sender_name: audiencePayload.defaultSenderName,
+      default_sender_email: audiencePayload.defaultSenderEmail,
+      reply_to_email: audiencePayload.replyToEmail,
+    },
+  }
+}
+assert.equal(
+  (await getAudience('audience-a')).defaultSenderEmail,
+  'hello@murika.rw'
+)
+apiClient.defaults.adapter = async (config) => {
+  assert.equal(config.method, 'patch')
+  assert.equal(config.url, '/v1/marketing/audiences/audience-a')
+  assert.deepEqual(JSON.parse(String(config.data)), audiencePayload)
+  return { config, status: 200, statusText: 'OK', headers: {}, data: {} }
+}
+await updateAudience('audience-a', audiencePayload)
+apiClient.defaults.adapter = async (config) => {
+  assert.equal(config.method, 'get')
+  assert.equal(config.url, '/v1/marketing/audiences')
+  assert.deepEqual(config.params, { status: 'ACTIVE' })
+  return {
+    config,
+    status: 200,
+    statusText: 'OK',
+    headers: {},
+    data: [
+      {
+        id: 'audience-a',
+        name: 'Murika Creatives',
+        description: 'Contacts who opted in to updates.',
+        default_sender_name: 'Murika Team',
+        default_sender_email: 'hello@murika.rw',
+        reply_to_email: 'support@murika.rw',
+      },
+    ],
+  }
+}
+assert.deepEqual(await contactListApi.audiences(), [
+  {
+    id: 'audience-a',
+    name: 'Murika Creatives',
+    description: 'Contacts who opted in to updates.',
+    defaultSenderName: 'Murika Team',
+    defaultSenderEmail: 'hello@murika.rw',
+    replyToEmail: 'support@murika.rw',
+  },
+])
 let archiveFilter = ''
 apiClient.defaults.adapter = async (config) => {
   archiveFilter = String(config.params.archived)

@@ -125,6 +125,14 @@ export interface AudienceDTO extends Record<string, unknown> {
   updatedAt?: string
 }
 
+export interface CreateAudienceDTO {
+  name: string
+  description?: string
+  defaultSenderName: string
+  defaultSenderEmail: string
+  replyToEmail: string
+}
+
 export interface MarketingContactDTO extends Record<string, unknown> {
   id: string
   email?: string | null
