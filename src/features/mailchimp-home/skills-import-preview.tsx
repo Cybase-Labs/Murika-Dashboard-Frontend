@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import {
   ArrowLeft,
   CheckCircle2,
+  Clock3,
   MapPin,
   Search,
   Sparkles,
@@ -16,6 +17,7 @@ import {
   contactWriteError,
   type ExistingUserImportPayload,
 } from '@/api/contact-list'
+import { previewStats } from './import-preview'
 import {
   MARKETING_TAGS_QUERY_KEY,
   useAudienceSelection,
@@ -39,6 +41,16 @@ function total(row: Record<string, unknown>) {
   ])
     if (typeof row[key] === 'number') return row[key] as number
   return null
+}
+function formatImportDate(value: unknown) {
+  if (typeof value !== 'string' || !value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(date)
 }
 export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
   const { audiences, audienceId } = useAudienceSelection()
@@ -204,6 +216,16 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
   const rows = Array.isArray(rowsValue) ? rowsValue.map(object) : []
   const count = review ? total(review.data) : null
   const report = audit.data ?? result
+  const reportStatus = label(report?.status ?? report?.state).trim()
+  const normalizedStatus = reportStatus.toLocaleLowerCase()
+  const isComplete = ['complete', 'completed', 'success', 'succeeded'].includes(
+    normalizedStatus
+  )
+  const importStats = previewStats(report ?? {}, 4)
+  const createdAt = formatImportDate(
+    report?.createdAt ?? report?.created_at ?? report?.completedAt
+  )
+  const source = label(report?.source).trim()
   return (
     <section className='mc-app mc-skills-import'>
       <header>
@@ -236,40 +258,93 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
           ))}
         {error && <p role='alert'>{error}</p>}
         {result ? (
-          <section className='mc-skills-card'>
-            <h2>Import request completed</h2>
-            {importId && <p>Import reference: {importId}</p>}
-            {audit.isFetching && <p role='status'>Loading import result…</p>}
+          <section className='mc-skills-card mc-skills-completion'>
+            <header className='mc-skills-completion-header'>
+              <span className='mc-skills-completion-icon' aria-hidden='true'>
+                {isComplete ? <CheckCircle2 /> : <Clock3 />}
+              </span>
+              <div>
+                <span className='mc-skills-results-eyebrow'>
+                  Contact import
+                </span>
+                <h2>
+                  {isComplete ? 'Import complete' : 'Import request received'}
+                </h2>
+                <p>
+                  {isComplete
+                    ? 'Your matching contacts have been added to the audience.'
+                    : 'The import service accepted your request. Check the status below for updates.'}
+                </p>
+              </div>
+              <span
+                className={`mc-skills-status-badge${isComplete ? 'is-complete' : ''}`}
+              >
+                {reportStatus || 'Received'}
+              </span>
+            </header>
+            {audit.isFetching && (
+              <p className='mc-skills-audit-loading' role='status'>
+                Refreshing import details…
+              </p>
+            )}
             {audit.isError && (
-              <p role='alert'>
+              <p role='alert' className='mc-skills-audit-error'>
                 {contactReadError(audit.error)}{' '}
                 <button
-                  className='mc-button'
+                  className='mc-button mc-skills-audit-retry'
                   onClick={() => void audit.refetch()}
                 >
                   Retry result
                 </button>
               </p>
             )}
-            <dl>
-              {Object.entries(report ?? {})
-                .filter(
-                  ([, value]) =>
-                    typeof value === 'number' || typeof value === 'string'
-                )
-                .map(([key, value]) => (
-                  <div key={key}>
-                    <dt>{key.replace(/([A-Z])/g, ' $1')}</dt>
-                    <dd>{label(value)}</dd>
+            {importStats.length > 0 && (
+              <dl className='mc-skills-metrics mc-skills-completion-stats'>
+                {importStats.map((stat) => (
+                  <div key={stat.key}>
+                    <dt>{stat.label}</dt>
+                    <dd>{stat.value.toLocaleString()}</dd>
                   </div>
                 ))}
-            </dl>
-            <Link
-              className='mc-button mc-button-primary'
-              to='/mailchimp-dashboard/audience/contacts'
-            >
-              View contacts
-            </Link>
+              </dl>
+            )}
+            {(importId || source || createdAt) && (
+              <dl className='mc-skills-import-details'>
+                {importId && (
+                  <div>
+                    <dt>Import reference</dt>
+                    <dd>
+                      <code title={importId}>{importId}</code>
+                    </dd>
+                  </div>
+                )}
+                {source && (
+                  <div>
+                    <dt>Source</dt>
+                    <dd>
+                      {source === 'EXISTING_USERS' ? 'Murika users' : source}
+                    </dd>
+                  </div>
+                )}
+                {createdAt && (
+                  <div>
+                    <dt>Submitted</dt>
+                    <dd>{createdAt}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+            <div className='mc-skills-completion-actions'>
+              <Link
+                className='mc-button mc-button-primary'
+                to='/mailchimp-dashboard/audience/contacts'
+              >
+                View contacts
+              </Link>
+              <button className='mc-button' onClick={onExit}>
+                Done
+              </button>
+            </div>
           </section>
         ) : (
           <>
