@@ -127,10 +127,10 @@ export interface AudienceDTO extends Record<string, unknown> {
 
 export interface CreateAudienceDTO {
   name: string
-  description?: string
-  defaultSenderName: string
-  defaultSenderEmail: string
-  replyToEmail: string
+  description?: string | null
+  defaultSenderName?: string | null
+  defaultSenderEmail?: string | null
+  replyToEmail?: string | null
 }
 
 export interface MarketingContactDTO extends Record<string, unknown> {
