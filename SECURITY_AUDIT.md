@@ -2,6 +2,19 @@
 
 Audit date: 2026-10-20 (Africa/Kigali)
 
+## Follow-up remediation — 2026-11-25
+
+A fresh scan of the current working tree found two additional confirmed malicious artifacts:
+
+- `init` was a 32,905-byte obfuscated JavaScript payload (SHA-256 `3f6df462b2d0a69d8edce7d2b2d7e41a733b4c1cd7bd1a1aeeb7a082b7b311f3`). The `dev`, `dev:clean`, and `build` package scripts invoked it with Node before starting normal project commands.
+- `eslint.config.js` contained a second appended obfuscated JavaScript payload (infected-file SHA-256 `17c5c4cfc1fce49065878767cf27a486b1e3872bdd875a36f5c2b44404bd8756`). Loading ESLint executed this configuration file and therefore the appended payload.
+
+The payloads were removed from the working tree: `init` was deleted, `eslint.config.js` was restored to its legitimate configuration, and all `node init` hooks were removed from `package.json`. The repository's tracked-file and package-script security checks now pass, and a post-cleanup scan found no remaining current-tree obfuscation or dynamic-execution signatures outside the security scanners themselves.
+
+Commit `b8986c6` introduced `init`, the appended ESLint payload, and the execution hooks despite having a security-themed commit message. The malicious versions remain reachable in Git history and at the locally cached tips for `origin/HEAD`, `origin/develop`, `origin/lois`, `origin/mailchip`, `origin/main`, and `origin/staging`; those remote-tracking refs were not refreshed during this follow-up. The current remediation must be committed and propagated to active branches, and the historical cleanup guidance below still applies.
+
+Because ESLint was invoked from this checkout before the appended payload was discovered, the host must be treated as potentially compromised. Isolate and investigate the machine, rotate credentials accessible to it, and review relevant GitHub, CI/CD, deployment, cloud, and application audit logs. Repository cleanup alone cannot establish that the host is safe.
+
 ## Scope and limitations
 
 All local branches, tags, locally cached remote-tracking branches, and their reachable history were inspected without running package installation, lifecycle, build, startup, or suspicious payload commands. An authenticated `git fetch --all --tags` was attempted, but GitHub rejected the configured SSH key. Findings for `origin/*` therefore describe the locally cached refs and must be refreshed before any remote update or history rewrite.
