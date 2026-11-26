@@ -7,13 +7,48 @@ on:
       - 'docker-compose.staging.yml'
       - '.github/workflows/deploy-staging.yml'
 
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 env:
   REGISTRY: ghcr.io
   IMAGE_OWNER: cybase-labs
   APP_NAME: murika-dashboard-frontend
 
 jobs:
+  security:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out complete history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reject tracked environment files and private keys
+        run: bash scripts/security/check-tracked-sensitive-files.sh
+
+      - name: Detect suspicious package lifecycle changes
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            BEFORE_SHA=""
+          fi
+          node scripts/security/check-package-scripts.mjs "$BEFORE_SHA"
+
+      - name: Scan Git history with Gitleaks CLI
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo" \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo --gitleaks-ignore-path /repo/.gitleaksignore --redact --no-banner
+
   build-and-push:
+    needs: security
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -30,12 +65,24 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Validate production build configuration
+        env:
+          API_BASE_URL: ${{ secrets.VITE_PUBLIC_API_BASE_URL_PRODUCTION }}
+          API_FILE_URL: ${{ secrets.VITE_PUBLIC_API_FILE_URL_PRODUCTION }}
+          GOOGLE_CLIENT_ID: ${{ secrets.VITE_PUBLIC_GOOGLE_CLIENT_ID_PRODUCTION }}
+        run: |
+          test -n "$API_BASE_URL" || { echo "::error::Missing VITE_PUBLIC_API_BASE_URL_PRODUCTION"; exit 1; }
+          test -n "$API_FILE_URL" || { echo "::error::Missing VITE_PUBLIC_API_FILE_URL_PRODUCTION"; exit 1; }
+          test -n "$GOOGLE_CLIENT_ID" || { echo "::error::Missing VITE_PUBLIC_GOOGLE_CLIENT_ID_PRODUCTION"; exit 1; }
+
       - name: Build and Push Docker image
         uses: docker/build-push-action@v5
         with:
           context: .
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/${{ env.APP_NAME }}:production
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/${{ env.APP_NAME }}:production
+            ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/${{ env.APP_NAME }}:${{ github.sha }}
           build-args: |
             NODE_ENV=production
             VITE_PUBLIC_API_BASE_URL=${{ secrets.VITE_PUBLIC_API_BASE_URL_PRODUCTION }}
@@ -45,10 +92,23 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
-      # 1. Checkout the repo so the runner has access to project files 
+      # 1. Checkout the repo so the runner has access to project files
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Validate production deployment configuration
+        env:
+          VPS_HOST: ${{ secrets.PRODUCTION_VPS_HOST }}
+          VPS_USER: ${{ secrets.PRODUCTION_VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.PRODUCTION_VPS_SSH_KEY }}
+        run: |
+          test -n "$VPS_HOST" || { echo "::error::Missing PRODUCTION_VPS_HOST"; exit 1; }
+          test -n "$VPS_USER" || { echo "::error::Missing PRODUCTION_VPS_USER"; exit 1; }
+          test -n "$VPS_SSH_KEY" || { echo "::error::Missing PRODUCTION_VPS_SSH_KEY"; exit 1; }
 
       # 1. Rename the file locally to the desired target name
       - name: Rename Docker Compose file
@@ -67,11 +127,17 @@ jobs:
       # 3. SSH into VPS and deploy
       - name: Deploy to VPS
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
         with:
           host: ${{ secrets.PRODUCTION_VPS_HOST }}
           username: ${{ secrets.PRODUCTION_VPS_USER }}
           key: ${{ secrets.PRODUCTION_VPS_SSH_KEY }}
+          envs: GHCR_TOKEN,GHCR_USER
           script: |
+            set -eu
+
             # The docker compose will automatically use .env file in /opt/murika/production
 
             # Navigate to project folder
@@ -81,13 +147,25 @@ jobs:
             docker network inspect web_net >/dev/null 2>&1 || docker network create web_net --driver bridge --opt com.docker.network.driver.mtu=1400
 
             # Log in to Registry
-            echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
 
             # Pull latest images
             docker compose -f docker-compose-dashboard.prod.yml pull
 
             # Restart services (Updates images + Maintains scaling)
             docker compose -p production-murika-dashboard-frontend -f docker-compose-dashboard.prod.yml up -d --remove-orphans
-            
+
+            # Confirm the new frontend serves HTTP before reporting success
+            attempt=1
+            until docker compose -p production-murika-dashboard-frontend -f docker-compose-dashboard.prod.yml exec -T prod-murika-dashboard-frontend curl -fsS http://localhost/ >/dev/null; do
+              if [ "$attempt" -ge 12 ]; then
+                docker compose -p production-murika-dashboard-frontend -f docker-compose-dashboard.prod.yml ps
+                docker compose -p production-murika-dashboard-frontend -f docker-compose-dashboard.prod.yml logs --tail=100 prod-murika-dashboard-frontend
+                exit 1
+              fi
+              attempt=$((attempt + 1))
+              sleep 5
+            done
+
             # Cleanup unused images
             docker image prune -f
