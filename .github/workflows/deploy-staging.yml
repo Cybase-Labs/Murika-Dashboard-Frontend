@@ -117,8 +117,8 @@ jobs:
           VPS_HOST: ${{ secrets.STAGING_VPS_HOST }}
           VPS_PORT: ${{ secrets.STAGING_VPS_PORT || '22' }}
         run: |
-          if ! timeout 15 bash -c 'exec 3<>"/dev/tcp/$VPS_HOST/$VPS_PORT"'; then
-            echo "::error::Cannot reach the staging VPS SSH port. Check STAGING_VPS_HOST, STAGING_VPS_PORT, and the VPS/provider firewall."
+          if ! timeout 20 ssh-keyscan -T 15 -p "$VPS_PORT" "$VPS_HOST" >/dev/null 2>&1; then
+            echo "::error::The staging VPS did not return an SSH host key. Check STAGING_VPS_HOST, STAGING_VPS_PORT, sshd, and the VPS/provider firewall."
             exit 1
           fi
 
@@ -128,7 +128,7 @@ jobs:
 
       # 2. Copy the docker-compose file to the VPS (Overwrites existing)
       - name: Copy docker-compose file via SCP
-        uses: appleboy/scp-action@v0.1.7
+        uses: appleboy/scp-action@v1.0.0
         with:
           host: ${{ secrets.STAGING_VPS_HOST }}
           port: ${{ secrets.STAGING_VPS_PORT || '22' }}
@@ -140,7 +140,7 @@ jobs:
 
       # 3. SSH into VPS and deploy
       - name: Deploy to VPS
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@v1.2.5
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_USER: ${{ github.actor }}
