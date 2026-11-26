@@ -10,13 +10,16 @@ export type CreateMailchimpContactInput = {
   email: string
   firstName?: string
   lastName?: string
-  audienceId?: string
+  audienceId: string
 }
 
 export type CreateMailchimpTagInput = {
   name: string
-  audienceId?: string
+  audienceId: string
 }
+
+const MARKETING_API_URL = '/v1/marketing'
+const DEFAULT_AUDIENCE_NAME = 'Murika audience'
 
 type ApiEnvelope<T> = {
   data?: T
@@ -38,9 +41,32 @@ function unwrapData<T>(responseData: T | ApiEnvelope<T>): T {
 export async function getMailchimpAudiences() {
   const response = await apiClient.get<
     MailchimpAudience[] | ApiEnvelope<MailchimpAudience[]>
-  >('/v1/mailchimp/audiences')
+  >(`${MARKETING_API_URL}/audiences`, {
+    params: { status: 'ACTIVE' },
+  })
 
   return unwrapData(response.data)
+}
+
+export async function getOrCreateMailchimpAudienceId(
+  selectedAudienceId: string,
+  audiences: MailchimpAudience[]
+) {
+  const existingAudienceId = selectedAudienceId || audiences[0]?.id
+  if (existingAudienceId) return existingAudienceId
+
+  const response = await apiClient.post<
+    MailchimpAudience | ApiEnvelope<MailchimpAudience>
+  >(`${MARKETING_API_URL}/audiences`, {
+    name: DEFAULT_AUDIENCE_NAME,
+  })
+  const audience = unwrapData(response.data)
+
+  if (!audience?.id) {
+    throw new Error('The audience was created without returning its ID.')
+  }
+
+  return audience.id
 }
 
 export async function createMailchimpContact(
@@ -50,17 +76,18 @@ export async function createMailchimpContact(
     email: input.email.trim(),
     ...(input.firstName?.trim() ? { firstName: input.firstName.trim() } : {}),
     ...(input.lastName?.trim() ? { lastName: input.lastName.trim() } : {}),
-    ...(input.audienceId ? { audienceId: input.audienceId } : {}),
   }
 
-  return apiClient.post('/v1/mailchimp/contacts', payload)
+  return apiClient.post(`${MARKETING_API_URL}/contacts`, payload, {
+    params: { audienceId: input.audienceId },
+  })
 }
 
 export async function createMailchimpTag(input: CreateMailchimpTagInput) {
   const payload = {
     name: input.name.trim(),
-    ...(input.audienceId ? { audienceId: input.audienceId } : {}),
+    audienceId: input.audienceId,
   }
 
-  return apiClient.post('/v1/mailchimp/tags', payload)
+  return apiClient.post(`${MARKETING_API_URL}/tags`, payload)
 }

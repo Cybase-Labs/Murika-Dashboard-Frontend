@@ -1,7 +1,12 @@
 import { useState, type FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { LoaderCircle, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
-import { createMailchimpContact, type MailchimpAudience } from '@/api/mailchimp'
+import {
+  createMailchimpContact,
+  getOrCreateMailchimpAudienceId,
+  type MailchimpAudience,
+} from '@/api/mailchimp'
 import { handleServerError } from '@/lib/handle-server-error'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,7 +27,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-const DEFAULT_AUDIENCE_VALUE = '__default_audience__'
+const AUTOMATIC_AUDIENCE_VALUE = '__automatic_audience__'
 
 type CreateContactDialogProps = {
   audiences: MailchimpAudience[]
@@ -42,6 +47,7 @@ export function CreateContactDialog({
   const [lastName, setLastName] = useState('')
   const [audienceId, setAudienceId] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const queryClient = useQueryClient()
 
   const reset = () => {
     setEmail('')
@@ -60,11 +66,18 @@ export function CreateContactDialog({
     setSubmitting(true)
 
     try {
+      const targetAudienceId = await getOrCreateMailchimpAudienceId(
+        audienceId,
+        audiences
+      )
       await createMailchimpContact({
         email,
         firstName,
         lastName,
-        audienceId: audienceId || undefined,
+        audienceId: targetAudienceId,
+      })
+      await queryClient.invalidateQueries({
+        queryKey: ['mailchimp', 'audiences'],
       })
       toast.success('Contact created successfully')
       reset()
@@ -85,7 +98,8 @@ export function CreateContactDialog({
             Add contact
           </DialogTitle>
           <DialogDescription>
-            Add a contact to Mailchimp. Choosing an audience is optional.
+            Add a contact to Mailchimp. Murika will select or create an audience
+            if you leave it unchanged.
           </DialogDescription>
         </DialogHeader>
 
@@ -126,17 +140,17 @@ export function CreateContactDialog({
           <div className='space-y-2'>
             <Label>Audience (optional)</Label>
             <Select
-              value={audienceId || DEFAULT_AUDIENCE_VALUE}
+              value={audienceId || AUTOMATIC_AUDIENCE_VALUE}
               onValueChange={(value) =>
-                setAudienceId(value === DEFAULT_AUDIENCE_VALUE ? '' : value)
+                setAudienceId(value === AUTOMATIC_AUDIENCE_VALUE ? '' : value)
               }
             >
               <SelectTrigger className='w-full'>
-                <SelectValue placeholder='Use default audience' />
+                <SelectValue placeholder='Select automatically' />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={DEFAULT_AUDIENCE_VALUE}>
-                  Use default audience
+                <SelectItem value={AUTOMATIC_AUDIENCE_VALUE}>
+                  Select automatically
                 </SelectItem>
                 {audiences.map((audience) => (
                   <SelectItem key={audience.id} value={audience.id}>
@@ -147,8 +161,10 @@ export function CreateContactDialog({
             </Select>
             <p className='text-xs text-muted-foreground'>
               {audiencesLoading
-                ? 'Loading audiences… You can still submit using the default.'
-                : 'Leave this unchanged to let the server use the default audience.'}
+                ? 'Loading audiences… You can still submit.'
+                : audiences.length === 0
+                  ? 'A Murika audience will be created automatically.'
+                  : `Leave this unchanged to use ${audiences[0].name}.`}
             </p>
           </div>
 

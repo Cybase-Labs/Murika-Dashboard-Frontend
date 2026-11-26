@@ -1,7 +1,12 @@
 import { useState, type FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { LoaderCircle, Tag } from 'lucide-react'
 import { toast } from 'sonner'
-import { createMailchimpTag, type MailchimpAudience } from '@/api/mailchimp'
+import {
+  createMailchimpTag,
+  getOrCreateMailchimpAudienceId,
+  type MailchimpAudience,
+} from '@/api/mailchimp'
 import { handleServerError } from '@/lib/handle-server-error'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,7 +27,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-const DEFAULT_AUDIENCE_VALUE = '__default_audience__'
+const AUTOMATIC_AUDIENCE_VALUE = '__automatic_audience__'
 
 type CreateTagDialogProps = {
   audiences: MailchimpAudience[]
@@ -40,6 +45,7 @@ export function CreateTagDialog({
   const [name, setName] = useState('')
   const [audienceId, setAudienceId] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const queryClient = useQueryClient()
 
   const reset = () => {
     setName('')
@@ -56,9 +62,16 @@ export function CreateTagDialog({
     setSubmitting(true)
 
     try {
+      const targetAudienceId = await getOrCreateMailchimpAudienceId(
+        audienceId,
+        audiences
+      )
       await createMailchimpTag({
         name,
-        audienceId: audienceId || undefined,
+        audienceId: targetAudienceId,
+      })
+      await queryClient.invalidateQueries({
+        queryKey: ['mailchimp', 'audiences'],
       })
       toast.success('Tag created successfully')
       reset()
@@ -79,7 +92,8 @@ export function CreateTagDialog({
             Create tag
           </DialogTitle>
           <DialogDescription>
-            Create a Mailchimp tag. Choosing an audience is optional.
+            Create a Mailchimp tag. Murika will select or create an audience if
+            you leave it unchanged.
           </DialogDescription>
         </DialogHeader>
 
@@ -98,17 +112,17 @@ export function CreateTagDialog({
           <div className='space-y-2'>
             <Label>Audience (optional)</Label>
             <Select
-              value={audienceId || DEFAULT_AUDIENCE_VALUE}
+              value={audienceId || AUTOMATIC_AUDIENCE_VALUE}
               onValueChange={(value) =>
-                setAudienceId(value === DEFAULT_AUDIENCE_VALUE ? '' : value)
+                setAudienceId(value === AUTOMATIC_AUDIENCE_VALUE ? '' : value)
               }
             >
               <SelectTrigger className='w-full'>
-                <SelectValue placeholder='Use default audience' />
+                <SelectValue placeholder='Select automatically' />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={DEFAULT_AUDIENCE_VALUE}>
-                  Use default audience
+                <SelectItem value={AUTOMATIC_AUDIENCE_VALUE}>
+                  Select automatically
                 </SelectItem>
                 {audiences.map((audience) => (
                   <SelectItem key={audience.id} value={audience.id}>
@@ -119,8 +133,10 @@ export function CreateTagDialog({
             </Select>
             <p className='text-xs text-muted-foreground'>
               {audiencesLoading
-                ? 'Loading audiences… You can still submit using the default.'
-                : 'Leave this unchanged to let the server use the default audience.'}
+                ? 'Loading audiences… You can still submit.'
+                : audiences.length === 0
+                  ? 'A Murika audience will be created automatically.'
+                  : `Leave this unchanged to use ${audiences[0].name}.`}
             </p>
           </div>
 
