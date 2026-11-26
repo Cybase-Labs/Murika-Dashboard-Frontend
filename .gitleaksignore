@@ -1,0 +1,7 @@
+# Historical browser localStorage identifiers; these are not credentials.
+bdf651e12f312cd9afd4c005fb744a7d98d91af7:src/features/mailchimp-home/storage.ts:generic-api-key:4
+a049fc0d150161295b4fba75123809643d817737:src/features/mailchimp-home/storage.ts:generic-api-key:4
+8b177a69f009cb718ddafafead706fa989162d16:src/features/mailchimp-home/storage.ts:generic-api-key:4
+8b177a69f009cb718ddafafead706fa989162d16:src/features/mailchimp-home/storage.ts:generic-api-key:6
+8f0b4c59e50cf6f4b83dd4f071637073896a0ede:src/features/mailchimp-home/storage.ts:generic-api-key:4
+8f0b4c59e50cf6f4b83dd4f071637073896a0ede:src/features/mailchimp-home/storage.ts:generic-api-key:6

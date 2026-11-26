@@ -15,6 +15,10 @@ Commit `b8986c6` introduced `init`, the appended ESLint payload, and the executi
 
 Because ESLint was invoked from this checkout before the appended payload was discovered, the host must be treated as potentially compromised. Isolate and investigate the machine, rotate credentials accessible to it, and review relevant GitHub, CI/CD, deployment, cloud, and application audit logs. Repository cleanup alone cannot establish that the host is safe.
 
+### Gitleaks false-positive review — 2026-11-26
+
+The six `generic-api-key` findings reported for historical versions of `src/features/mailchimp-home/storage.ts` were reviewed and reproduced with the CI-pinned Gitleaks v8.30.1 scanner. They are browser `localStorage` identifiers (`murika-campaigns-v2` and `murika-audience-tags-v1`), not credentials. Only the six exact historical fingerprints are recorded in `.gitleaksignore`; the generic API-key rule remains enabled for every other finding. The workflow references that ignore file explicitly, and the resulting full-history scan inspected 209 commits and reported no leaks.
+
 ## Scope and limitations
 
 All local branches, tags, locally cached remote-tracking branches, and their reachable history were inspected without running package installation, lifecycle, build, startup, or suspicious payload commands. An authenticated `git fetch --all --tags` was attempted, but GitHub rejected the configured SSH key. Findings for `origin/*` therefore describe the locally cached refs and must be refreshed before any remote update or history rewrite.
