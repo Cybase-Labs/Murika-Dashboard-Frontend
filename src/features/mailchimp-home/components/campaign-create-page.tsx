@@ -139,6 +139,7 @@ export function CampaignCreatePage({
   const [campaignName, setCampaignName] = useState(createDefaultCampaignName)
   const [senderName, setSenderName] = useState('')
   const [senderEmail, setSenderEmail] = useState('')
+  const [showValidation, setShowValidation] = useState(false)
   const defaultAudience = audiences[0] ?? null
   const formIsValid = Boolean(
     campaignName.trim() && senderName.trim() && isValidEmail(senderEmail)
@@ -159,6 +160,7 @@ export function CampaignCreatePage({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setShowValidation(true)
     if (!formIsValid || submitting) return
 
     onBegin({
@@ -193,7 +195,12 @@ export function CampaignCreatePage({
           </div>
         </header>
 
-        <form onSubmit={handleSubmit} className='space-y-8' autoComplete='off'>
+        <form
+          onSubmit={handleSubmit}
+          className='space-y-8'
+          autoComplete='off'
+          noValidate
+        >
           <fieldset>
             <legend className='mb-3 text-sm font-medium'>Email type</legend>
             <div
@@ -259,7 +266,7 @@ export function CampaignCreatePage({
                 autoComplete='off'
                 disabled={submitting}
                 aria-describedby='campaign-name-help'
-                required
+                aria-invalid={showValidation && !campaignName.trim()}
               />
               <p
                 id='campaign-name-help'
@@ -267,6 +274,11 @@ export function CampaignCreatePage({
               >
                 Only your team sees this name. You can change it later.
               </p>
+              {showValidation && !campaignName.trim() && (
+                <p role='alert' className='text-sm text-destructive'>
+                  Enter an internal campaign name.
+                </p>
+              )}
             </div>
 
             <fieldset className='max-w-2xl space-y-3'>
@@ -285,8 +297,13 @@ export function CampaignCreatePage({
                     placeholder='e.g. Murika Team'
                     autoComplete='off'
                     disabled={submitting}
-                    required
+                    aria-invalid={showValidation && !senderName.trim()}
                   />
+                  {showValidation && !senderName.trim() && (
+                    <p role='alert' className='text-xs text-destructive'>
+                      Enter the sender name.
+                    </p>
+                  )}
                 </div>
                 <div className='space-y-2'>
                   <Label htmlFor='campaign-sender-email'>From email</Label>
@@ -300,20 +317,22 @@ export function CampaignCreatePage({
                     disabled={submitting}
                     aria-describedby='campaign-sender-email-help'
                     aria-invalid={
-                      senderEmail.length > 0 && !isValidEmail(senderEmail)
+                      (showValidation || senderEmail.length > 0) &&
+                      !isValidEmail(senderEmail)
                     }
-                    required
                   />
                   <p
                     id='campaign-sender-email-help'
                     className={cn(
                       'text-xs',
-                      senderEmail.length > 0 && !isValidEmail(senderEmail)
+                      (showValidation || senderEmail.length > 0) &&
+                        !isValidEmail(senderEmail)
                         ? 'text-destructive'
                         : 'text-muted-foreground'
                     )}
                   >
-                    {senderEmail.length > 0 && !isValidEmail(senderEmail)
+                    {(showValidation || senderEmail.length > 0) &&
+                    !isValidEmail(senderEmail)
                       ? 'Enter a complete email address.'
                       : 'Use an address verified by the marketing service.'}
                   </p>
@@ -327,11 +346,7 @@ export function CampaignCreatePage({
               )}
             </fieldset>
 
-            <Button
-              type='submit'
-              size='lg'
-              disabled={submitting || loadingAudiences || !formIsValid}
-            >
+            <Button type='submit' size='lg' disabled={submitting}>
               {submitting ? (
                 <LoaderCircle className='animate-spin' aria-hidden='true' />
               ) : (

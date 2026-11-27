@@ -1777,25 +1777,6 @@ export function MailchimpHome() {
                 const template = await getTemplate(id)
                 return template ? toEmailTemplate(template) : null
               }}
-              onCreateFromScratch={
-                selectedCampaign
-                  ? () => {
-                      const nextCampaign = withCampaignPatch(
-                        getCurrentCampaign(selectedCampaign),
-                        {
-                          templateId: 'custom',
-                        }
-                      )
-                      updateCampaignDraft(selectedCampaign.id, nextCampaign)
-                      saveMutation.mutate({
-                        campaign: nextCampaign,
-                        successMessage: 'Blank email ready',
-                        afterSave: () =>
-                          goTo('campaigns', 'editor', selectedCampaign.id),
-                      })
-                    }
-                  : undefined
-              }
               onBack={() =>
                 selectedCampaign
                   ? goTo('campaigns', 'editor', selectedCampaign.id)

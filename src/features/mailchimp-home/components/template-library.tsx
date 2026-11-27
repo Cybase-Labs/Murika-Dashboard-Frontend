@@ -38,7 +38,6 @@ type TemplateLibraryProps = {
   onUpdateTemplate: (template: EmailTemplate) => Promise<void>
   onDeleteTemplate: (template: EmailTemplate) => Promise<void>
   onGetTemplate: (id: string) => Promise<EmailTemplate | null>
-  onCreateFromScratch?: () => void
   onBack: () => void
   loading?: boolean
   error?: boolean
@@ -140,7 +139,6 @@ export function TemplateLibrary({
   onUpdateTemplate,
   onDeleteTemplate,
   onGetTemplate,
-  onCreateFromScratch,
   onBack,
   loading = false,
   error = false,
@@ -278,16 +276,14 @@ export function TemplateLibrary({
             </div>
           </div>
           <div className='flex flex-wrap gap-2'>
-            {onCreateFromScratch && (
-              <Button
-                type='button'
-                variant='outline'
-                onClick={onCreateFromScratch}
-              >
-                <Mail />
-                Blank email
-              </Button>
-            )}
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => setEditingTemplate('new')}
+            >
+              <Mail />
+              Create from scratch
+            </Button>
             <Button type='button' onClick={() => setEditingTemplate('new')}>
               <Plus />
               Create template
@@ -410,25 +406,14 @@ export function TemplateLibrary({
                 ? 'Choose a template for this campaign and it will appear here.'
                 : 'Try another search or category, or create a new template.'}
             </p>
-            {onCreateFromScratch ? (
-              <Button
-                type='button'
-                variant='outline'
-                className='mt-5'
-                onClick={onCreateFromScratch}
-              >
-                Create from scratch
-              </Button>
-            ) : (
-              <Button
-                type='button'
-                className='mt-5'
-                onClick={() => setEditingTemplate('new')}
-              >
-                <Plus />
-                Create template
-              </Button>
-            )}
+            <Button
+              type='button'
+              className='mt-5'
+              onClick={() => setEditingTemplate('new')}
+            >
+              <Plus />
+              Create from scratch
+            </Button>
           </div>
         ) : null}
       </div>
