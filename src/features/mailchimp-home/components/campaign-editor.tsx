@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
   CalendarClock,
@@ -38,10 +38,19 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import type { Campaign, CampaignAudience } from '../types'
+import { TemplateDocumentPreview } from './template-builder'
 
 type CampaignEditorProps = {
   campaign: Campaign
@@ -56,10 +65,12 @@ type CampaignEditorProps = {
   saving?: boolean
   sending?: boolean
   scheduling?: boolean
+  testing?: boolean
   onUpdate: (patch: Partial<Campaign>) => void
   onSave: () => void
   onSend: () => void
   onSchedule: () => void
+  onSendTest: (email: string) => void
   onChooseTemplate: () => void
   onBack: () => void
   onOpenSettings: () => void
@@ -166,6 +177,7 @@ function EditorSection({
 
 function EmailPreview({ campaign }: { campaign: Campaign }) {
   const hasBody = campaign.body.trim().length > 0
+  const hasTemplate = Boolean(campaign.templateBlocks?.length)
 
   return (
     <Card className='overflow-hidden py-0 shadow-none'>
@@ -225,7 +237,9 @@ function EmailPreview({ campaign }: { campaign: Campaign }) {
               </div>
             </div>
 
-            {hasBody ? (
+            {hasTemplate ? (
+              <TemplateDocumentPreview blocks={campaign.templateBlocks!} />
+            ) : hasBody ? (
               <p className='text-sm leading-6 whitespace-pre-wrap text-slate-700 dark:text-slate-300'>
                 {campaign.body}
               </p>
@@ -258,10 +272,12 @@ export function CampaignEditor({
   saving = false,
   sending = false,
   scheduling = false,
+  testing = false,
   onUpdate,
   onSave,
   onSend,
   onSchedule,
+  onSendTest,
   onChooseTemplate,
   onBack,
   onOpenSettings,
@@ -269,7 +285,17 @@ export function CampaignEditor({
   onReloadTags,
 }: CampaignEditorProps) {
   const [openSection, setOpenSection] = useState<EditorSectionKey | null>(null)
-  const [campaignName, setCampaignName] = useState(campaign.name)
+  const [testDialogOpen, setTestDialogOpen] = useState(false)
+  const [testEmail, setTestEmail] = useState('')
+  const [campaignNameDraft, setCampaignNameDraft] = useState({
+    campaignId: campaign.id,
+    value: campaign.name,
+  })
+  const campaignName =
+    campaignNameDraft.campaignId === campaign.id
+      ? campaignNameDraft.value
+      : campaign.name
+  const [currentTime] = useState(() => Date.now())
   const [targetMode, setTargetMode] = useState<
     'segment' | 'pasted' | 'contacts' | 'prebuilt' | 'segments' | 'tags' | null
   >(null)
@@ -290,13 +316,9 @@ export function CampaignEditor({
     tags: false,
   })
 
-  useEffect(() => {
-    setCampaignName(campaign.name)
-  }, [campaign.id, campaign.name])
-
   function commitCampaignName() {
     const normalizedName = campaignName.trim() || 'Untitled campaign'
-    setCampaignName(normalizedName)
+    setCampaignNameDraft({ campaignId: campaign.id, value: normalizedName })
     if (normalizedName !== campaign.name) onUpdate({ name: normalizedName })
   }
 
@@ -337,7 +359,7 @@ export function CampaignEditor({
   const scheduledTimeValid = Boolean(
     scheduledDate &&
     !Number.isNaN(scheduledDate.getTime()) &&
-    scheduledDate.getTime() > Date.now()
+    scheduledDate.getTime() > currentTime
   )
   const sendTimeComplete = !hasScheduledTime || scheduledTimeValid
   const contentComplete = campaign.body.trim().length > 0
@@ -347,7 +369,7 @@ export function CampaignEditor({
     subjectComplete &&
     contentComplete &&
     sendTimeComplete
-  const actionPending = saving || sending || scheduling
+  const actionPending = saving || sending || scheduling || testing
   const deliveryPending = hasScheduledTime ? scheduling : sending
   const completionSteps = [
     audienceComplete,
@@ -461,7 +483,12 @@ export function CampaignEditor({
             <Input
               aria-label='Campaign name'
               value={campaignName}
-              onChange={(event) => setCampaignName(event.target.value)}
+              onChange={(event) =>
+                setCampaignNameDraft({
+                  campaignId: campaign.id,
+                  value: event.target.value,
+                })
+              }
               onBlur={commitCampaignName}
               placeholder='Untitled campaign'
               maxLength={150}
@@ -486,6 +513,15 @@ export function CampaignEditor({
             disabled={actionPending}
           >
             <Settings2 />
+          </Button>
+          <Button
+            type='button'
+            variant='outline'
+            disabled={actionPending || !contentComplete}
+            onClick={() => setTestDialogOpen(true)}
+          >
+            {testing ? <LoaderCircle className='animate-spin' /> : <Mail />}
+            <span className='hidden sm:inline'>Send test</span>
           </Button>
           <Button
             type='button'
@@ -1442,7 +1478,11 @@ export function CampaignEditor({
                         id='campaign-body'
                         value={campaign.body}
                         onChange={(event) =>
-                          onUpdate({ body: event.target.value })
+                          onUpdate({
+                            body: event.target.value,
+                            emailHtml: undefined,
+                            templateBlocks: undefined,
+                          })
                         }
                         placeholder='Write the message you want to share with your audience…'
                         className='min-h-44 resize-y leading-6'
@@ -1526,6 +1566,50 @@ export function CampaignEditor({
           </aside>
         </div>
       </div>
+
+      <Dialog open={testDialogOpen} onOpenChange={setTestDialogOpen}>
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle>Send a test email</DialogTitle>
+            <DialogDescription>
+              Save the latest campaign content and send a preview to one email
+              address.
+            </DialogDescription>
+          </DialogHeader>
+          <div className='space-y-2'>
+            <Label htmlFor='campaign-test-email'>Email address</Label>
+            <Input
+              id='campaign-test-email'
+              type='email'
+              value={testEmail}
+              onChange={(event) => setTestEmail(event.target.value)}
+              placeholder='you@example.com'
+              autoFocus
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => setTestDialogOpen(false)}
+              disabled={testing}
+            >
+              Cancel
+            </Button>
+            <Button
+              type='button'
+              disabled={testing || !isValidEmail(testEmail)}
+              onClick={() => {
+                onSendTest(testEmail.trim())
+                setTestDialogOpen(false)
+              }}
+            >
+              {testing && <LoaderCircle className='animate-spin' />}
+              Send test
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

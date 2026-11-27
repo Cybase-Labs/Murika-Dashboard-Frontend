@@ -31,6 +31,7 @@ import {
 } from 'recharts'
 import { toast } from 'sonner'
 import {
+  createAudience,
   createCampaign,
   createTemplate,
   deleteCampaign,
@@ -45,6 +46,7 @@ import {
   listTemplates,
   scheduleCampaign,
   sendCampaign,
+  sendCampaignTest,
   updateCampaign as updateCampaignApi,
   updateTemplate,
 } from '@/api/campaigns'
@@ -105,6 +107,13 @@ import { CampaignEditor } from './components/campaign-editor'
 import { CampaignsPage } from './components/campaigns-page'
 import { TemplateLibrary } from './components/template-library'
 import './mailchimp.css'
+import {
+  firstTemplateHeading,
+  firstTemplateParagraph,
+  normalizeTemplateBlocks,
+  renderTemplateHtml,
+  renderTemplatePlainText,
+} from './template-document'
 import type {
   Campaign,
   CampaignCreateInput,
@@ -146,6 +155,20 @@ function toEmailTemplate(template: EmailTemplateDTO): EmailTemplate {
   const responseString = (key: string) =>
     typeof template[key] === 'string' ? (template[key] as string) : undefined
   const category = template.category || 'Custom'
+  const fallbackHeadline =
+    responseString('headline') || editorString('headline') || template.name
+  const fallbackBody =
+    responseString('body') ||
+    template.plainText ||
+    responseString('text') ||
+    editorString('body') ||
+    ''
+  const blocks = normalizeTemplateBlocks(
+    editor.blocks,
+    fallbackHeadline,
+    fallbackBody
+  )
+  const plainText = template.plainText || renderTemplatePlainText(blocks)
 
   return {
     id: template.id,
@@ -161,48 +184,33 @@ function toEmailTemplate(template: EmailTemplateDTO): EmailTemplate {
       responseString('eyebrow') ||
       editorString('eyebrow') ||
       category.toUpperCase(),
-    headline:
-      responseString('headline') || editorString('headline') || template.name,
-    body:
-      responseString('body') ||
-      template.plainText ||
-      responseString('text') ||
-      editorString('body') ||
-      '',
+    headline: firstTemplateHeading(blocks),
+    body: firstTemplateParagraph(blocks) || plainText,
     accent:
       responseString('accent') ||
       editorString('accent') ||
       TEMPLATE_ACCENTS[Math.abs(template.id.length) % TEMPLATE_ACCENTS.length],
+    blocks,
+    html: template.html || renderTemplateHtml(blocks),
+    plainText,
   }
 }
 
-function escapeTemplateHtml(value: string) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;')
-}
-
 function toTemplateDto(template: Omit<EmailTemplate, 'id'>): CreateTemplateDTO {
-  const headline = template.headline.trim()
-  const body = template.body.trim()
   return {
     name: template.name.trim(),
     category: template.category.trim() || 'CUSTOM',
     folder: template.folder?.trim() || 'Templates',
     format: template.format ?? 'DESIGN',
     editorJson: {
-      version: 1,
+      version: 2,
       description: template.description,
       eyebrow: template.eyebrow,
-      headline,
-      body,
       accent: template.accent,
+      blocks: template.blocks,
     },
-    html: `<h1>${escapeTemplateHtml(headline)}</h1><p>${escapeTemplateHtml(body).replace(/\n/g, '<br />')}</p>`,
-    plainText: `${headline}\n\n${body}`,
+    html: template.html || renderTemplateHtml(template.blocks),
+    plainText: template.plainText || renderTemplatePlainText(template.blocks),
   }
 }
 
@@ -1115,12 +1123,16 @@ export function MailchimpHome() {
       null
     )
   }, [audiences, campaignDetailQuery.data, search.campaignId, serverCampaigns])
-  const selectedCampaign = selectedServerCampaign
-    ? {
-        ...selectedServerCampaign,
-        ...campaignOverrides[selectedServerCampaign.id],
-      }
-    : null
+  const selectedCampaign = useMemo(
+    () =>
+      selectedServerCampaign
+        ? {
+            ...selectedServerCampaign,
+            ...campaignOverrides[selectedServerCampaign.id],
+          }
+        : null,
+    [campaignOverrides, selectedServerCampaign]
+  )
   const campaignTagsQuery = useMarketingTags(
     selectedCampaign?.audienceId,
     Boolean(selectedCampaign)
@@ -1179,10 +1191,30 @@ export function MailchimpHome() {
   }
 
   const createMutation = useMutation({
-    mutationFn: async (input: CampaignCreateInput) => ({
-      input,
-      campaign: await createCampaign(toCreateCampaignDto(input)),
-    }),
+    mutationFn: async (input: CampaignCreateInput) => {
+      let audienceId = input.audienceId || audiences[0]?.id
+
+      if (!audienceId) {
+        const audience = await createAudience({
+          name: `Campaign audience ${new Date().toLocaleDateString()}`,
+          description: 'Default audience created while starting a campaign.',
+          defaultSenderName: input.senderName,
+          defaultSenderEmail: input.senderEmail,
+          replyToEmail: input.senderEmail,
+        })
+        if (!audience) {
+          throw new TypeError('Murika did not return the new audience')
+        }
+        audienceId = audience.id
+        await queryClient.invalidateQueries({ queryKey: AUDIENCES_QUERY_KEY })
+      }
+
+      const resolvedInput = { ...input, audienceId }
+      return {
+        input: resolvedInput,
+        campaign: await createCampaign(toCreateCampaignDto(resolvedInput)),
+      }
+    },
     onSuccess: async ({ campaign, input }) => {
       if (campaign) {
         queryClient.setQueryData(campaignDetailQueryKey(campaign.id), campaign)
@@ -1207,6 +1239,7 @@ export function MailchimpHome() {
       toast.success('Campaign draft created')
       goTo('campaigns', created ? 'editor' : 'overview', created?.id)
     },
+    onError: () => toast.error('Campaign could not be created'),
   })
 
   const saveMutation = useMutation({
@@ -1232,6 +1265,27 @@ export function MailchimpHome() {
       if (variables.successMessage) toast.success(variables.successMessage)
       variables.afterSave?.()
     },
+  })
+
+  const testMutation = useMutation({
+    mutationFn: async ({
+      campaign,
+      email,
+    }: {
+      campaign: Campaign
+      email: string
+    }) => {
+      await updateCampaignApi(campaign.id, toUpdateCampaignDto(campaign))
+      return sendCampaignTest(campaign.id, { email })
+    },
+    onSuccess: async (_result, variables) => {
+      clearCampaignOverride(variables.campaign.id)
+      await queryClient.invalidateQueries({
+        queryKey: campaignDetailQueryKey(variables.campaign.id),
+      })
+      toast.success(`Test email sent to ${variables.email}`)
+    },
+    onError: () => toast.error('Test email could not be sent'),
   })
 
   const createTemplateMutation = useMutation({
@@ -1436,7 +1490,9 @@ export function MailchimpHome() {
     const currentCampaign = getCurrentCampaign(selectedCampaign)
     const nextCampaign = withCampaignPatch(currentCampaign, {
       templateId: template.id,
-      body: currentCampaign.body.trim() ? currentCampaign.body : template.body,
+      body: template.plainText || template.body,
+      emailHtml: template.html,
+      templateBlocks: template.blocks,
       subject: currentCampaign.subject || template.headline,
       previewText: currentCampaign.previewText || template.description,
     })
@@ -1647,6 +1703,7 @@ export function MailchimpHome() {
                 deliveryMutation.isPending &&
                 deliveryMutation.variables?.kind === 'schedule'
               }
+              testing={testMutation.isPending}
               onUpdate={(patch) =>
                 updateCampaignDraft(selectedCampaign.id, patch)
               }
@@ -1666,6 +1723,12 @@ export function MailchimpHome() {
                 setPendingDelivery({
                   campaign: getCurrentCampaign(selectedCampaign),
                   kind: 'schedule',
+                })
+              }
+              onSendTest={(email) =>
+                testMutation.mutate({
+                  campaign: getCurrentCampaign(selectedCampaign),
+                  email,
                 })
               }
               onChooseTemplate={() =>

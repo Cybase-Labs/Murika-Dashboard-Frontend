@@ -1,25 +1,12 @@
 export type MailchimpTab = 'home' | 'campaigns' | 'audience'
 
 export type CampaignPage =
-  | 'overview'
-  | 'create'
-  | 'editor'
-  | 'templates'
-  | 'details'
-  | 'analytics'
+  'overview' | 'create' | 'editor' | 'templates' | 'details' | 'analytics'
 
 export type CampaignStatus =
-  | 'draft'
-  | 'sending'
-  | 'scheduled'
-  | 'sent'
-  | 'failed'
-  | 'cancelled'
+  'draft' | 'sending' | 'scheduled' | 'sent' | 'failed' | 'cancelled'
 export type CampaignType =
-  | 'regular'
-  | 'multivariate'
-  | 'automation'
-  | 'transactional'
+  'regular' | 'multivariate' | 'automation' | 'transactional'
 export type CampaignView = 'list' | 'calendar'
 
 export type CampaignAudience = {
@@ -39,6 +26,8 @@ export type Campaign = {
   subject: string
   previewText: string
   body: string
+  emailHtml?: string
+  templateBlocks?: EmailTemplateBlock[]
   fromName: string
   fromEmail: string
   replyToEmail: string
@@ -65,7 +54,7 @@ export type Campaign = {
 export type CampaignCreateInput = {
   name: string
   type: CampaignType
-  audienceId: string
+  audienceId?: string
   senderName: string
   senderEmail: string
 }
@@ -88,7 +77,48 @@ export type EmailTemplate = {
   headline: string
   body: string
   accent: string
+  blocks: EmailTemplateBlock[]
+  html: string
+  plainText: string
 }
+
+export type EmailTemplateBlock =
+  | {
+      id: string
+      type: 'heading'
+      content: string
+      level: 1 | 2 | 3
+      align: 'left' | 'center' | 'right'
+    }
+  | {
+      id: string
+      type: 'paragraph'
+      content: string
+      align: 'left' | 'center' | 'right'
+    }
+  | {
+      id: string
+      type: 'image'
+      src: string
+      alt: string
+      href: string
+    }
+  | {
+      id: string
+      type: 'button'
+      label: string
+      url: string
+      align: 'left' | 'center' | 'right'
+    }
+  | {
+      id: string
+      type: 'divider'
+    }
+  | {
+      id: string
+      type: 'spacer'
+      height: number
+    }
 
 export type CampaignDraftInput = Pick<
   Campaign,

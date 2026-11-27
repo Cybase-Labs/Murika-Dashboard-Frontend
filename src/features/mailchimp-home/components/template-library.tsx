@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
   Check,
@@ -25,11 +25,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Textarea } from '@/components/ui/textarea'
 import { templateCategories } from '../data'
 import type { Campaign, EmailTemplate } from '../types'
+import { TemplateBuilder, TemplateDocumentPreview } from './template-builder'
 
 type TemplateLibraryProps = {
   campaign?: Campaign
@@ -47,69 +46,6 @@ type TemplateLibraryProps = {
 }
 
 type TemplateTab = 'templates' | 'selected' | 'featured'
-
-function TemplateArtwork({
-  template,
-  expanded = false,
-}: {
-  template: EmailTemplate
-  expanded?: boolean
-}) {
-  return (
-    <div
-      className={cn(
-        'relative mx-auto flex w-full flex-col overflow-hidden rounded-lg border border-black/5 bg-card text-card-foreground shadow-sm',
-        expanded ? 'max-w-xl' : 'max-w-[22rem]'
-      )}
-      aria-hidden='true'
-    >
-      <div
-        className={cn(
-          'relative overflow-hidden bg-gradient-to-br px-6 py-7 text-white',
-          template.accent,
-          expanded ? 'min-h-52 px-10 py-10' : 'min-h-40'
-        )}
-      >
-        <div className='absolute -top-10 -right-12 size-40 rounded-full border border-white/30 bg-white/15' />
-        <div className='absolute -bottom-14 -left-12 size-44 rounded-full border border-white/20 bg-black/10' />
-        <div className='relative'>
-          <div className='mb-5 flex items-center justify-between'>
-            <span className='text-[10px] font-bold tracking-[0.22em] uppercase'>
-              murika
-            </span>
-            <span className='size-2 rounded-full bg-white/85' />
-          </div>
-          <p className='text-[10px] font-medium tracking-[0.14em] uppercase opacity-85'>
-            {template.eyebrow}
-          </p>
-          <p
-            className={cn(
-              'mt-2 max-w-64 font-semibold tracking-tight',
-              expanded ? 'text-3xl' : 'text-xl'
-            )}
-          >
-            {template.headline}
-          </p>
-        </div>
-      </div>
-      <div className={cn('bg-card p-6', expanded && 'px-10 py-8')}>
-        <div className='mb-4 space-y-2'>
-          <div className='h-2 w-full rounded-full bg-muted' />
-          <div className='h-2 w-11/12 rounded-full bg-muted' />
-          <div className='h-2 w-3/4 rounded-full bg-muted' />
-        </div>
-        <div className='flex items-end justify-between gap-3'>
-          <div className='h-8 w-24 rounded-md bg-primary' />
-          <div className='flex gap-1'>
-            <div className='size-2 rounded-full bg-muted-foreground/30' />
-            <div className='size-2 rounded-full bg-muted-foreground/30' />
-            <div className='size-2 rounded-full bg-muted-foreground/30' />
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 function TemplateCard({
   template,
@@ -134,7 +70,9 @@ function TemplateCard({
       )}
     >
       <div className='relative bg-muted/35 p-4 sm:p-5'>
-        <TemplateArtwork template={template} />
+        <div className='mx-auto aspect-[4/3] max-w-[22rem] overflow-hidden rounded-lg border bg-white shadow-sm'>
+          <TemplateDocumentPreview blocks={template.blocks} compact />
+        </div>
         <div className='absolute inset-0 flex items-end justify-center bg-gradient-to-t from-background via-background/70 to-transparent p-5 opacity-100 transition-opacity sm:items-center sm:bg-background/80 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100'>
           <div className='grid w-full max-w-56 gap-2'>
             {onUse && (
@@ -262,15 +200,9 @@ export function TemplateLibrary({
 
       return matchesCategory && matchesSearch
     })
-  }, [
-    activeCategory,
-    campaign?.templateId,
-    displayedTab,
-    searchQuery,
-    templates,
-  ])
+  }, [activeCategory, campaign, displayedTab, searchQuery, templates])
 
-  function useTemplate(template: EmailTemplate) {
+  function handleUseTemplate(template: EmailTemplate) {
     if (!onUseTemplate) return
     setPreviewTemplate(null)
     onUseTemplate(template)
@@ -288,43 +220,6 @@ export function TemplateLibrary({
     }
   }
 
-  async function submitTemplate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const name = String(data.get('name') ?? '').trim()
-    const category = String(data.get('category') ?? '').trim()
-    const description = String(data.get('description') ?? '').trim()
-    const headline = String(data.get('headline') ?? '').trim()
-    const body = String(data.get('body') ?? '').trim()
-    if (!name || !headline || !body) return
-
-    const draft = {
-      name,
-      category: category || 'Custom',
-      folder: String(data.get('folder') ?? '').trim() || 'Templates',
-      format: editorTemplate?.format ?? ('DESIGN' as const),
-      description,
-      eyebrow: category || 'MURIKA',
-      headline,
-      body,
-      accent:
-        editorTemplate?.accent ??
-        'from-violet-500/85 via-fuchsia-500/70 to-orange-400/80',
-    }
-
-    try {
-      if (editorTemplate) {
-        await onUpdateTemplate({ ...editorTemplate, ...draft })
-      } else {
-        await onCreateTemplate(draft)
-      }
-      setEditingTemplate(null)
-    } catch {
-      // The mutation shows the error toast. Keep this dialog open so the user
-      // can retry without losing their template content.
-    }
-  }
-
   async function confirmDeleteTemplate() {
     if (!pendingDelete) return
     try {
@@ -333,6 +228,28 @@ export function TemplateLibrary({
     } catch {
       // Keep the confirmation open when the server did not delete the item.
     }
+  }
+
+  if (editingTemplate !== null) {
+    return (
+      <TemplateBuilder
+        template={editorTemplate}
+        saving={mutating}
+        onCancel={() => setEditingTemplate(null)}
+        onSave={async (draft) => {
+          try {
+            if (editorTemplate) {
+              await onUpdateTemplate({ ...editorTemplate, ...draft })
+            } else {
+              await onCreateTemplate(draft)
+            }
+            setEditingTemplate(null)
+          } catch {
+            // The mutation already shows an error toast; keep the editor open.
+          }
+        }}
+      />
+    )
   }
 
   return (
@@ -471,7 +388,9 @@ export function TemplateLibrary({
                 key={template.id}
                 template={template}
                 selected={campaign?.templateId === template.id}
-                onUse={onUseTemplate ? () => useTemplate(template) : undefined}
+                onUse={
+                  onUseTemplate ? () => handleUseTemplate(template) : undefined
+                }
                 onPreview={() => void previewTemplateById(template)}
                 onEdit={() => setEditingTemplate(template)}
                 onDelete={() => setPendingDelete(template)}
@@ -535,7 +454,9 @@ export function TemplateLibrary({
               </DialogHeader>
               <div className='grid items-start gap-6 py-2 md:grid-cols-[minmax(0,1.45fr)_minmax(14rem,0.75fr)]'>
                 <div className='rounded-xl bg-muted/40 p-4 sm:p-6'>
-                  <TemplateArtwork template={previewTemplate} expanded />
+                  <div className='overflow-hidden rounded-lg border bg-white'>
+                    <TemplateDocumentPreview blocks={previewTemplate.blocks} />
+                  </div>
                 </div>
                 <div className='space-y-5'>
                   <div>
@@ -570,7 +491,7 @@ export function TemplateLibrary({
                 {onUseTemplate && (
                   <Button
                     type='button'
-                    onClick={() => useTemplate(previewTemplate)}
+                    onClick={() => handleUseTemplate(previewTemplate)}
                   >
                     Use this template
                   </Button>
@@ -578,99 +499,6 @@ export function TemplateLibrary({
               </DialogFooter>
             </>
           )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={editingTemplate !== null}
-        onOpenChange={(open) => {
-          if (!open) setEditingTemplate(null)
-        }}
-      >
-        <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-2xl'>
-          <DialogHeader>
-            <DialogTitle>
-              {editorTemplate ? 'Edit template' : 'Create template'}
-            </DialogTitle>
-            <DialogDescription>
-              Save a reusable email design to your Murika template library.
-            </DialogDescription>
-          </DialogHeader>
-          <form className='space-y-4' onSubmit={submitTemplate}>
-            <div className='grid gap-4 sm:grid-cols-2'>
-              <div className='space-y-2'>
-                <Label htmlFor='template-name'>Template name</Label>
-                <Input
-                  id='template-name'
-                  name='name'
-                  required
-                  defaultValue={editorTemplate?.name ?? ''}
-                  placeholder='Monthly newsletter'
-                />
-              </div>
-              <div className='space-y-2'>
-                <Label htmlFor='template-category'>Category</Label>
-                <Input
-                  id='template-category'
-                  name='category'
-                  defaultValue={editorTemplate?.category ?? 'Newsletter'}
-                  placeholder='Newsletter'
-                />
-              </div>
-            </div>
-            <div className='space-y-2'>
-              <Label htmlFor='template-folder'>Folder</Label>
-              <Input
-                id='template-folder'
-                name='folder'
-                defaultValue={editorTemplate?.folder ?? 'Templates'}
-                placeholder='Templates'
-              />
-            </div>
-            <div className='space-y-2'>
-              <Label htmlFor='template-description'>Description</Label>
-              <Input
-                id='template-description'
-                name='description'
-                defaultValue={editorTemplate?.description ?? ''}
-                placeholder='What this template is for'
-              />
-            </div>
-            <div className='space-y-2'>
-              <Label htmlFor='template-headline'>Headline</Label>
-              <Input
-                id='template-headline'
-                name='headline'
-                required
-                defaultValue={editorTemplate?.headline ?? ''}
-                placeholder='Your headline'
-              />
-            </div>
-            <div className='space-y-2'>
-              <Label htmlFor='template-body'>Email content</Label>
-              <Textarea
-                id='template-body'
-                name='body'
-                required
-                defaultValue={editorTemplate?.body ?? ''}
-                placeholder='Write the reusable email content…'
-                className='min-h-44'
-              />
-            </div>
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setEditingTemplate(null)}
-              >
-                Cancel
-              </Button>
-              <Button type='submit' disabled={mutating}>
-                {mutating && <LoaderCircle className='animate-spin' />}
-                {editorTemplate ? 'Save changes' : 'Create template'}
-              </Button>
-            </DialogFooter>
-          </form>
         </DialogContent>
       </Dialog>
 

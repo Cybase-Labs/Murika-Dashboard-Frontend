@@ -141,10 +141,7 @@ export function CampaignCreatePage({
   const [senderEmail, setSenderEmail] = useState('')
   const defaultAudience = audiences[0] ?? null
   const formIsValid = Boolean(
-    campaignName.trim() &&
-    defaultAudience?.id &&
-    senderName.trim() &&
-    isValidEmail(senderEmail)
+    campaignName.trim() && senderName.trim() && isValidEmail(senderEmail)
   )
 
   const recentCampaigns = useMemo(
@@ -162,12 +159,12 @@ export function CampaignCreatePage({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!formIsValid || submitting || !defaultAudience) return
+    if (!formIsValid || submitting) return
 
     onBegin({
       name: campaignName.trim(),
       type: campaignType,
-      audienceId: defaultAudience.id,
+      audienceId: defaultAudience?.id,
       senderName: senderName.trim(),
       senderEmail: senderEmail.trim(),
     })
@@ -298,7 +295,7 @@ export function CampaignCreatePage({
                     type='email'
                     value={senderEmail}
                     onChange={(event) => setSenderEmail(event.target.value)}
-                    placeholder='sender@example.com'
+                    placeholder='support@murika.rw'
                     autoComplete='off'
                     disabled={submitting}
                     aria-describedby='campaign-sender-email-help'
@@ -323,8 +320,9 @@ export function CampaignCreatePage({
                 </div>
               </div>
               {!loadingAudiences && !defaultAudience && (
-                <p role='alert' className='text-sm text-destructive'>
-                  No active audience is available for this campaign.
+                <p className='text-sm text-muted-foreground'>
+                  Audience is optional. Murika will create a default campaign
+                  audience now, and you can choose recipients later.
                 </p>
               )}
             </fieldset>
@@ -332,7 +330,7 @@ export function CampaignCreatePage({
             <Button
               type='submit'
               size='lg'
-              disabled={submitting || loadingAudiences || !defaultAudience}
+              disabled={submitting || loadingAudiences || !formIsValid}
             >
               {submitting ? (
                 <LoaderCircle className='animate-spin' aria-hidden='true' />

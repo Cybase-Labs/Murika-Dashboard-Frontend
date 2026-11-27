@@ -5,6 +5,7 @@ import type {
   CreateCampaignDTO,
   UpdateCampaignDTO,
 } from '@/api/types/campaigns'
+import { normalizeTemplateBlocks } from './template-document'
 import type {
   Campaign,
   CampaignAudience,
@@ -165,6 +166,10 @@ export function toCampaign(
   const audienceId = campaign.audienceId ?? campaign.audience?.id ?? ''
   const audience = audiences.find((item) => item.id === audienceId)
   const editorJson = isRecord(campaign.editorJson) ? campaign.editorJson : {}
+  const templateBlocks =
+    Array.isArray(editorJson.blocks) && editorJson.blocks.length > 0
+      ? normalizeTemplateBlocks(editorJson.blocks, '', '')
+      : undefined
   const report = isRecord(record.report) ? record.report : record
   const status = toUiStatus(campaign)
   const body =
@@ -189,6 +194,8 @@ export function toCampaign(
     subject: campaign.subject ?? '',
     previewText: campaign.previewText ?? '',
     body,
+    ...(campaign.html ? { emailHtml: campaign.html } : {}),
+    ...(templateBlocks?.length ? { templateBlocks } : {}),
     fromName: campaign.senderName ?? audience?.senderName ?? '',
     fromEmail: campaign.senderEmail ?? audience?.senderEmail ?? '',
     replyToEmail: campaign.replyToEmail ?? audience?.replyToEmail ?? '',
@@ -230,6 +237,10 @@ export function toCampaign(
 export function toCreateCampaignDto(
   input: CampaignCreateInput
 ): CreateCampaignDTO {
+  if (!input.audienceId) {
+    throw new TypeError('An audience is required by the campaign API')
+  }
+
   return {
     name: input.name.trim(),
     type: toApiType(input.type),
@@ -258,10 +269,13 @@ export function toUpdateCampaignDto(campaign: Campaign): UpdateCampaignDTO {
     subject: campaign.subject,
     previewText: campaign.previewText,
     plainText: campaign.body,
-    html: textToHtml(campaign.body),
+    html: campaign.emailHtml || textToHtml(campaign.body),
     editorJson: {
-      version: 1,
+      version: campaign.templateBlocks?.length ? 2 : 1,
       body: campaign.body,
+      ...(campaign.templateBlocks?.length
+        ? { blocks: campaign.templateBlocks }
+        : {}),
       ...(localTemplateId ? { templateKey: localTemplateId } : {}),
     },
     ...(localTemplateId && UUID_PATTERN.test(localTemplateId)
