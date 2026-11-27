@@ -28,7 +28,11 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { templateCategories } from '../data'
 import type { Campaign, EmailTemplate } from '../types'
-import { TemplateBuilder, TemplateDocumentPreview } from './template-builder'
+import {
+  TemplateBuilder,
+  TemplateDocumentPreview,
+  TemplateEmailPreviewFrame,
+} from './template-builder'
 
 type TemplateLibraryProps = {
   campaign?: Campaign
@@ -38,10 +42,15 @@ type TemplateLibraryProps = {
   onUpdateTemplate: (template: EmailTemplate) => Promise<void>
   onDeleteTemplate: (template: EmailTemplate) => Promise<void>
   onGetTemplate: (id: string) => Promise<EmailTemplate | null>
+  onSendTemplateTest?: (
+    template: Omit<EmailTemplate, 'id'>,
+    email: string
+  ) => Promise<void>
   onBack: () => void
   loading?: boolean
   error?: boolean
   mutating?: boolean
+  testing?: boolean
 }
 
 type TemplateTab = 'templates' | 'selected' | 'featured'
@@ -139,10 +148,12 @@ export function TemplateLibrary({
   onUpdateTemplate,
   onDeleteTemplate,
   onGetTemplate,
+  onSendTemplateTest,
   onBack,
   loading = false,
   error = false,
   mutating = false,
+  testing = false,
 }: TemplateLibraryProps) {
   const [activeTab, setActiveTab] = useState<TemplateTab>('templates')
   const [activeCategory, setActiveCategory] = useState<string>('All')
@@ -233,7 +244,9 @@ export function TemplateLibrary({
       <TemplateBuilder
         template={editorTemplate}
         saving={mutating}
+        testing={testing}
         onCancel={() => setEditingTemplate(null)}
+        onSendTest={onSendTemplateTest}
         onSave={async (draft) => {
           try {
             if (editorTemplate) {
@@ -424,7 +437,7 @@ export function TemplateLibrary({
           if (!open) setPreviewTemplate(null)
         }}
       >
-        <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-4xl'>
+        <DialogContent className='max-h-[94vh] overflow-hidden sm:max-w-5xl'>
           {previewTemplate && (
             <>
               <DialogHeader>
@@ -437,33 +450,11 @@ export function TemplateLibrary({
                     : previewTemplate.description}
                 </DialogDescription>
               </DialogHeader>
-              <div className='grid items-start gap-6 py-2 md:grid-cols-[minmax(0,1.45fr)_minmax(14rem,0.75fr)]'>
-                <div className='rounded-xl bg-muted/40 p-4 sm:p-6'>
-                  <div className='overflow-hidden rounded-lg border bg-white'>
-                    <TemplateDocumentPreview blocks={previewTemplate.blocks} />
-                  </div>
-                </div>
-                <div className='space-y-5'>
-                  <div>
-                    <p className='text-xs font-medium tracking-wider text-muted-foreground uppercase'>
-                      Template category
-                    </p>
-                    <p className='mt-1 font-medium'>
-                      {previewTemplate.category}
-                    </p>
-                  </div>
-                  <div>
-                    <p className='text-xs font-medium tracking-wider text-muted-foreground uppercase'>
-                      Headline
-                    </p>
-                    <p className='mt-1 font-medium'>
-                      {previewTemplate.headline}
-                    </p>
-                  </div>
-                  <p className='text-sm leading-6 text-muted-foreground'>
-                    {previewTemplate.body}
-                  </p>
-                </div>
+              <div className='min-h-0 overflow-hidden rounded-xl border bg-muted/40'>
+                <TemplateEmailPreviewFrame
+                  blocks={previewTemplate.blocks}
+                  className='h-[68vh]'
+                />
               </div>
               <DialogFooter>
                 <Button

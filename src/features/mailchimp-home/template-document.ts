@@ -34,17 +34,16 @@ export function createTemplateBlock(
   const id = createTemplateBlockId()
 
   if (type === 'heading')
-    return { id, type, content: 'Your headline', level: 1, align: 'left' }
+    return { id, type, content: '', level: 1, align: 'left' }
   if (type === 'paragraph')
     return {
       id,
       type,
-      content: 'Start writing your email…',
+      content: '',
       align: 'left',
     }
   if (type === 'image') return { id, type, src: '', alt: '', href: '' }
-  if (type === 'button')
-    return { id, type, label: 'Learn more', url: 'https://', align: 'left' }
+  if (type === 'button') return { id, type, label: '', url: '', align: 'left' }
   if (type === 'spacer') return { id, type, height: 32 }
   return { id, type: 'divider' }
 }
@@ -103,8 +102,8 @@ export function normalizeTemplateBlocks(
         {
           id,
           type,
-          label: text(record.label, 'Learn more'),
-          url: text(record.url, 'https://'),
+          label: text(record.label),
+          url: text(record.url),
           align: alignment(record.align),
         },
       ]
@@ -148,9 +147,7 @@ export function legacyTemplateBlocks(headline: string, body: string) {
       align: 'left',
     })
   }
-  return blocks.length > 0
-    ? blocks
-    : [createTemplateBlock('heading'), createTemplateBlock('paragraph')]
+  return blocks
 }
 
 export function escapeTemplateHtml(value: string) {
@@ -189,10 +186,12 @@ export function renderTemplateHtml(blocks: EmailTemplateBlock[]) {
   const content = blocks
     .map((block) => {
       if (block.type === 'heading') {
+        if (!block.content.trim()) return ''
         const size = block.level === 1 ? 32 : block.level === 2 ? 26 : 21
         return `<h${block.level} style="margin:0 0 18px;font-family:Arial,sans-serif;font-size:${size}px;line-height:1.25;color:#172126;text-align:${block.align};">${contentWithBreaks(block.content)}</h${block.level}>`
       }
       if (block.type === 'paragraph') {
+        if (!block.content.trim()) return ''
         return `<p style="margin:0 0 18px;font-family:Arial,sans-serif;font-size:16px;line-height:1.65;color:#38464d;text-align:${block.align};">${contentWithBreaks(block.content)}</p>`
       }
       if (block.type === 'image') {
@@ -204,7 +203,7 @@ export function renderTemplateHtml(blocks: EmailTemplateBlock[]) {
       }
       if (block.type === 'button') {
         const url = safeUrl(block.url)
-        if (!url) return ''
+        if (!url || !block.label.trim()) return ''
         return `<div style="margin:4px 0 22px;text-align:${block.align};"><a href="${escapeTemplateHtml(url)}" target="_blank" style="display:inline-block;border-radius:6px;background:#007c89;padding:12px 20px;font-family:Arial,sans-serif;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">${escapeTemplateHtml(block.label)}</a></div>`
       }
       if (block.type === 'divider') {

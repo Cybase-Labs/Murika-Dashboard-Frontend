@@ -1763,7 +1763,27 @@ export function MailchimpHome() {
                 updateTemplateMutation.isPending ||
                 deleteTemplateMutation.isPending
               }
+              testing={testMutation.isPending}
               onUseTemplate={selectedCampaign ? applyTemplate : undefined}
+              onSendTemplateTest={
+                selectedCampaign
+                  ? async (template, email) => {
+                      const campaign = getCurrentCampaign(selectedCampaign)
+                      await testMutation.mutateAsync({
+                        email,
+                        campaign: {
+                          ...campaign,
+                          subject: campaign.subject.trim() || template.name,
+                          previewText:
+                            campaign.previewText.trim() || template.description,
+                          body: template.plainText,
+                          emailHtml: template.html,
+                          templateBlocks: template.blocks,
+                        },
+                      })
+                    }
+                  : undefined
+              }
               onCreateTemplate={async (template) => {
                 await createTemplateMutation.mutateAsync(template)
               }}
