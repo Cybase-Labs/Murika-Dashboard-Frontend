@@ -626,8 +626,55 @@ export const contactListApi = {
         : {}),
     }),
   allContacts: async (search: string, signal?: AbortSignal) => {
-    const response = await apiClient.get(base + '/contacts', { signal })
-    const contacts = normalizeContactList(response.data).map(contactFromApi)
+    const contacts: Contact[] = []
+    const seen = new Set<string>()
+    const limit = 100
+
+    for (let page = 1; ; page += 1) {
+      const response = await apiClient.get(base + '/contacts', {
+        params: {
+          page,
+          limit,
+          archived: 'ACTIVE',
+          ...(search.trim() ? { search: search.trim() } : {}),
+        },
+        signal,
+      })
+      let result: ReturnType<typeof contactListPage>
+      try {
+        result = contactListPage(response.data)
+      } catch {
+        const items = normalizeContactList(response.data)
+        result = {
+          items,
+          total: items.length,
+          pages: 1,
+          limit: items.length,
+        }
+      }
+      const rows = result.items.map(contactFromApi)
+      let added = 0
+
+      rows.forEach((contact) => {
+        const key = contact.id || contact.email.toLowerCase()
+        if (key && !seen.has(key)) {
+          seen.add(key)
+          contacts.push(contact)
+          added += 1
+        }
+      })
+
+      if (!rows.length || !added) break
+      if (result.pages !== null && page >= result.pages) break
+      if (result.total !== null && contacts.length >= result.total) break
+      if (
+        result.pages === null &&
+        result.total === null &&
+        rows.length < (result.limit || limit)
+      )
+        break
+    }
+
     const term = search.trim().toLowerCase()
 
     if (!term) return contacts

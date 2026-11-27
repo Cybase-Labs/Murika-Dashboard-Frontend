@@ -41,6 +41,37 @@ assert.equal(requests, 2)
 assert.equal(contacts.length, 2)
 assert.equal(contacts[0].status, 'Subscribed')
 assert.equal(contacts[0].first, 'Test')
+let globalRequests = 0
+apiClient.defaults.adapter = async (config) => {
+  assert.equal(config.method, 'get')
+  assert.equal(config.url, '/v1/marketing/contacts')
+  assert.equal(config.params.audienceId, undefined)
+  assert.equal(config.params.limit, 100)
+  assert.equal(config.params.archived, 'ACTIVE')
+  globalRequests++
+  return {
+    config,
+    status: 200,
+    statusText: 'OK',
+    headers: {},
+    data: {
+      data: [
+        {
+          id: `global-${config.params.page}`,
+          email: `global${config.params.page}@example.com`,
+          subscription_status: 'SUBSCRIBED',
+          tags: [{ tag: { name: '63 INC SIGNAL' } }],
+        },
+      ],
+      total: 2,
+      totalPages: 2,
+    },
+  }
+}
+const globalContacts = await contactListApi.allContacts('')
+assert.equal(globalRequests, 2)
+assert.equal(globalContacts.length, 2)
+assert.equal(globalContacts[0].tag, '63 INC SIGNAL')
 let archiveFilter = ''
 apiClient.defaults.adapter = async (config) => {
   archiveFilter = String(config.params.archived)
