@@ -42,13 +42,61 @@ export function contactListPage(value: unknown) {
 export function contactFromApi(value: unknown): Contact {
   const outer = record(value)
   const row = { ...outer, ...record(outer.contact) }
-  const metadata = record(row.metadata)
+  const profile = record(
+    row.profile ??
+      row.user ??
+      row.creativeProfile ??
+      row.creative_profile ??
+      row.account
+  )
+  const attributes = {
+    ...record(profile.attributes),
+    ...record(profile.metadata),
+    ...record(row.attributes),
+    ...record(row.mergeFields),
+    ...record(row.merge_fields),
+    ...record(row.metadata),
+  }
   const status = text(
     row.subscription_status ?? row.subscriptionStatus ?? row.status
   )
-  const fullName = text(row.fullName ?? row.full_name ?? row.name ?? row.names)
-  const firstName = text(row.first_name ?? row.firstName)
-  const lastName = text(row.last_name ?? row.lastName)
+  const fullName = text(
+    row.fullName ??
+      row.full_name ??
+      row.name ??
+      row.names ??
+      row.displayName ??
+      profile.fullName ??
+      profile.full_name ??
+      profile.name ??
+      profile.names ??
+      profile.displayName ??
+      attributes.fullName ??
+      attributes.full_name ??
+      attributes.name
+  )
+  const firstName = text(
+    row.first_name ??
+      row.firstName ??
+      row.firstname ??
+      profile.first_name ??
+      profile.firstName ??
+      profile.firstname ??
+      attributes.first_name ??
+      attributes.firstName ??
+      attributes.firstname
+  )
+  const lastName = text(
+    row.last_name ??
+      row.lastName ??
+      row.lastname ??
+      profile.last_name ??
+      profile.lastName ??
+      profile.lastname ??
+      attributes.last_name ??
+      attributes.lastName ??
+      attributes.lastname
+  )
   const labels: Record<string, string> = {
     SUBSCRIBED: 'Subscribed',
     UNSUBSCRIBED: 'Unsubscribed',
@@ -57,14 +105,28 @@ export function contactFromApi(value: unknown): Contact {
   }
   const tags = row.tags ?? row.contact_tags ?? row.contactTags
   return {
-    id: text(row.id) || undefined,
-    email: text(row.email),
+    id:
+      text(
+        row.id ??
+          row.contactId ??
+          row.contact_id ??
+          row.marketingContactId ??
+          row.marketing_contact_id
+      ) || undefined,
+    email: text(
+      row.email ??
+        row.emailAddress ??
+        row.email_address ??
+        profile.email ??
+        profile.emailAddress ??
+        profile.email_address
+    ),
     first: firstName || (!lastName ? fullName : ''),
     last: lastName,
     address: text(row.location ?? row.address),
     phone: text(row.phone),
-    birthday: text(metadata.birthday ?? row.birthday),
-    company: text(metadata.company ?? row.company),
+    birthday: text(attributes.birthday ?? row.birthday),
+    company: text(attributes.company ?? row.company),
     status: labels[status] || status,
     tag: (Array.isArray(tags) ? tags : [])
       .map((value) => {

@@ -24,6 +24,24 @@ function formatDate(value: string) {
   }).format(date)
 }
 
+function contactDisplayName(first: string, last: string, email: string) {
+  const name = [first, last].filter(Boolean).join(' ').trim()
+  if (name) return name
+
+  const emailName = email
+    .split('@')[0]
+    .replace(/[._+-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  return emailName
+    ? emailName
+        .split(' ')
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' ')
+    : 'Name unavailable'
+}
+
 export function AudienceTagDetails({
   tagId,
   onBack,
@@ -162,9 +180,11 @@ export function AudienceTagDetails({
                   {tagContacts.data.map((contact) => (
                     <TableRow key={contact.id || contact.email}>
                       <TableCell className='font-medium'>
-                        {[contact.first, contact.last]
-                          .filter(Boolean)
-                          .join(' ') || 'Unnamed contact'}
+                        {contactDisplayName(
+                          contact.first,
+                          contact.last,
+                          contact.email
+                        )}
                       </TableCell>
                       <TableCell>
                         <span className='inline-flex items-center gap-2'>

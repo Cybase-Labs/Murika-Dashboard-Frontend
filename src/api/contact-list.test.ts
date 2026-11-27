@@ -471,6 +471,34 @@ assert.equal(
   }).tag,
   'Member'
 )
+assert.deepEqual(
+  contactFromApi({
+    contact: {
+      id: 'contact-profile',
+      user: {
+        email: 'profile@example.com',
+        firstName: 'Jean',
+        lastName: 'Claude',
+      },
+    },
+  }),
+  {
+    id: 'contact-profile',
+    email: 'profile@example.com',
+    first: 'Jean',
+    last: 'Claude',
+    address: '',
+    phone: '',
+    birthday: '',
+    company: '',
+    status: '',
+    tag: '',
+    source: '',
+    rating: '',
+    added: '',
+    changed: '',
+  }
+)
 apiClient.defaults.adapter = async (config) => ({
   config,
   status: 200,

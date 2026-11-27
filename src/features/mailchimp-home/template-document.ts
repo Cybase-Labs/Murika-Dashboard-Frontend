@@ -1,6 +1,12 @@
 import type { EmailTemplateBlock } from './types'
 
 const ALIGNMENTS = new Set(['left', 'center', 'right'])
+const DEFAULT_FOOTER_CONTENT = `Murika
+Kigali, Rwanda
+contact@murika.rw
+
+You are receiving this email because you subscribed to Murika updates.
+Unsubscribe or update your email preferences.`
 const BLOCK_TYPES = new Set([
   'heading',
   'paragraph',
@@ -46,7 +52,13 @@ export function createTemplateBlock(
   if (type === 'image') return { id, type, src: '', alt: '', href: '' }
   if (type === 'button') return { id, type, label: '', url: '', align: 'left' }
   if (type === 'spacer') return { id, type, height: 32 }
-  if (type === 'footer') return { id, type, content: '', align: 'center' }
+  if (type === 'footer')
+    return {
+      id,
+      type,
+      content: DEFAULT_FOOTER_CONTENT,
+      align: 'center',
+    }
   return { id, type: 'divider' }
 }
 
