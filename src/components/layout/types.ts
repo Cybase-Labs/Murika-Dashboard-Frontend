@@ -24,8 +24,8 @@ type NavLink = BaseNavItem & {
 }
 
 type NavCollapsible = BaseNavItem & {
-  items: (BaseNavItem & { url: LinkProps['to'] | (string & {}) })[]
-  url?: never
+  items: NavItem[]
+  url?: LinkProps['to'] | (string & {})
 }
 
 type NavItem = NavCollapsible | NavLink

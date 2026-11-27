@@ -6,6 +6,13 @@ git ls-files -z | {
   while IFS= read -r -d '' path; do
     name=${path##*/}
 
+    case "$path" in
+      init | .pnpm-store/* | .tanstack/tmp/* | .tmp/*)
+        printf 'Tracked executable/cache artifact is forbidden: %s\n' "$path" >&2
+        failed=1
+        ;;
+    esac
+
     case "$name" in
       .env.example | .env.*.example) ;;
       .env | .env.*)
@@ -47,6 +54,15 @@ git ls-files -z | {
       fi
       if grep -Eq 'while\(!!\[\]\)|_0x[0-9a-f]{4,}\(|global\[.!\]=' "$path"; then
         printf 'Obfuscated JavaScript payload signature found: %s\n' "$path" >&2
+        failed=1
+      fi
+      if grep -Eq 'eval[[:space:]]*\(' "$path" &&
+        grep -Eq 'atob[[:space:]]*\(|node-fetch|fetch[[:space:]]*\(' "$path"; then
+        printf 'Remote/dynamic code execution pattern found: %s\n' "$path" >&2
+        failed=1
+      fi
+      if awk 'length($0) > 10000 { found=1; exit } END { exit !found }' "$path"; then
+        printf 'Suspiciously long text line found: %s\n' "$path" >&2
         failed=1
       fi
     fi

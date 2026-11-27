@@ -2,6 +2,14 @@
 
 Audit date: 2026-10-20 (Africa/Kigali)
 
+## Follow-up remediation — 2026-11-27
+
+The previous audit incorrectly classified the code in `knip.config.ts` as legitimate. It decoded `AUTH_API_KEY`, fetched remote text with `node-fetch`, and executed the response with `eval`. That is a confirmed remote-code-execution backdoor, not authentication logic.
+
+The executable block was removed, leaving only the static Knip configuration. The now-unused `dotenv` and `node-fetch` dependencies were removed. The `lois` integration was performed as a squash so its malware-bearing commits are not attached to `main`; the obfuscated root `init`, the payload appended to `eslint.config.js`, and generated `.pnpm-store`/`.tanstack` files were excluded. Repository checks now reject the same remote-eval pattern, suspicious single-line payloads, the root `init` file, and tracked package-manager caches.
+
+Historical commits still contain malicious blobs. This forward cleanup makes the current deployable tree safe, but it does not make previously exposed developer machines, runners, or credentials trustworthy and does not replace a coordinated history rewrite.
+
 ## Follow-up remediation — 2026-11-25
 
 A fresh scan of the current working tree found two additional confirmed malicious artifacts:
@@ -57,7 +65,7 @@ The current local tips `fix/post-job` (`928f458`), `ecommerce` (`ad975b6`), and 
 
 ## Dependencies and lockfiles
 
-No typo-squatted or dependency-confusion package was confirmed from the manifests. `dotenv` and `node-fetch` initially looked incident-adjacent but are used by `knip.config.ts` and are retained as legitimate. Large lockfile changes in two introduction commits are substantially line-ending rewrites. The primary malicious additions were the payload files and execution hooks, not a confirmed malicious registry dependency.
+No typo-squatted or dependency-confusion package was confirmed from the manifests. `dotenv` and `node-fetch` were used only by the malicious `knip.config.ts` downloader and were removed during the 2026-11-27 remediation. Large lockfile changes in two introduction commits are substantially line-ending rewrites. The primary malicious additions were the payload files and execution hooks, not a confirmed malicious registry dependency.
 
 No dependency installation, lifecycle hook, build, or startup command was run during this audit.
 
