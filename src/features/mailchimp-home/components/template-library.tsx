@@ -40,6 +40,7 @@ type TemplateLibraryProps = {
   onUseTemplate?: (template: EmailTemplate) => void
   onCreateTemplate: (template: Omit<EmailTemplate, 'id'>) => Promise<void>
   onUpdateTemplate: (template: EmailTemplate) => Promise<void>
+  onSaveCampaignDesign?: (template: Omit<EmailTemplate, 'id'>) => Promise<void>
   onDeleteTemplate: (template: EmailTemplate) => Promise<void>
   onGetTemplate: (id: string) => Promise<EmailTemplate | null>
   onSendTemplateTest?: (
@@ -146,6 +147,7 @@ export function TemplateLibrary({
   onUseTemplate,
   onCreateTemplate,
   onUpdateTemplate,
+  onSaveCampaignDesign,
   onDeleteTemplate,
   onGetTemplate,
   onSendTemplateTest,
@@ -163,12 +165,34 @@ export function TemplateLibrary({
   )
   const [previewLoading, setPreviewLoading] = useState(false)
   const [editingTemplate, setEditingTemplate] = useState<
-    EmailTemplate | 'new' | null
-  >(null)
+    EmailTemplate | 'new' | 'campaign' | null
+  >(() => (campaign?.templateBlocks?.length ? 'campaign' : null))
   const [pendingDelete, setPendingDelete] = useState<EmailTemplate | null>(null)
 
-  const editorTemplate =
-    editingTemplate && editingTemplate !== 'new' ? editingTemplate : null
+  const campaignDesign = useMemo<EmailTemplate | null>(() => {
+    if (!campaign) return null
+    return {
+      id: campaign.templateId || campaign.id,
+      name: campaign.name,
+      category: 'Campaign',
+      folder: campaign.folder || 'Campaigns',
+      format: 'DESIGN',
+      description: campaign.previewText,
+      eyebrow: 'CAMPAIGN',
+      headline: campaign.subject,
+      body: campaign.body,
+      accent: '',
+      blocks: campaign.templateBlocks ?? [],
+      html: campaign.emailHtml ?? '',
+      plainText: campaign.body,
+    }
+  }, [campaign])
+  const editingCampaignDesign = editingTemplate === 'campaign'
+  const editorTemplate = editingCampaignDesign
+    ? campaignDesign
+    : editingTemplate && editingTemplate !== 'new'
+      ? editingTemplate
+      : null
   const displayedTab =
     !campaign && activeTab === 'selected' ? 'templates' : activeTab
 
@@ -239,17 +263,31 @@ export function TemplateLibrary({
     }
   }
 
+  function createFromScratch() {
+    setEditingTemplate(campaign ? 'campaign' : 'new')
+  }
+
   if (editingTemplate !== null) {
     return (
       <TemplateBuilder
         template={editorTemplate}
         saving={mutating}
         testing={testing}
-        onCancel={() => setEditingTemplate(null)}
+        onCancel={() => {
+          if (editingCampaignDesign) {
+            onBack()
+            return
+          }
+          setEditingTemplate(null)
+        }}
         onSendTest={onSendTemplateTest}
         onSave={async (draft) => {
           try {
-            if (editorTemplate) {
+            if (editingCampaignDesign) {
+              if (!onSaveCampaignDesign) return
+              await onSaveCampaignDesign(draft)
+              onBack()
+            } else if (editorTemplate) {
               await onUpdateTemplate({ ...editorTemplate, ...draft })
             } else {
               await onCreateTemplate(draft)
@@ -289,17 +327,9 @@ export function TemplateLibrary({
             </div>
           </div>
           <div className='flex flex-wrap gap-2'>
-            <Button
-              type='button'
-              variant='outline'
-              onClick={() => setEditingTemplate('new')}
-            >
+            <Button type='button' onClick={createFromScratch}>
               <Mail />
               Create from scratch
-            </Button>
-            <Button type='button' onClick={() => setEditingTemplate('new')}>
-              <Plus />
-              Create template
             </Button>
           </div>
         </header>
@@ -314,7 +344,7 @@ export function TemplateLibrary({
               value='templates'
               className='rounded-none border-0 border-b-2 border-transparent px-1 py-3 shadow-none data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none'
             >
-              Murika templates
+              Saved templates
             </TabsTrigger>
             {campaign && (
               <TabsTrigger
@@ -419,11 +449,7 @@ export function TemplateLibrary({
                 ? 'Choose a template for this campaign and it will appear here.'
                 : 'Try another search or category, or create a new template.'}
             </p>
-            <Button
-              type='button'
-              className='mt-5'
-              onClick={() => setEditingTemplate('new')}
-            >
+            <Button type='button' className='mt-5' onClick={createFromScratch}>
               <Plus />
               Create from scratch
             </Button>

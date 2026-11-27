@@ -8,6 +8,7 @@ const BLOCK_TYPES = new Set([
   'button',
   'divider',
   'spacer',
+  'footer',
 ])
 
 function text(value: unknown, fallback = '') {
@@ -45,6 +46,7 @@ export function createTemplateBlock(
   if (type === 'image') return { id, type, src: '', alt: '', href: '' }
   if (type === 'button') return { id, type, label: '', url: '', align: 'left' }
   if (type === 'spacer') return { id, type, height: 32 }
+  if (type === 'footer') return { id, type, content: '', align: 'center' }
   return { id, type: 'divider' }
 }
 
@@ -117,6 +119,16 @@ export function normalizeTemplateBlocks(
           height: Number.isFinite(height)
             ? Math.min(120, Math.max(8, height))
             : 32,
+        },
+      ]
+    }
+    if (type === 'footer') {
+      return [
+        {
+          id,
+          type,
+          content: text(record.content),
+          align: alignment(record.align),
         },
       ]
     }
@@ -209,6 +221,10 @@ export function renderTemplateHtml(blocks: EmailTemplateBlock[]) {
       if (block.type === 'divider') {
         return '<hr style="margin:24px 0;border:0;border-top:1px solid #dce5e9;" />'
       }
+      if (block.type === 'footer') {
+        if (!block.content.trim()) return ''
+        return `<footer style="margin:28px 0 0;border-top:1px solid #dce5e9;padding-top:20px;font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#6b7780;text-align:${block.align};">${contentWithBreaks(block.content)}</footer>`
+      }
       return `<div style="height:${block.height}px;line-height:${block.height}px;">&nbsp;</div>`
     })
     .join('')
@@ -219,7 +235,11 @@ export function renderTemplateHtml(blocks: EmailTemplateBlock[]) {
 export function renderTemplatePlainText(blocks: EmailTemplateBlock[]) {
   return blocks
     .flatMap((block) => {
-      if (block.type === 'heading' || block.type === 'paragraph')
+      if (
+        block.type === 'heading' ||
+        block.type === 'paragraph' ||
+        block.type === 'footer'
+      )
         return [block.content.trim()]
       if (block.type === 'image')
         return block.alt.trim() ? [`[Image: ${block.alt.trim()}]`] : []

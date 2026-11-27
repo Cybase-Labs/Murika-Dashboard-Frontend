@@ -119,6 +119,12 @@ export type EmailTemplateBlock =
       type: 'spacer'
       height: number
     }
+  | {
+      id: string
+      type: 'footer'
+      content: string
+      align: 'left' | 'center' | 'right'
+    }
 
 export type CampaignDraftInput = Pick<
   Campaign,

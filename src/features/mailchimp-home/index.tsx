@@ -1761,7 +1761,8 @@ export function MailchimpHome() {
               mutating={
                 createTemplateMutation.isPending ||
                 updateTemplateMutation.isPending ||
-                deleteTemplateMutation.isPending
+                deleteTemplateMutation.isPending ||
+                saveMutation.isPending
               }
               testing={testMutation.isPending}
               onUseTemplate={selectedCampaign ? applyTemplate : undefined}
@@ -1790,6 +1791,31 @@ export function MailchimpHome() {
               onUpdateTemplate={async (template) => {
                 await updateTemplateMutation.mutateAsync(template)
               }}
+              onSaveCampaignDesign={
+                selectedCampaign
+                  ? async (template) => {
+                      const campaign = getCurrentCampaign(selectedCampaign)
+                      const nextCampaign = withCampaignPatch(campaign, {
+                        body: template.plainText || template.body,
+                        emailHtml: template.html,
+                        templateBlocks: template.blocks,
+                        subject: campaign.subject || template.headline,
+                        previewText:
+                          campaign.previewText || template.description,
+                      })
+                      updateCampaignDraft(campaign.id, nextCampaign)
+                      try {
+                        await saveMutation.mutateAsync({
+                          campaign: nextCampaign,
+                          successMessage: 'Campaign design saved',
+                        })
+                      } catch (error) {
+                        toast.error('Campaign design could not be saved')
+                        throw error
+                      }
+                    }
+                  : undefined
+              }
               onDeleteTemplate={async (template) => {
                 await deleteTemplateMutation.mutateAsync(template)
               }}

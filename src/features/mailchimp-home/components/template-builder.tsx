@@ -14,6 +14,7 @@ import {
   Mail,
   Minus,
   MousePointerClick,
+  PanelBottom,
   PanelTop,
   Plus,
   Trash2,
@@ -57,6 +58,7 @@ const blockOptions = [
   { type: 'button', label: 'Button', icon: MousePointerClick },
   { type: 'divider', label: 'Divider', icon: Minus },
   { type: 'spacer', label: 'Spacer', icon: Plus },
+  { type: 'footer', label: 'Footer', icon: PanelBottom },
 ] as const
 
 function safeLink(value: string) {
@@ -178,6 +180,21 @@ export function TemplateDocumentPreview({
         }
         if (block.type === 'divider') {
           return <hr key={block.id} className='border-slate-200' />
+        }
+        if (block.type === 'footer') {
+          if (!block.content.trim()) return null
+          return (
+            <footer
+              key={block.id}
+              className={cn(
+                'border-t border-slate-200 pt-4 text-slate-500',
+                compact ? 'line-clamp-3 text-[10px]' : 'text-xs leading-5'
+              )}
+              style={{ textAlign: block.align }}
+            >
+              {block.content}
+            </footer>
+          )
         }
         return (
           <div
@@ -511,6 +528,15 @@ export function TemplateBuilder({
                   />
                 )}
 
+                {selectedBlock.type === 'footer' && (
+                  <AlignmentField
+                    value={selectedBlock.align}
+                    onChange={(align) =>
+                      updateBlock(selectedBlock.id, { align })
+                    }
+                  />
+                )}
+
                 {selectedBlock.type === 'image' && (
                   <>
                     <label className='flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md border text-sm font-medium hover:bg-muted'>
@@ -714,6 +740,25 @@ export function TemplateBuilder({
                         className='min-h-24 resize-none border-0 bg-transparent leading-7 shadow-none focus-visible:ring-0'
                         style={{ textAlign: block.align }}
                       />
+                    )}
+                    {block.type === 'footer' && (
+                      <div className='border-t border-slate-200 pt-4'>
+                        <Textarea
+                          value={block.content}
+                          aria-label='Footer text'
+                          autoFocus={
+                            selectedBlockId === block.id && !block.content
+                          }
+                          placeholder='Add company details, contact information, or unsubscribe text'
+                          onChange={(event) =>
+                            updateBlock(block.id, {
+                              content: event.target.value,
+                            })
+                          }
+                          className='min-h-20 resize-none border-0 bg-transparent text-xs leading-5 text-slate-500 shadow-none focus-visible:ring-0'
+                          style={{ textAlign: block.align }}
+                        />
+                      </div>
                     )}
                     {block.type === 'image' && (
                       <label

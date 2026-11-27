@@ -294,6 +294,7 @@ export function CampaignEditor({
     campaignNameDraft.campaignId === campaign.id
       ? campaignNameDraft.value
       : campaign.name
+  const hasTemplate = Boolean(campaign.templateBlocks?.length)
   const [currentTime] = useState(() => Date.now())
   const [targetMode, setTargetMode] = useState<
     'segment' | 'pasted' | 'contacts' | 'prebuilt' | 'segments' | 'tags' | null
@@ -1523,9 +1524,7 @@ export function CampaignEditor({
                         disabled={actionPending}
                       >
                         <LayoutTemplate />
-                        {campaign.templateId
-                          ? 'Change design'
-                          : 'Choose design'}
+                        {hasTemplate ? 'Edit design' : 'Choose design'}
                       </Button>
                     </div>
 
