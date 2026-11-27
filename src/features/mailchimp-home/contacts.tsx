@@ -269,12 +269,10 @@ function readSegments(): Segment[] {
 }
 export function AudienceContacts({
   onAnalytics,
-  onManageTags,
   onImport,
   onAudiencePage,
 }: {
   onAnalytics: () => void
-  onManageTags: () => void
   onImport?: () => void
   onAudiencePage?: (page: AudiencePage) => void
 }) {
@@ -300,7 +298,6 @@ export function AudienceContacts({
     'asc'
   )
   const [status, setStatus] = useState<string[]>([])
-  const [tag, setTag] = useState<string[]>([])
   const [source, setSource] = useState<string[]>([])
   const [segment, setSegment] = useState<string[]>([])
   const [advanced, setAdvanced] = useState(false)
@@ -393,7 +390,6 @@ export function AudienceContacts({
       setError(error.message || 'The audience could not be created.')
     },
   })
-  const availableTags = [...new Set((tags.data ?? []).map((item) => item.name))]
   function updateContacts(next: Contact[]) {
     if (readOnly) {
       setError(readOnlyMessage)
@@ -580,7 +576,6 @@ export function AudienceContacts({
   const visible = contacts.filter(
     (c) =>
       (!status.length || status.includes(c.status)) &&
-      (!tag.length || tag.some((value) => c.tag.split('|').includes(value))) &&
       (!source.length || source.includes(c.source)) &&
       (!segment.length ||
         segments.some(
@@ -605,14 +600,12 @@ export function AudienceContacts({
   const hasActiveFilters =
     !!query ||
     status.length > 0 ||
-    tag.length > 0 ||
     source.length > 0 ||
     segment.length > 0 ||
     !!name
   function clearContactFilters() {
     setQuery('')
     setStatus([])
-    setTag([])
     setSource([])
     setSegment([])
     setName('')
@@ -892,7 +885,6 @@ export function AudienceContacts({
                 setQuery('')
                 setSelected([])
                 setStatus([])
-                setTag([])
                 setSource([])
                 setSegment([])
                 setName('')
@@ -947,30 +939,6 @@ export function AudienceContacts({
                 />
               </label>
             </div>
-            <div className='mc-contact-summary'>
-              <div className='mc-contact-summary-metrics'>
-                <div>
-                  <UsersRound size={18} />
-                  <span>
-                    <strong>{totalContactCount}</strong>
-                    <small>Total contacts</small>
-                  </span>
-                </div>
-                <div>
-                  <Mail size={18} />
-                  <span>
-                    <strong>{subscribedContactCount}</strong>
-                    <small>Email subscribers</small>
-                  </span>
-                </div>
-              </div>
-              <button
-                className='mc-button mc-contact-text-button'
-                onClick={onAnalytics}
-              >
-                See audience analytics
-              </button>
-            </div>
           </section>
         )}
         <div className='mc-contact-table-panel'>
@@ -979,34 +947,33 @@ export function AudienceContacts({
               className='mc-contact-table-filters'
               aria-label='Contact filters'
             >
-              <span className='mc-contact-table-filter-label'>Filter by</span>
-              <ContactFilter
-                label='Subscription status'
-                options={statusOptions}
-                selected={status}
-                onChange={setStatus}
-                searchable={false}
-                heading='Email'
-              />
-              <ContactFilter
-                label='Tags'
-                options={availableTags.map((value) => ({
-                  value,
-                  label: value,
-                }))}
-                selected={tag}
-                onChange={setTag}
-                footer='Manage tags'
-                onManage={onManageTags}
-              />
-              {hasActiveFilters && (
-                <button
-                  className='mc-contact-table-clear-filters'
-                  onClick={clearContactFilters}
-                >
-                  Clear filters
-                </button>
-              )}
+              <button
+                type='button'
+                className='mc-contact-metric-filter'
+                data-active={status.length === 0}
+                aria-pressed={status.length === 0}
+                onClick={() => setStatus([])}
+              >
+                Total contacts
+                <strong>{totalContactCount.toLocaleString()}</strong>
+              </button>
+              <button
+                type='button'
+                className='mc-contact-metric-filter'
+                data-active={status.length === 1 && status[0] === 'Subscribed'}
+                aria-pressed={status.length === 1 && status[0] === 'Subscribed'}
+                onClick={() => setStatus(['Subscribed'])}
+              >
+                Email subscribers
+                <strong>{subscribedContactCount.toLocaleString()}</strong>
+              </button>
+              <button
+                type='button'
+                className='mc-contact-table-analytics-link'
+                onClick={onAnalytics}
+              >
+                See audience analytics
+              </button>
             </div>
           )}
           <div className='mc-contact-table-actions'>

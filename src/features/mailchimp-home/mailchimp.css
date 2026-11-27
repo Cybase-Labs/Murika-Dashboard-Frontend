@@ -2746,58 +2746,51 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 22px;
   padding: 9px 16px;
   border-bottom: 1px solid var(--border);
   background: var(--card);
 }
-.mc-contact-table-filter-label {
-  color: var(--muted-foreground);
-  font-size: 13px;
-}
-.mc-contacts-page .mc-contact-table-filters .mc-contact-filter-trigger {
-  min-width: 0;
-  height: auto;
-  gap: 5px;
-  padding: 3px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--foreground);
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: none;
-}
-.mc-contacts-page .mc-contact-table-filters .mc-contact-filter-trigger:hover {
-  background: transparent;
-  color: var(--primary);
-}
-.mc-contacts-page
-  .mc-contact-table-filters
-  .mc-contact-filter-trigger:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
-}
-.mc-contacts-page
-  .mc-contact-table-filters
-  .mc-contact-filter-trigger[data-state='open'] {
-  border: 0;
-  box-shadow: none;
-  color: var(--primary);
-}
-.mc-contact-table-clear-filters {
-  padding: 3px 0;
+.mc-contact-metric-filter,
+.mc-contact-table-analytics-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
   border: 0;
   background: transparent;
   color: var(--muted-foreground);
   font: inherit;
   font-size: 13px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
   cursor: pointer;
 }
-.mc-contact-table-clear-filters:hover {
+.mc-contact-metric-filter strong {
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.mc-contact-metric-filter:hover,
+.mc-contact-metric-filter[data-active='true'] {
   color: var(--foreground);
+}
+.mc-contact-metric-filter[data-active='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.mc-contact-metric-filter:focus-visible,
+.mc-contact-table-analytics-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.mc-contact-table-analytics-link {
+  margin-left: auto;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mc-contact-table-analytics-link:hover {
+  color: var(--primary);
 }
 .mc-contact-table-actions {
   min-height: 56px;
@@ -3182,8 +3175,9 @@
   .mc-contact-table-filters {
     gap: 12px;
   }
-  .mc-contact-table-filter-label {
+  .mc-contact-table-analytics-link {
     width: 100%;
+    margin-left: 0;
   }
   .mc-contact-audience-choice {
     width: 100%;

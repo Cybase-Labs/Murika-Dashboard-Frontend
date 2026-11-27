@@ -14,9 +14,6 @@ function ContactsPage() {
             search: { tab: 'campaigns', page: 'analytics' },
           })
         }
-        onManageTags={() =>
-          void navigate({ to: '/mailchimp-dashboard/audience/tags' })
-        }
         onImport={() =>
           void navigate({ to: '/mailchimp-dashboard/audience/import' })
         }
