@@ -4,7 +4,6 @@ import {
   Download,
   Search,
   Settings,
-  SlidersHorizontal,
   ChevronDown,
   Star,
   ArrowUp,
@@ -821,14 +820,6 @@ export function AudienceContacts({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <button
-            type='button'
-            className='mc-button'
-            onClick={() => setCreatingAudience(true)}
-          >
-            <UsersRound size={17} />
-            Create audience
-          </button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className='mc-button mc-button-primary'>
@@ -956,20 +947,6 @@ export function AudienceContacts({
                 />
               </label>
               <ContactFilter
-                label='Segments'
-                options={segments.map((item) => ({
-                  value: item.name,
-                  label: item.name,
-                }))}
-                selected={segment}
-                onChange={setSegment}
-                footer='Manage segments'
-                onManage={() => {
-                  setError('')
-                  setManage('segments')
-                }}
-              />
-              <ContactFilter
                 label='Subscription status'
                 options={statusOptions}
                 selected={status}
@@ -988,22 +965,6 @@ export function AudienceContacts({
                 footer='Manage tags'
                 onManage={onManageTags}
               />
-              <ContactFilter
-                label='Signup source'
-                options={['Admin Add', 'Hosted Signup Form', 'Import'].map(
-                  (value) => ({ value, label: value })
-                )}
-                selected={source}
-                onChange={setSource}
-              />
-              <button
-                className='mc-button mc-contact-text-button'
-                aria-expanded={advanced}
-                onClick={() => setAdvanced(!advanced)}
-              >
-                <SlidersHorizontal size={17} />
-                Advanced
-              </button>
               {hasActiveFilters && (
                 <button
                   className='mc-button mc-contact-clear-filters'
@@ -1013,27 +974,6 @@ export function AudienceContacts({
                 </button>
               )}
             </div>
-            {advanced && (
-              <div className='mc-contact-advanced'>
-                <label>
-                  <span>Name contains</span>
-                  <input
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    placeholder='Search by first or last name'
-                  />
-                </label>
-                <button
-                  className='mc-button'
-                  onClick={() => {
-                    setName('')
-                    setAdvanced(false)
-                  }}
-                >
-                  Close
-                </button>
-              </div>
-            )}
             <div className='mc-contact-summary'>
               <div className='mc-contact-summary-metrics'>
                 <div>

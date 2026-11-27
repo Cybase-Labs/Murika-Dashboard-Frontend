@@ -462,6 +462,40 @@ export function CampaignEditor({
         )
     )
     .slice(0, 50)
+  const allContactIds = contactList.map((contact) => contact.id)
+  const allContactsSelected =
+    allContactIds.length > 0 &&
+    allContactIds.every((id) => selectedContactIds.includes(id))
+
+  function toggleAllContacts() {
+    const contactIdSet = new Set(allContactIds)
+    const nextContactIds = allContactsSelected
+      ? selectedContactIds.filter((id) => !contactIdSet.has(id))
+      : [...new Set([...selectedContactIds, ...allContactIds])]
+
+    onUpdate({
+      targeting: {
+        ...campaign.targeting,
+        type: 'FILTERED',
+        contactIds: nextContactIds,
+      },
+      recipients: nextContactIds.length,
+    })
+    setTargetMode(
+      nextContactIds.length > 0
+        ? 'contacts'
+        : selectedTagIds.length > 0
+          ? 'tags'
+          : null
+    )
+  }
+
+  function selectDeliveryMode(mode: 'schedule' | 'send-now' | 'triggered') {
+    setDeliveryMode(mode)
+    if (mode === 'send-now' && campaign.scheduledFor) {
+      onUpdate({ scheduledFor: undefined })
+    }
+  }
 
   return (
     <div className='min-h-full bg-background text-foreground'>
@@ -761,56 +795,80 @@ export function CampaignEditor({
                                     again and retry.
                                   </p>
                                 ) : displayedContacts.length > 0 ? (
-                                  displayedContacts.map((contact) => (
+                                  <>
                                     <button
-                                      key={contact.id}
                                       type='button'
-                                      onClick={() => {
-                                        toggleContact(contact)
-                                      }}
-                                      className={cn(
-                                        'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-900',
-                                        selectedContactIds.includes(
-                                          contact.id
-                                        ) && 'bg-slate-100 dark:bg-slate-900'
-                                      )}
+                                      onClick={toggleAllContacts}
+                                      className='flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left font-medium transition-colors hover:bg-slate-100 dark:hover:bg-slate-900'
                                     >
-                                      <span className='flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300'>
-                                        {(
-                                          contact.fullName ||
-                                          contact.email ||
-                                          '?'
-                                        )
-                                          .slice(0, 1)
-                                          .toUpperCase()}
-                                      </span>
-                                      <span className='min-w-0 flex-1'>
-                                        <span className='block truncate text-sm font-medium text-slate-700 dark:text-slate-200'>
-                                          {contact.fullName || contact.email}
-                                        </span>
-                                        {contact.fullName && (
-                                          <span className='block truncate text-xs text-slate-400'>
-                                            {contact.email}
-                                          </span>
-                                        )}
-                                      </span>
                                       <span
                                         className={cn(
                                           'flex size-5 shrink-0 items-center justify-center rounded border',
-                                          selectedContactIds.includes(
-                                            contact.id
-                                          )
+                                          allContactsSelected
                                             ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
                                             : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-950'
                                         )}
                                         aria-hidden='true'
                                       >
-                                        {selectedContactIds.includes(
-                                          contact.id
-                                        ) && <Check className='size-3.5' />}
+                                        {allContactsSelected && (
+                                          <Check className='size-3.5' />
+                                        )}
+                                      </span>
+                                      <span className='text-sm text-slate-700 dark:text-slate-200'>
+                                        Select all contacts
                                       </span>
                                     </button>
-                                  ))
+                                    {displayedContacts.map((contact) => (
+                                      <button
+                                        key={contact.id}
+                                        type='button'
+                                        onClick={() => {
+                                          toggleContact(contact)
+                                        }}
+                                        className={cn(
+                                          'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-900',
+                                          selectedContactIds.includes(
+                                            contact.id
+                                          ) && 'bg-slate-100 dark:bg-slate-900'
+                                        )}
+                                      >
+                                        <span className='flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300'>
+                                          {(
+                                            contact.fullName ||
+                                            contact.email ||
+                                            '?'
+                                          )
+                                            .slice(0, 1)
+                                            .toUpperCase()}
+                                        </span>
+                                        <span className='min-w-0 flex-1'>
+                                          <span className='block truncate text-sm font-medium text-slate-700 dark:text-slate-200'>
+                                            {contact.fullName || contact.email}
+                                          </span>
+                                          {contact.fullName && (
+                                            <span className='block truncate text-xs text-slate-400'>
+                                              {contact.email}
+                                            </span>
+                                          )}
+                                        </span>
+                                        <span
+                                          className={cn(
+                                            'flex size-5 shrink-0 items-center justify-center rounded border',
+                                            selectedContactIds.includes(
+                                              contact.id
+                                            )
+                                              ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
+                                              : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-950'
+                                          )}
+                                          aria-hidden='true'
+                                        >
+                                          {selectedContactIds.includes(
+                                            contact.id
+                                          ) && <Check className='size-3.5' />}
+                                        </span>
+                                      </button>
+                                    ))}
+                                  </>
                                 ) : (
                                   <p className='px-2.5 py-3 text-sm text-slate-500'>
                                     {normalizedRecipientSearch
@@ -1233,7 +1291,7 @@ export function CampaignEditor({
                           <button
                             key={option.key}
                             type='button'
-                            onClick={() => setDeliveryMode(option.key)}
+                            onClick={() => selectDeliveryMode(option.key)}
                             className={cn(
                               'flex h-12 items-center justify-between rounded-lg border px-3 text-left text-sm font-medium transition-colors',
                               option.selected

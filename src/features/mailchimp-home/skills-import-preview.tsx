@@ -9,11 +9,7 @@ import {
   type ExistingUserImportPayload,
 } from '@/api/contact-list'
 import { cn } from '@/lib/utils'
-import {
-  ContactAvatar,
-  contactName,
-  previewStats,
-} from './import-preview'
+import { ContactAvatar, contactName, previewStats } from './import-preview'
 import {
   MARKETING_TAGS_QUERY_KEY,
   useAudienceSelection,
@@ -80,7 +76,11 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
     enabled: !!importId,
     retry: false,
   })
-  useEffect(() => setSelectedTagIds([]), [audienceId])
+  useEffect(() => {
+    // Tag selections belong to one audience and must not leak into another.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedTagIds([])
+  }, [audienceId])
   function reset() {
     setReview(null)
     setResult(null)
@@ -93,6 +93,26 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
         ? previous.filter((item) => item.id !== skill.id)
         : [...previous, skill]
     )
+    reset()
+  }
+  function toggleAllSkills() {
+    const visibleIds = new Set(skills.map((skill) => skill.id))
+    const allVisibleSelected =
+      skills.length > 0 &&
+      skills.every((skill) => selected.some((item) => item.id === skill.id))
+
+    setSelected((previous) => {
+      if (allVisibleSelected) {
+        return previous.filter((item) => !visibleIds.has(item.id))
+      }
+
+      const next = [...previous]
+      for (const skill of skills) {
+        if (next.length >= 100) break
+        if (!next.some((item) => item.id === skill.id)) next.push(skill)
+      }
+      return next
+    })
     reset()
   }
   function toggleTag(id: string) {
@@ -289,6 +309,19 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
                     {skillsQuery.isFetching && (
                       <p role='status'>Loading skills…</p>
                     )}
+                    {!skillsQuery.isFetching && skills.length > 0 && (
+                      <label>
+                        <input
+                          type='checkbox'
+                          disabled={busy}
+                          checked={skills.every((skill) =>
+                            selected.some((item) => item.id === skill.id)
+                          )}
+                          onChange={toggleAllSkills}
+                        />
+                        <strong>Select all skills</strong>
+                      </label>
+                    )}
                     {skills.map((skill) => (
                       <label key={skill.id}>
                         <input
@@ -400,7 +433,9 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
                   <span className='mc-import-tag'>
                     Match {match.toLowerCase()}
                   </span>
-                  {location && <span className='mc-import-tag'>{location}</span>}
+                  {location && (
+                    <span className='mc-import-tag'>{location}</span>
+                  )}
                   {selectedTagIds.length > 0 && (
                     <span className='mc-import-tag'>
                       {selectedTagIds.length} tag
