@@ -2741,6 +2741,64 @@
   font-family: inherit;
   box-shadow: 0 1px 3px color-mix(in oklab, var(--foreground) 5%, transparent);
 }
+.mc-contact-table-filters {
+  min-height: 46px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.mc-contact-table-filter-label {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.mc-contacts-page .mc-contact-table-filters .mc-contact-filter-trigger {
+  min-width: 0;
+  height: auto;
+  gap: 5px;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.mc-contacts-page .mc-contact-table-filters .mc-contact-filter-trigger:hover {
+  background: transparent;
+  color: var(--primary);
+}
+.mc-contacts-page
+  .mc-contact-table-filters
+  .mc-contact-filter-trigger:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.mc-contacts-page
+  .mc-contact-table-filters
+  .mc-contact-filter-trigger[data-state='open'] {
+  border: 0;
+  box-shadow: none;
+  color: var(--primary);
+}
+.mc-contact-table-clear-filters {
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.mc-contact-table-clear-filters:hover {
+  color: var(--foreground);
+}
 .mc-contact-table-actions {
   min-height: 56px;
   display: flex;
@@ -3089,7 +3147,7 @@
   .mc-contact-search {
     max-width: none;
   }
-  .mc-contacts-page .mc-contact-filter-trigger,
+  .mc-contacts-page .mc-contact-filters > .mc-contact-filter-trigger,
   .mc-contacts-page .mc-contact-filters > .mc-contact-text-button {
     flex: 1 1 180px;
   }
@@ -3121,12 +3179,18 @@
     gap: 10px;
     padding: 16px;
   }
+  .mc-contact-table-filters {
+    gap: 12px;
+  }
+  .mc-contact-table-filter-label {
+    width: 100%;
+  }
   .mc-contact-audience-choice {
     width: 100%;
     grid-template-columns: 1fr;
   }
   .mc-contact-search,
-  .mc-contacts-page .mc-contact-filter-trigger,
+  .mc-contacts-page .mc-contact-filters > .mc-contact-filter-trigger,
   .mc-contacts-page
     .mc-contact-filters
     .mc-contact-filter-trigger:nth-of-type(2),

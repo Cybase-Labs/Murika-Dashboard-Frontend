@@ -946,33 +946,6 @@ export function AudienceContacts({
                   onChange={(event) => setQuery(event.target.value)}
                 />
               </label>
-              <ContactFilter
-                label='Subscription status'
-                options={statusOptions}
-                selected={status}
-                onChange={setStatus}
-                searchable={false}
-                heading='Email'
-              />
-              <ContactFilter
-                label='Tags'
-                options={availableTags.map((value) => ({
-                  value,
-                  label: value,
-                }))}
-                selected={tag}
-                onChange={setTag}
-                footer='Manage tags'
-                onManage={onManageTags}
-              />
-              {hasActiveFilters && (
-                <button
-                  className='mc-button mc-contact-clear-filters'
-                  onClick={clearContactFilters}
-                >
-                  Clear filters
-                </button>
-              )}
             </div>
             <div className='mc-contact-summary'>
               <div className='mc-contact-summary-metrics'>
@@ -1001,6 +974,41 @@ export function AudienceContacts({
           </section>
         )}
         <div className='mc-contact-table-panel'>
+          {!showArchived && (
+            <div
+              className='mc-contact-table-filters'
+              aria-label='Contact filters'
+            >
+              <span className='mc-contact-table-filter-label'>Filter by</span>
+              <ContactFilter
+                label='Subscription status'
+                options={statusOptions}
+                selected={status}
+                onChange={setStatus}
+                searchable={false}
+                heading='Email'
+              />
+              <ContactFilter
+                label='Tags'
+                options={availableTags.map((value) => ({
+                  value,
+                  label: value,
+                }))}
+                selected={tag}
+                onChange={setTag}
+                footer='Manage tags'
+                onManage={onManageTags}
+              />
+              {hasActiveFilters && (
+                <button
+                  className='mc-contact-table-clear-filters'
+                  onClick={clearContactFilters}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          )}
           <div className='mc-contact-table-actions'>
             <div className='mc-contact-bulk-actions'>
               {contactsRefreshing && (
