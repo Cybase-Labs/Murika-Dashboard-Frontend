@@ -61,92 +61,6 @@ const blockOptions = [
   { type: 'footer', label: 'Footer', icon: PanelBottom },
 ] as const
 
-const backendImageLimit = 5 * 1024 * 1024
-const sourceImageLimit = 25 * 1024 * 1024
-const maxEmailImageDimension = 2400
-const compressibleImageTypes = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-])
-
-function formatMegabytes(bytes: number) {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-function loadImage(file: File) {
-  return new Promise<HTMLImageElement>((resolve, reject) => {
-    const url = URL.createObjectURL(file)
-    const image = document.createElement('img')
-    image.onload = () => {
-      URL.revokeObjectURL(url)
-      resolve(image)
-    }
-    image.onerror = () => {
-      URL.revokeObjectURL(url)
-      reject(new Error('The selected image could not be read.'))
-    }
-    image.src = url
-  })
-}
-
-function canvasBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
-  return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (blob) =>
-        blob
-          ? resolve(blob)
-          : reject(new Error('The selected image could not be compressed.')),
-      type,
-      quality
-    )
-  })
-}
-
-async function prepareImageForBackend(file: File) {
-  if (file.size <= backendImageLimit) return file
-  if (file.size > sourceImageLimit) {
-    throw new Error(
-      `Choose an image smaller than ${formatMegabytes(sourceImageLimit)}.`
-    )
-  }
-  if (!compressibleImageTypes.has(file.type)) {
-    throw new Error(
-      'Images over 5 MB must be JPEG, PNG, or WebP so they can be compressed.'
-    )
-  }
-
-  const image = await loadImage(file)
-  const largestDimension = Math.max(image.naturalWidth, image.naturalHeight)
-  let scale = Math.min(1, maxEmailImageDimension / largestDimension)
-  let quality = file.type === 'image/png' ? undefined : 0.88
-
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
-    const context = canvas.getContext('2d')
-    if (!context)
-      throw new Error('Image compression is not supported by this browser.')
-    context.drawImage(image, 0, 0, canvas.width, canvas.height)
-
-    const blob = await canvasBlob(canvas, file.type, quality)
-    if (blob.size <= backendImageLimit) {
-      return new File([blob], file.name, {
-        type: file.type,
-        lastModified: file.lastModified,
-      })
-    }
-
-    if (quality !== undefined && quality > 0.48) quality -= 0.1
-    else scale *= 0.8
-  }
-
-  throw new Error(
-    'This image could not be reduced below the backend upload limit of 5 MB.'
-  )
-}
-
 function safeLink(value: string) {
   try {
     const url = new URL(value)
@@ -382,9 +296,8 @@ export function TemplateBuilder({
     }
     setUploadingId(blockId)
     try {
-      const preparedFile = await prepareImageForBackend(file)
       const uploaded = await uploadFile(
-        preparedFile,
+        file,
         EFileType.OTHER,
         'Email template image'
       )
@@ -398,11 +311,7 @@ export function TemplateBuilder({
       if (!src)
         throw new TypeError('The upload response did not contain an image URL')
       updateBlock(blockId, { src, alt: file.name })
-      toast.success(
-        preparedFile.size < file.size
-          ? `Image compressed from ${formatMegabytes(file.size)} to ${formatMegabytes(preparedFile.size)} and uploaded`
-          : 'Image uploaded'
-      )
+      toast.success('Image uploaded')
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : 'Image could not be uploaded'
@@ -742,17 +651,18 @@ export function TemplateBuilder({
             <TemplateEmailPreviewFrame blocks={blocks} className='h-full' />
           </main>
         ) : (
-          <main
-            className='min-h-0 overflow-auto p-4 sm:p-8'
-            onDragOver={(event) => {
-              event.preventDefault()
-              if (blocks.length === 0) setDropIndex(0)
-            }}
-            onDrop={(event) => {
-              if (blocks.length === 0) dropBlock(event, 0)
-            }}
-          >
-            <div className='mx-auto min-h-full max-w-[760px] rounded-lg bg-white shadow-sm'>
+          <main className='min-h-0 overflow-auto p-4 sm:p-8'>
+            <div
+              className='mx-auto min-h-full max-w-[760px] rounded-lg bg-white shadow-sm'
+              onDragOver={(event) => {
+                event.preventDefault()
+                setDropIndex(blocks.length)
+              }}
+              onDrop={(event) => {
+                event.stopPropagation()
+                dropBlock(event, blocks.length)
+              }}
+            >
               <div className='space-y-3 p-5 sm:p-8'>
                 {blocks.map((block, index) => (
                   <div
@@ -918,25 +828,6 @@ export function TemplateBuilder({
                     )}
                   </div>
                 ))}
-                <div
-                  className={cn(
-                    'grid min-h-24 place-items-center rounded-lg border-2 border-dashed text-sm transition-colors',
-                    dropIndex === blocks.length
-                      ? 'border-teal-600 bg-teal-50 text-teal-800'
-                      : 'border-slate-200 text-slate-400'
-                  )}
-                  onDragOver={(event) => {
-                    event.preventDefault()
-                    event.stopPropagation()
-                    setDropIndex(blocks.length)
-                  }}
-                  onDrop={(event) => {
-                    event.stopPropagation()
-                    dropBlock(event, blocks.length)
-                  }}
-                >
-                  Drag a content block here
-                </div>
               </div>
             </div>
           </main>

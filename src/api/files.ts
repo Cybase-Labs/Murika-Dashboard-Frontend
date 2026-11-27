@@ -1,5 +1,5 @@
 import { fileClient } from "./client";
-import { EFileType, FileDTO } from "./types/files";
+import type { EFileType, FileDTO } from "./types/files";
 
 export async function getFileInfo(fileId: string) {
     return fileClient.get<FileDTO>(`/v1/files/info/${fileId}`)
@@ -13,9 +13,9 @@ export async function getFileInfo(fileId: string) {
 
 export async function uploadFile(file: File, fileType: EFileType, description?: string) {
     const formData = new FormData();
-    formData.append('file', file);
     formData.append('fileType', fileType);
     formData.append('description', description ?? 'uploaded file');
+    formData.append('file', file);
 
     return fileClient.post<FileDTO>('/v1/files/upload', formData, {
         headers: {
