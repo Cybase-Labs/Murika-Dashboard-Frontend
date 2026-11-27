@@ -48,7 +48,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import type { Campaign, CampaignAudience } from '../types'
 import { TemplateDocumentPreview } from './template-builder'
 
@@ -1472,23 +1471,11 @@ export function CampaignEditor({
                       </Button>
                     </div>
 
-                    <div className='space-y-2'>
-                      <Label htmlFor='campaign-body'>Email content</Label>
-                      <Textarea
-                        id='campaign-body'
-                        value={campaign.body}
-                        onChange={(event) =>
-                          onUpdate({
-                            body: event.target.value,
-                            emailHtml: undefined,
-                            templateBlocks: undefined,
-                          })
-                        }
-                        placeholder='Write the message you want to share with your audience…'
-                        className='min-h-44 resize-y leading-6'
-                        disabled={actionPending}
-                      />
-                    </div>
+                    <p className='text-sm text-muted-foreground'>
+                      Edit headings, paragraphs, buttons, and images inside the
+                      template builder. Campaign content is saved with the
+                      selected design.
+                    </p>
                   </div>
                 </EditorSection>
               </div>

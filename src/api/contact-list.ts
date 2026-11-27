@@ -338,6 +338,35 @@ export const contactListApi = {
         ).data
       )
     ),
+  tagContacts: async (id: string, signal?: AbortSignal): Promise<Contact[]> => {
+    const contacts: Contact[] = []
+    const seen = new Set<string>()
+
+    for (let page = 1; ; page += 1) {
+      const response = await apiClient.get(
+        `${base}/tags/${encodeURIComponent(id)}/contacts`,
+        { params: { page, limit: 100 }, signal }
+      )
+      const result = contactListPage(response.data)
+      const rows = result.items.map(contactFromApi)
+
+      rows.forEach((contact) => {
+        const key = contact.id || contact.email.toLowerCase()
+        if (!seen.has(key)) {
+          seen.add(key)
+          contacts.push(contact)
+        }
+      })
+
+      if (!rows.length) break
+      if (result.pages !== null && page >= result.pages) break
+      if (result.total !== null && contacts.length >= result.total) break
+      if (result.pages === null && result.total === null && rows.length < 100)
+        break
+    }
+
+    return contacts
+  },
   renameTag: async (id: string, name: string) =>
     apiClient.patch(`${base}/tags/${encodeURIComponent(id)}`, { name }),
   deleteTag: async (id: string) =>

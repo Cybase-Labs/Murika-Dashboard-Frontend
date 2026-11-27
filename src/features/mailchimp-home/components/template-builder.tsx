@@ -1,8 +1,7 @@
-import { useState, type ChangeEvent } from 'react'
+import { useState, type ChangeEvent, type DragEvent } from 'react'
 import {
-  ArrowDown,
   ArrowLeft,
-  ArrowUp,
+  GripVertical,
   Heading,
   Image,
   LoaderCircle,
@@ -178,6 +177,7 @@ export function TemplateBuilder({
   )
   const [preview, setPreview] = useState(false)
   const [uploadingId, setUploadingId] = useState<string | null>(null)
+  const [dropIndex, setDropIndex] = useState<number | null>(null)
 
   function updateBlock(id: string, patch: Partial<EmailTemplateBlock>) {
     setBlocks((current) =>
@@ -187,14 +187,32 @@ export function TemplateBuilder({
     )
   }
 
-  function moveBlock(index: number, direction: -1 | 1) {
-    const target = index + direction
-    if (target < 0 || target >= blocks.length) return
+  function dropBlock(event: DragEvent, index: number) {
+    event.preventDefault()
+    const existingId = event.dataTransfer.getData(
+      'application/x-murika-template-existing'
+    )
+    const newType = event.dataTransfer.getData(
+      'application/x-murika-template-block'
+    ) as EmailTemplateBlock['type']
+
     setBlocks((current) => {
       const next = [...current]
-      ;[next[index], next[target]] = [next[target], next[index]]
+      if (existingId) {
+        const sourceIndex = next.findIndex((block) => block.id === existingId)
+        if (sourceIndex < 0) return current
+        const [moved] = next.splice(sourceIndex, 1)
+        const destination = sourceIndex < index ? index - 1 : index
+        next.splice(destination, 0, moved)
+        return next
+      }
+
+      if (blockOptions.some((option) => option.type === newType)) {
+        next.splice(index, 0, createTemplateBlock(newType))
+      }
       return next
     })
+    setDropIndex(null)
   }
 
   async function handleImageUpload(
@@ -262,7 +280,12 @@ export function TemplateBuilder({
   }
 
   return (
-    <section className='min-h-[calc(100vh-8rem)] overflow-hidden rounded-xl border bg-muted/30'>
+    <section
+      role='dialog'
+      aria-modal='true'
+      aria-label='Email template editor'
+      className='fixed inset-0 z-[100] h-dvh overflow-hidden bg-muted/30'
+    >
       <header className='flex min-h-16 flex-wrap items-center gap-3 border-b bg-background px-4'>
         <Button type='button' variant='ghost' size='icon' onClick={onCancel}>
           <ArrowLeft />
@@ -293,11 +316,11 @@ export function TemplateBuilder({
         </div>
       </header>
 
-      <div className='grid min-h-[720px] lg:grid-cols-[280px_minmax(0,1fr)]'>
-        <aside className='border-r bg-background p-4'>
+      <div className='grid h-[calc(100dvh-4rem)] lg:grid-cols-[280px_minmax(0,1fr)]'>
+        <aside className='overflow-y-auto border-r bg-background p-4'>
           <h2 className='font-semibold'>Content blocks</h2>
           <p className='mt-1 text-xs text-muted-foreground'>
-            Add blocks to build your editable email.
+            Drag blocks onto the email, or click to add them.
           </p>
           <div className='mt-4 grid grid-cols-2 gap-2'>
             {blockOptions.map((option) => {
@@ -308,6 +331,14 @@ export function TemplateBuilder({
                   type='button'
                   variant='outline'
                   className='h-20 flex-col gap-2'
+                  draggable
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = 'copy'
+                    event.dataTransfer.setData(
+                      'application/x-murika-template-block',
+                      option.type
+                    )
+                  }}
                   onClick={() =>
                     setBlocks((current) => [
                       ...current,
@@ -351,7 +382,16 @@ export function TemplateBuilder({
           </div>
         </aside>
 
-        <main className='overflow-auto p-4 sm:p-8'>
+        <main
+          className='overflow-auto p-4 sm:p-8'
+          onDragOver={(event) => {
+            event.preventDefault()
+            if (blocks.length === 0) setDropIndex(0)
+          }}
+          onDrop={(event) => {
+            if (blocks.length === 0) dropBlock(event, 0)
+          }}
+        >
           <div className='mx-auto max-w-[760px] rounded-lg bg-white shadow-sm'>
             {preview ? (
               <TemplateDocumentPreview blocks={blocks} />
@@ -360,29 +400,39 @@ export function TemplateBuilder({
                 {blocks.map((block, index) => (
                   <div
                     key={block.id}
-                    className='group relative rounded-lg border border-dashed border-slate-300 p-4 text-slate-900 hover:border-slate-500'
+                    onDragOver={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      setDropIndex(index)
+                    }}
+                    onDrop={(event) => {
+                      event.stopPropagation()
+                      dropBlock(event, index)
+                    }}
+                    className={cn(
+                      'group relative rounded-lg border border-dashed p-4 text-slate-900 transition-colors',
+                      dropIndex === index
+                        ? 'border-teal-600 bg-teal-50/50'
+                        : 'border-slate-300 hover:border-slate-500'
+                    )}
                   >
                     <div className='absolute top-2 right-2 z-10 flex gap-1 rounded-md border bg-white p-1 opacity-100 shadow-sm sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100'>
-                      <Button
+                      <button
                         type='button'
-                        variant='ghost'
-                        size='icon'
-                        className='size-7'
-                        disabled={index === 0}
-                        onClick={() => moveBlock(index, -1)}
+                        draggable
+                        className='grid size-7 cursor-grab place-items-center rounded hover:bg-slate-100 active:cursor-grabbing'
+                        aria-label='Drag to reorder block'
+                        onDragStart={(event) => {
+                          event.dataTransfer.effectAllowed = 'move'
+                          event.dataTransfer.setData(
+                            'application/x-murika-template-existing',
+                            block.id
+                          )
+                        }}
+                        onDragEnd={() => setDropIndex(null)}
                       >
-                        <ArrowUp className='size-3.5' />
-                      </Button>
-                      <Button
-                        type='button'
-                        variant='ghost'
-                        size='icon'
-                        className='size-7'
-                        disabled={index === blocks.length - 1}
-                        onClick={() => moveBlock(index, 1)}
-                      >
-                        <ArrowDown className='size-3.5' />
-                      </Button>
+                        <GripVertical className='size-4' />
+                      </button>
                       <Button
                         type='button'
                         variant='ghost'
@@ -400,14 +450,16 @@ export function TemplateBuilder({
 
                     {block.type === 'heading' && (
                       <div className='space-y-3 pr-24'>
-                        <Textarea
+                        <input
+                          type='text'
                           value={block.content}
                           onChange={(event) =>
                             updateBlock(block.id, {
                               content: event.target.value,
                             })
                           }
-                          className='min-h-20 resize-y border-0 text-2xl font-bold shadow-none'
+                          className='h-auto w-full border-0 bg-transparent py-2 text-2xl font-bold outline-none placeholder:text-slate-400'
+                          placeholder='Your headline'
                         />
                         <div className='flex gap-2'>
                           <select
@@ -446,7 +498,7 @@ export function TemplateBuilder({
                         onChange={(event) =>
                           updateBlock(block.id, { content: event.target.value })
                         }
-                        className='min-h-32 resize-y border-0 pr-24 leading-7 shadow-none'
+                        className='min-h-24 resize-none border-0 bg-transparent pr-24 leading-7 shadow-none focus-visible:ring-0'
                       />
                     )}
                     {block.type === 'image' && (
@@ -538,6 +590,25 @@ export function TemplateBuilder({
                     )}
                   </div>
                 ))}
+                <div
+                  className={cn(
+                    'grid min-h-16 place-items-center rounded-lg border-2 border-dashed text-sm transition-colors',
+                    dropIndex === blocks.length
+                      ? 'border-teal-600 bg-teal-50 text-teal-800'
+                      : 'border-slate-200 text-slate-400'
+                  )}
+                  onDragOver={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    setDropIndex(blocks.length)
+                  }}
+                  onDrop={(event) => {
+                    event.stopPropagation()
+                    dropBlock(event, blocks.length)
+                  }}
+                >
+                  Drop a content block here
+                </div>
               </div>
             )}
           </div>

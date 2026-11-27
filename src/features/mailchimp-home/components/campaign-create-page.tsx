@@ -138,7 +138,7 @@ export function CampaignCreatePage({
   const [campaignType, setCampaignType] = useState<CampaignType>('regular')
   const [campaignName, setCampaignName] = useState(createDefaultCampaignName)
   const [senderName, setSenderName] = useState('')
-  const [senderEmail, setSenderEmail] = useState('')
+  const [senderEmail, setSenderEmail] = useState('contact@murika.rw')
   const [showValidation, setShowValidation] = useState(false)
   const defaultAudience = audiences[0] ?? null
   const formIsValid = Boolean(

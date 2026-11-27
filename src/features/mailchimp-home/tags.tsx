@@ -12,11 +12,13 @@ import {
   ArrowUpAZ,
   ChevronDown,
   Loader2,
+  Mail,
   Pencil,
   Plus,
   Search,
   Tag,
   Trash2,
+  UsersRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -100,18 +102,27 @@ export function AudienceTags() {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
+    // Selection and search belong to the active audience.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelected(new Set())
     setQuery('')
   }, [audienceId])
 
   const tagsQuery = useMarketingTags()
-  const tags = tagsQuery.data ?? []
+  const tags = useMemo(() => tagsQuery.data ?? [], [tagsQuery.data])
   const detail = useQuery({
     queryKey: ['contact-list', audienceId, 'tag', viewing],
     queryFn: ({ signal }) => contactListApi.tag(viewing!, signal),
     enabled: !!viewing,
     retry: false,
   })
+  const tagContacts = useQuery({
+    queryKey: ['contact-list', 'tag', viewing, 'contacts'],
+    queryFn: ({ signal }) => contactListApi.tagContacts(viewing!, signal),
+    enabled: !!viewing,
+    retry: false,
+  })
+  const viewingTag = tags.find((tag) => tag.id === viewing)
 
   const visibleTags = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
@@ -296,11 +307,7 @@ export function AudienceTags() {
           >
             Bulk create
           </Button>
-          <Button
-            size='sm'
-            disabled={saving}
-            onClick={() => openEditor()}
-          >
+          <Button size='sm' disabled={saving} onClick={() => openEditor()}>
             <Plus />
             Create tag
           </Button>
@@ -630,11 +637,11 @@ export function AudienceTags() {
           if (!open) setViewing(null)
         }}
       >
-        <DialogContent>
+        <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-4xl'>
           <DialogHeader>
-            <DialogTitle>Tag details</DialogTitle>
+            <DialogTitle>{viewingTag?.name || 'Tag details'}</DialogTitle>
             <DialogDescription>
-              Information returned by the audience tag service.
+              Contact details and every contact currently assigned to this tag.
             </DialogDescription>
           </DialogHeader>
           {detail.isPending ? (
@@ -656,7 +663,7 @@ export function AudienceTags() {
               </Button>
             </div>
           ) : (
-            <dl className='grid gap-4 rounded-lg border bg-muted/20 p-4 text-sm'>
+            <dl className='grid gap-4 rounded-lg border bg-muted/20 p-4 text-sm sm:grid-cols-2'>
               {[
                 ['Name', detail.data?.name],
                 ['Description', detail.data?.description],
@@ -675,6 +682,82 @@ export function AudienceTags() {
                 ))}
             </dl>
           )}
+
+          <div className='mt-2 overflow-hidden rounded-lg border'>
+            <div className='flex items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3'>
+              <div className='flex items-center gap-2'>
+                <UsersRound className='size-4' />
+                <h3 className='font-medium'>Contacts in this tag</h3>
+              </div>
+              {!tagContacts.isPending && !tagContacts.isError && (
+                <Badge variant='secondary'>
+                  {(tagContacts.data ?? []).length.toLocaleString()}
+                </Badge>
+              )}
+            </div>
+
+            {tagContacts.isPending ? (
+              <div className='flex items-center justify-center gap-2 px-4 py-10 text-sm text-muted-foreground'>
+                <Loader2 className='size-4 animate-spin' />
+                Loading contacts…
+              </div>
+            ) : tagContacts.isError ? (
+              <div className='space-y-3 px-4 py-8 text-center'>
+                <p role='alert' className='text-sm text-destructive'>
+                  {contactReadError(tagContacts.error)}
+                </p>
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => void tagContacts.refetch()}
+                >
+                  Try again
+                </Button>
+              </div>
+            ) : tagContacts.data?.length ? (
+              <div className='max-h-96 overflow-auto'>
+                <Table>
+                  <TableHeader>
+                    <TableRow className='bg-muted/20 hover:bg-muted/20'>
+                      <TableHead>Contact</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Added</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {tagContacts.data.map((contact) => (
+                      <TableRow key={contact.id || contact.email}>
+                        <TableCell className='font-medium'>
+                          {[contact.first, contact.last]
+                            .filter(Boolean)
+                            .join(' ') || 'Unnamed contact'}
+                        </TableCell>
+                        <TableCell>
+                          <span className='inline-flex items-center gap-2'>
+                            <Mail className='size-3.5 text-muted-foreground' />
+                            {contact.email}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant='outline'>
+                            {contact.status || 'Unknown'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className='text-muted-foreground'>
+                          {formatDate(contact.added)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              <div className='px-4 py-10 text-center text-sm text-muted-foreground'>
+                No contacts are assigned to this tag yet.
+              </div>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </section>

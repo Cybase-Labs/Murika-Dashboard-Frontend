@@ -21,6 +21,7 @@ import {
   UsersRound,
   X,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { createAudience } from '@/api/campaigns'
 import {
   contactListApi,
@@ -29,9 +30,11 @@ import {
 } from '@/api/contact-list'
 import { getOrCreateMailchimpAudienceId } from '@/api/mailchimp'
 import type { CreateAudienceDTO } from '@/api/types/campaigns'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogDescription,
@@ -42,12 +45,13 @@ import {
   DropdownMenuTrigger,
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { toast } from 'sonner'
 import { ContactFilter } from './contact-filter'
 import {
   MARKETING_TAGS_QUERY_KEY,
@@ -73,12 +77,7 @@ export type Contact = {
 }
 type ContactColumn = keyof Omit<Contact, 'id'>
 type AudienceUtilityPanel =
-  | 'settings'
-  | 'fields'
-  | 'groups'
-  | 'import-history'
-  | 'export-history'
-  | null
+  'settings' | 'fields' | 'groups' | 'import-history' | 'export-history' | null
 type AudiencePage = 'settings' | 'fields' | 'groups'
 const initialContacts: Contact[] = [
   ['candy.basomingera@rcb.rw', 'Candy Basomingera', 'Candy Basomingera'],
@@ -291,7 +290,11 @@ export function AudienceContacts({
     contacts.filter((contact) => contact.status === 'Subscribed').length
   const tags = useMarketingTags(live.audienceId, !!live.audienceId)
   const [newContactTags, setNewContactTags] = useState<string[]>([])
-  useEffect(() => setNewContactTags([]), [live.audienceId])
+  useEffect(() => {
+    // A tag selection cannot be carried between audiences.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNewContactTags([])
+  }, [live.audienceId])
   const readOnly = true
   const readOnlyMessage = 'Contact file imports are not connected yet.'
   const [addressDirection, setAddressDirection] = useState<'asc' | 'desc'>(
@@ -311,6 +314,8 @@ export function AudienceContacts({
   const [bulkTagSearch, setBulkTagSearch] = useState('')
   const [tagMode, setTagMode] = useState('add')
   useEffect(() => {
+    // Rows selected under another filter or audience are no longer actionable.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelected([])
   }, [query, live.audienceId, showArchived])
   const [bulkNotice, setBulkNotice] = useState('')
@@ -1933,7 +1938,9 @@ export function AudienceContacts({
               />
             </div>
             <div className='mc-form-field'>
-              <label htmlFor='audience-default-sender-name'>Default sender name</label>
+              <label htmlFor='audience-default-sender-name'>
+                Default sender name
+              </label>
               <input
                 id='audience-default-sender-name'
                 value={audienceForm.defaultSenderName ?? ''}
@@ -1946,7 +1953,9 @@ export function AudienceContacts({
               />
             </div>
             <div className='mc-form-field'>
-              <label htmlFor='audience-default-sender-email'>Default sender email</label>
+              <label htmlFor='audience-default-sender-email'>
+                Default sender email
+              </label>
               <input
                 id='audience-default-sender-email'
                 type='email'
@@ -1987,145 +1996,204 @@ export function AudienceContacts({
                 className='mc-button mc-button-primary'
                 disabled={createAudienceMutation.isPending}
               >
-                {createAudienceMutation.isPending ? 'Creating…' : 'Create audience'}
+                {createAudienceMutation.isPending
+                  ? 'Creating…'
+                  : 'Create audience'}
               </button>
             </div>
           </form>
         </DialogContent>
       </Dialog>
       <Dialog open={adding} onOpenChange={setAdding}>
-        <DialogContent className='mc-dialog mc-add-contact-dialog'>
-          <DialogHeader className='mc-add-contact-header'>
-            <DialogTitle>Add a contact</DialogTitle>
-            <DialogDescription className='sr-only'>
-              Enter a contact’s name and email address, or expand additional
-              contact details.
+        <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-2xl'>
+          <DialogHeader>
+            <DialogTitle className='flex items-center gap-2'>
+              <span className='grid size-9 place-items-center rounded-lg bg-primary/10 text-primary'>
+                <UserPlus className='size-4' />
+              </span>
+              Add a contact
+            </DialogTitle>
+            <DialogDescription>
+              Add a contact to your marketing audience and optionally assign
+              tags.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={addContact} className='mc-add-contact-form'>
-            <div className='mc-add-contact-body'>
-              <div className='mc-add-contact-names'>
-                <label>
-                  First Name
-                  <input name='first' autoComplete='given-name' />
-                </label>
-                <label>
-                  Last Name
-                  <input name='last' autoComplete='family-name' />
+          <form onSubmit={addContact} className='space-y-5'>
+            <div className='grid gap-4 sm:grid-cols-2'>
+              <div className='space-y-2'>
+                <Label htmlFor='new-contact-first'>First name</Label>
+                <Input
+                  id='new-contact-first'
+                  name='first'
+                  autoComplete='given-name'
+                  placeholder='First name'
+                />
+              </div>
+              <div className='space-y-2'>
+                <Label htmlFor='new-contact-last'>Last name</Label>
+                <Input
+                  id='new-contact-last'
+                  name='last'
+                  autoComplete='family-name'
+                  placeholder='Last name'
+                />
+              </div>
+            </div>
+
+            <div className='space-y-2'>
+              <Label htmlFor='new-contact-email'>Email address</Label>
+              <Input
+                id='new-contact-email'
+                name='email'
+                type='email'
+                autoComplete='email'
+                placeholder='contact@example.com'
+                required
+              />
+            </div>
+
+            <details className='group rounded-lg border bg-muted/15 p-4'>
+              <summary className='flex cursor-pointer list-none items-center justify-between font-medium'>
+                Additional contact details
+                <ChevronDown className='size-4 transition-transform group-open:rotate-180' />
+              </summary>
+              <div className='mt-4 grid gap-4 border-t pt-4 sm:grid-cols-2'>
+                <div className='space-y-2'>
+                  <Label htmlFor='new-contact-address'>Address</Label>
+                  <Input
+                    id='new-contact-address'
+                    name='address'
+                    autoComplete='street-address'
+                  />
+                </div>
+                <div className='space-y-2'>
+                  <Label htmlFor='new-contact-phone'>Phone number</Label>
+                  <Input
+                    id='new-contact-phone'
+                    name='phone'
+                    type='tel'
+                    autoComplete='tel'
+                  />
+                </div>
+                <div className='space-y-2'>
+                  <Label htmlFor='new-contact-birthday'>Birthday</Label>
+                  <Input
+                    id='new-contact-birthday'
+                    name='birthday'
+                    placeholder='MM/DD'
+                    pattern='(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])'
+                    title='Enter the birthday as MM/DD'
+                  />
+                </div>
+                <div className='space-y-2'>
+                  <Label htmlFor='new-contact-company'>Company</Label>
+                  <Input
+                    id='new-contact-company'
+                    name='company'
+                    autoComplete='organization'
+                  />
+                </div>
+                <label className='flex items-start gap-3 text-sm sm:col-span-2'>
+                  <input
+                    name='consent'
+                    type='checkbox'
+                    className='mt-0.5 size-4 accent-primary'
+                  />
+                  This person gave permission to receive marketing emails.
                 </label>
               </div>
-              <label className='mc-add-contact-email'>
-                <span>
-                  <span className='mc-required'>*</span> Email address
-                </span>
-                <input
-                  name='email'
-                  type='email'
-                  autoComplete='email'
-                  required
-                />
-              </label>
-              <details className='mc-add-contact-details'>
-                <summary>
-                  Additional contact details <ChevronDown size={14} />
-                </summary>
-                <div className='mc-add-contact-extra'>
-                  <label>
-                    Address
-                    <input name='address' autoComplete='street-address' />
-                  </label>
-                  <label>
-                    Phone Number
-                    <input name='phone' type='tel' autoComplete='tel' />
-                  </label>
-                  <label>
-                    Birthday
-                    <input
-                      name='birthday'
-                      placeholder='MM/DD'
-                      pattern='(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])'
-                      title='Enter the birthday as MM/DD'
-                    />
-                  </label>
-                  <label>
-                    Company
-                    <input name='company' autoComplete='organization' />
-                  </label>
-                  <label className='mc-add-contact-consent'>
-                    <input name='consent' type='checkbox' />
-                    This person gave permission to receive marketing emails.
-                  </label>
-                </div>
-              </details>
-              <fieldset
-                className='mc-add-contact-tags'
-                disabled={savingContact}
-              >
-                <legend>Tags</legend>
-                {tags.isFetching && <p role='status'>Loading tags…</p>}
-                {tags.isError && (
-                  <p role='alert'>
-                    {contactReadError(tags.error)}{' '}
-                    <button
-                      type='button'
-                      className='mc-button'
-                      onClick={() => void tags.refetch()}
-                    >
-                      Retry
-                    </button>
-                  </p>
-                )}
-                <ContactFilter
-                  label='Type or select a tag name'
-                  options={(tags.data ?? []).map((tag) => ({
-                    value: tag.id,
-                    label: tag.name,
-                  }))}
-                  selected={newContactTags}
-                  onChange={(values) => {
-                    if (values.length <= 100) setNewContactTags(values)
-                  }}
-                />
-                <div className='mc-add-contact-tag-chips'>
-                  {newContactTags.map((id) => (
-                    <button
-                      type='button'
-                      key={id}
-                      onClick={() =>
-                        setNewContactTags((previous) =>
-                          previous.filter((value) => value !== id)
-                        )
-                      }
-                      aria-label={`Remove ${(tags.data ?? []).find((tag) => tag.id === id)?.name || 'tag'}`}
-                    >
-                      {(tags.data ?? []).find((tag) => tag.id === id)?.name ||
-                        'Unavailable tag'}{' '}
-                      <X size={14} />
-                    </button>
-                  ))}
-                </div>
-                {tags.isSuccess && !tags.data.length && (
-                  <p>
-                    No tags yet. Create tags on the Tags page to select them
-                    here.
-                  </p>
-                )}
-              </fieldset>
-              {error && (
-                <p role='alert' className='mc-add-contact-error'>
-                  {error}
+            </details>
+
+            <fieldset className='space-y-3' disabled={savingContact}>
+              <legend className='text-sm font-medium'>Tags</legend>
+              {tags.isFetching && (
+                <p role='status' className='text-sm text-muted-foreground'>
+                  Loading tags…
                 </p>
               )}
-            </div>
-            <div className='mc-add-contact-footer'>
-              <label>
-                <input name='updateExisting' type='checkbox' />
-                If this email already exists, update its non-empty fields.
-              </label>
-              <button type='submit' disabled={savingContact}>
+              {tags.isError && (
+                <div className='flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm'>
+                  <p role='alert'>{contactReadError(tags.error)}</p>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    onClick={() => void tags.refetch()}
+                  >
+                    Retry
+                  </Button>
+                </div>
+              )}
+              <ContactFilter
+                label='Type or select a tag name'
+                options={(tags.data ?? []).map((tag) => ({
+                  value: tag.id,
+                  label: tag.name,
+                }))}
+                selected={newContactTags}
+                onChange={(values) => {
+                  if (values.length <= 100) setNewContactTags(values)
+                }}
+              />
+              <div className='flex flex-wrap gap-2'>
+                {newContactTags.map((id) => (
+                  <Button
+                    type='button'
+                    key={id}
+                    variant='secondary'
+                    size='sm'
+                    onClick={() =>
+                      setNewContactTags((previous) =>
+                        previous.filter((value) => value !== id)
+                      )
+                    }
+                    aria-label={`Remove ${(tags.data ?? []).find((tag) => tag.id === id)?.name || 'tag'}`}
+                  >
+                    {(tags.data ?? []).find((tag) => tag.id === id)?.name ||
+                      'Unavailable tag'}
+                    <X className='size-3.5' />
+                  </Button>
+                ))}
+              </div>
+              {tags.isSuccess && !tags.data.length && (
+                <p className='text-sm text-muted-foreground'>
+                  No tags yet. Create tags on the Tags page to select them here.
+                </p>
+              )}
+            </fieldset>
+
+            {error && (
+              <p
+                role='alert'
+                className='rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive'
+              >
+                {error}
+              </p>
+            )}
+
+            <label className='flex items-start gap-3 text-sm text-muted-foreground'>
+              <input
+                name='updateExisting'
+                type='checkbox'
+                className='mt-0.5 size-4 accent-primary'
+              />
+              If this email already exists, update its non-empty fields.
+            </label>
+
+            <DialogFooter>
+              <Button
+                type='button'
+                variant='outline'
+                disabled={savingContact}
+                onClick={() => setAdding(false)}
+              >
+                Cancel
+              </Button>
+              <Button type='submit' disabled={savingContact}>
+                {savingContact && <Loader2 className='animate-spin' />}
                 {savingContact ? 'Saving…' : 'Add contact'}
-              </button>
-            </div>
+              </Button>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
