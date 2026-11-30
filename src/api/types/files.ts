@@ -1,5 +1,6 @@
 export enum EFileType {
     PROFILE_IMAGE = 'profile_image',
+    EMAIL_IMAGE = 'email_image',
     OTHER = 'other'
 }
 

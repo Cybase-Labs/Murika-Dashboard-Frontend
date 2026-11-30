@@ -298,7 +298,7 @@ export function TemplateBuilder({
     try {
       const uploaded = await uploadFile(
         file,
-        EFileType.OTHER,
+        EFileType.EMAIL_IMAGE,
         'Email template image'
       )
       const src =
