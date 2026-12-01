@@ -59,6 +59,7 @@ type CampaignsPageProps = {
   onEdit: (campaign: Campaign) => void
   onDuplicate: (campaign: Campaign) => void
   onDelete: (campaign: Campaign) => void
+  onViewDetails: (campaign: Campaign) => void
   onViewReport: (campaign: Campaign) => void
   onViewAnalytics: () => void
 }
@@ -340,6 +341,7 @@ export function CampaignsPage({
   onEdit,
   onDuplicate,
   onDelete,
+  onViewDetails,
   onViewReport,
   onViewAnalytics,
 }: CampaignsPageProps) {
@@ -526,7 +528,7 @@ export function CampaignsPage({
   }
 
   function openCampaign(campaign: Campaign) {
-    onEdit(campaign)
+    onViewDetails(campaign)
   }
 
   function changeVisibleMonth(offset: number) {
@@ -899,7 +901,7 @@ export function CampaignsPage({
                             <TableCell className='pr-5'>
                               <CampaignActions
                                 campaign={campaign}
-                                onOpen={openCampaign}
+                                onOpen={onEdit}
                                 onDuplicate={onDuplicate}
                                 onDelete={deleteCampaign}
                                 onViewReport={onViewReport}
@@ -994,7 +996,7 @@ export function CampaignsPage({
 
                         <CampaignActions
                           campaign={campaign}
-                          onOpen={openCampaign}
+                          onOpen={onEdit}
                           onDuplicate={onDuplicate}
                           onDelete={deleteCampaign}
                           onViewReport={onViewReport}
