@@ -36,6 +36,7 @@ import {
   Mail,
   Megaphone,
   LayoutTemplate,
+  TrophyIcon,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -131,6 +132,42 @@ export const sidebarData: SidebarData = {
           title: 'Jobs & Marketplace',
           icon: HammerIcon,
           url: '/jobs-marketplace',
+        },
+        {
+          title: 'Challenges',
+          icon: Megaphone,
+          items: [
+            {
+              title: 'Manage Challenges',
+              url: '/challenges',
+              icon: Megaphone,
+            },
+            {
+              title: 'Applications',
+              url: '/challenges/applications',
+              icon: UsersIcon,
+            },
+            {
+              title: 'Submissions',
+              url: '/challenges/submissions',
+              icon: FilesIcon,
+            },
+            {
+              title: 'Evaluations',
+              url: '/challenges/evaluations',
+              icon: StarIcon,
+            },
+            {
+              title: 'Awards',
+              url: '/challenges/awards',
+              icon: TrophyIcon,
+            },
+            {
+              title: 'About Hero Config',
+              url: '/challenges/about-hero',
+              icon: Palette,
+            },
+          ],
         },
         {
           title: 'Market Ecommerce',

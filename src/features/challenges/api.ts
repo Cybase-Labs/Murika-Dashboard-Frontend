@@ -1,0 +1,309 @@
+import axios from 'axios';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+
+export interface Challenge {
+  id: string;
+  slug: string;
+  title: string;
+  type: string;
+  tagline: string | null;
+  short_description: string | null;
+  description: string;
+  cover_image_url: string | null;
+  status: 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED';
+  is_featured: boolean;
+  prize_amount: number | null;
+  prize_currency: string | null;
+  objectives: string | null;
+  why_participate: Array<{ title: string; description: string }> | null;
+  how_it_works: Array<{ title: string; description: string }> | null;
+  eligibility_requirements: string | null;
+  application_instructions: string | null;
+  submission_instructions: string | null;
+  application_opening_date: string | null;
+  application_deadline: string | null;
+  submission_deadline: string | null;
+  created_at: string;
+  updated_at: string;
+  published_at: string | null;
+  closed_at: string | null;
+  categories: Array<{
+    id: string;
+    professional_category_id: string;
+    display_order: number;
+    briefs: Array<{
+      id: string;
+      title: string;
+      description: string;
+      display_order: number;
+      attachments: Array<{
+        id: string;
+        file_name: string;
+        file_url: string | null;
+      }>;
+    }>;
+  }>;
+}
+
+export interface ChallengeApplication {
+  id: string;
+  challenge_id: string;
+  user_id: string;
+  challenge_category_id: string | null;
+  reference_number: string;
+  status: 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+  applicant_full_name: string;
+  applicant_email: string;
+  applicant_username: string | null;
+  applicant_phone: string | null;
+  eligibility_snapshot: {
+    services_count: number;
+    social_links_count: number;
+    portfolio_items_count: number;
+    is_eligible: boolean;
+  };
+  created_at: string;
+  updated_at: string;
+  challenge: Challenge;
+  challenge_category: {
+    id: string;
+    professional_category_id: string;
+    display_order: number;
+  } | null;
+  status_history: Array<{
+    id: string;
+    previous_status: string;
+    new_status: string;
+    changed_by: string;
+    reason: string | null;
+    created_at: string;
+  }>;
+  review_notes: Array<{
+    id: string;
+    author_id: string;
+    note: string;
+    is_internal: boolean;
+    created_at: string;
+  }>;
+}
+
+export interface ChallengeSubmission {
+  id: string;
+  challenge_id: string;
+  application_id: string;
+  user_id: string;
+  title: string;
+  description: string | null;
+  status: 'DRAFT' | 'SUBMITTED' | 'UNDER_REVIEW' | 'EVALUATED' | 'AWARDED' | 'NOT_AWARDED';
+  created_at: string;
+  updated_at: string;
+  submitted_at: string | null;
+  attachments: Array<{
+    id: string;
+    file_name: string;
+    file_url: string | null;
+    file_type: string;
+    file_size: number | null;
+    display_order: number;
+  }>;
+  evaluations: Array<{
+    id: string;
+    judge_id: string;
+    scores: Record<string, number> | null;
+    total_score: number | null;
+    comments: string | null;
+    internal_notes: string | null;
+    created_at: string;
+  }>;
+}
+
+export interface ChallengeAward {
+  id: string;
+  challenge_id: string;
+  recipient_user_id: string | null;
+  submission_id: string | null;
+  title: string;
+  description: string | null;
+  prize_amount: number | null;
+  prize_currency: string | null;
+  display_order: number;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+  published_at: string | null;
+}
+
+export interface AboutHeroConfiguration {
+  id: string;
+  hero_type: 'ABOUT' | 'CHALLENGE';
+  selected_challenge_id: string | null;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// Challenges API
+export const challengesApi = {
+  // Public endpoints
+  getPublished: async (): Promise<Challenge[]> => {
+    const response = await axios.get(`${API_BASE_URL}/v1/challenges/published`);
+    return response.data;
+  },
+
+  getFeatured: async (): Promise<Challenge | null> => {
+    const response = await axios.get(`${API_BASE_URL}/v1/challenges/featured`);
+    return response.data;
+  },
+
+  getBySlug: async (slug: string): Promise<Challenge> => {
+    const response = await axios.get(`${API_BASE_URL}/v1/challenges/slug/${slug}`);
+    return response.data;
+  },
+
+  getStatistics: async (id: string) => {
+    const response = await axios.get(`${API_BASE_URL}/v1/challenges/statistics/${id}`);
+    return response.data;
+  },
+
+  // Admin endpoints
+  getAll: async (params?: { status?: string; is_featured?: boolean; type?: string }): Promise<Challenge[]> => {
+    const response = await axios.get(`${API_BASE_URL}/v1/challenges`, { params });
+    return response.data;
+  },
+
+  create: async (data: Partial<Challenge>): Promise<Challenge> => {
+    const response = await axios.post(`${API_BASE_URL}/v1/challenges`, data);
+    return response.data;
+  },
+
+  update: async (id: string, data: Partial<Challenge>): Promise<Challenge> => {
+    const response = await axios.put(`${API_BASE_URL}/v1/challenges/${id}`, data);
+    return response.data;
+  },
+
+  publish: async (id: string): Promise<Challenge> => {
+    const response = await axios.post(`${API_BASE_URL}/v1/challenges/${id}/publish`);
+    return response.data;
+  },
+
+  close: async (id: string): Promise<Challenge> => {
+    const response = await axios.post(`${API_BASE_URL}/v1/challenges/${id}/close`);
+    return response.data;
+  },
+
+  feature: async (id: string, isFeatured: boolean): Promise<Challenge> => {
+    const response = await axios.post(`${API_BASE_URL}/v1/challenges/${id}/feature`, { is_featured: isFeatured });
+    return response.data;
+  },
+
+  archive: async (id: string): Promise<Challenge> => {
+    const response = await axios.post(`${API_BASE_URL}/v1/challenges/${id}/archive`);
+    return response.data;
+  },
+
+  delete: async (id: string): Promise<void> => {
+    await axios.delete(`${API_BASE_URL}/v1/challenges/${id}`);
+  },
+
+  // Category management
+  addCategory: async (challengeId: string, professionalCategoryId: string, displayOrder?: number) => {
+    const response = await axios.post(`${API_BASE_URL}/v1/challenges/${challengeId}/categories`, {
+      professional_category_id: professionalCategoryId,
+      display_order: displayOrder,
+    });
+    return response.data;
+  },
+
+  removeCategory: async (challengeId: string, categoryId: string): Promise<void> => {
+    await axios.delete(`${API_BASE_URL}/v1/challenges/${challengeId}/categories/${categoryId}`);
+  },
+
+  updateCategoryOrder: async (challengeId: string, categoryId: string, displayOrder: number) => {
+    const response = await axios.put(
+      `${API_BASE_URL}/v1/challenges/${challengeId}/categories/${categoryId}/order`,
+      { display_order: displayOrder }
+    );
+    return response.data;
+  },
+
+  // Brief management
+  createBrief: async (categoryId: string, data: { title: string; description: string; display_order?: number }) => {
+    const response = await axios.post(`${API_BASE_URL}/v1/challenges/categories/${categoryId}/briefs`, data);
+    return response.data;
+  },
+
+  updateBrief: async (id: string, data: { title?: string; description?: string; display_order?: number }) => {
+    const response = await axios.put(`${API_BASE_URL}/v1/challenges/briefs/${id}`, data);
+    return response.data;
+  },
+
+  deleteBrief: async (id: string): Promise<void> => {
+    await axios.delete(`${API_BASE_URL}/v1/challenges/briefs/${id}`);
+  },
+
+  // Brief attachments
+  addBriefAttachment: async (briefId: string, data: {
+    file_id?: string;
+    file_url?: string;
+    file_name: string;
+    file_type: string;
+    file_size?: number;
+  }) => {
+    const response = await axios.post(`${API_BASE_URL}/v1/challenges/briefs/${briefId}/attachments`, data);
+    return response.data;
+  },
+
+  deleteBriefAttachment: async (id: string): Promise<void> => {
+    await axios.delete(`${API_BASE_URL}/v1/challenges/brief-attachments/${id}`);
+  },
+};
+
+// Applications API
+export const applicationsApi = {
+  getAll: async (params?: {
+    challenge_id?: string;
+    status?: string;
+    challenge_category_id?: string;
+  }): Promise<ChallengeApplication[]> => {
+    const response = await axios.get(`${API_BASE_URL}/v1/challenges/applications/all`, { params });
+    return response.data;
+  },
+
+  getById: async (id: string): Promise<ChallengeApplication> => {
+    const response = await axios.get(`${API_BASE_URL}/v1/challenges/applications/${id}`);
+    return response.data;
+  },
+
+  updateStatus: async (id: string, status: string, reason?: string): Promise<ChallengeApplication> => {
+    const response = await axios.put(`${API_BASE_URL}/v1/challenges/applications/${id}/status`, {
+      status,
+      reason,
+    });
+    return response.data;
+  },
+
+  addNote: async (id: string, note: string, isInternal: boolean) => {
+    const response = await axios.post(`${API_BASE_URL}/v1/challenges/applications/${id}/notes`, {
+      note,
+      is_internal: isInternal,
+    });
+    return response.data;
+  },
+};
+
+// About Hero Configuration API
+export const aboutHeroApi = {
+  getConfiguration: async (): Promise<AboutHeroConfiguration> => {
+    const response = await axios.get(`${API_BASE_URL}/v1/challenges/about-hero/configuration`);
+    return response.data;
+  },
+
+  updateConfiguration: async (heroType: 'ABOUT' | 'CHALLENGE', selectedChallengeId?: string): Promise<AboutHeroConfiguration> => {
+    const response = await axios.put(`${API_BASE_URL}/v1/challenges/about-hero/configuration`, {
+      hero_type: heroType,
+      selected_challenge_id: selectedChallengeId,
+    });
+    return response.data;
+  },
+};
