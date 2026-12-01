@@ -969,6 +969,8 @@ export function MailchimpHome() {
     queryKey: TEMPLATES_QUERY_KEY,
     queryFn: listTemplates,
     enabled: remoteWorkspaceActive,
+    staleTime: 0,
+    refetchOnMount: 'always',
   })
   const requiresCampaign = search.page === 'editor' || search.page === 'details'
   const shouldLoadCampaignDetail =
@@ -1296,6 +1298,10 @@ export function MailchimpHome() {
         return {
           ...campaign,
           status,
+          recipientCount:
+            returnedCampaign?.recipientCount ??
+            campaign.recipientCount ??
+            variables.recipientCount,
           updatedAt: returnedCampaign?.updatedAt ?? updatedAt,
           ...(returnedCampaign?.scheduledAt
             ? { scheduledAt: returnedCampaign.scheduledAt }

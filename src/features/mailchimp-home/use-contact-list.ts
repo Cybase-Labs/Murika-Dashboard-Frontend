@@ -59,20 +59,17 @@ export function useContactList(
       archived,
     ],
     queryFn: ({ signal }) =>
-      contactListApi.contacts(
-        audienceId,
-        debouncedSearch,
-        signal,
-        archived
-      ),
+      contactListApi.contacts(audienceId, debouncedSearch, signal, archived),
     enabled: !!audienceId,
     retry: false,
+    refetchOnMount: 'always',
   })
   const stats = useQuery({
     queryKey: ['contact-list', audienceId, 'stats'],
     queryFn: ({ signal }) => contactListApi.stats(audienceId, signal),
     enabled: !!audienceId,
     retry: false,
+    refetchOnMount: 'always',
   })
   return {
     audiences,

@@ -129,6 +129,8 @@ export function CampaignDetailPage({
     queryKey: ['marketing', 'campaign-report', campaign.id],
     queryFn: () => getCampaignReport(campaign.id),
     retry: false,
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
   })
 
   const totalRecipients = safeNumber(

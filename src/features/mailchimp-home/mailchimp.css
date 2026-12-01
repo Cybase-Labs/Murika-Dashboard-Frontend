@@ -2240,6 +2240,136 @@
   color: var(--muted-foreground);
   font-size: 13px;
 }
+.mc-tag-combobox {
+  position: relative;
+  min-width: 0;
+}
+.mc-tag-combobox-control {
+  display: flex;
+  min-height: 46px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--muted-foreground);
+  cursor: text;
+}
+.mc-tag-combobox-control:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 18%, transparent);
+}
+.mc-tag-combobox-control input {
+  min-width: 150px;
+  flex: 1 1 150px;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+}
+.mc-tag-combobox-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 5px 4px 8px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.mc-tag-combobox-chip button {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.mc-tag-combobox-chip button:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+.mc-tag-combobox-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  display: grid;
+  max-height: 240px;
+  gap: 2px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--popover);
+  box-shadow: 0 12px 30px
+    color-mix(in oklab, var(--foreground) 14%, transparent);
+}
+.mc-tag-combobox-menu > button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  background: transparent;
+  color: var(--popover-foreground);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+.mc-tag-combobox-menu > button:hover:not(:disabled),
+.mc-tag-combobox-menu > button.mc-tag-combobox-selected {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.mc-tag-combobox-menu > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.mc-tag-combobox-menu > p {
+  margin: 0;
+  padding: 10px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.mc-tag-combobox-check {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.mc-tag-combobox-selected .mc-tag-combobox-check {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.mc-tag-combobox-menu > button.mc-tag-combobox-create {
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--foreground);
+  font-weight: 600;
+}
+.mc-tag-combobox-help {
+  margin: 7px 2px 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
 .mc-skills-location {
   display: grid;
   gap: 8px;

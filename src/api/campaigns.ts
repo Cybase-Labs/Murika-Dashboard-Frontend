@@ -102,7 +102,14 @@ export function unwrapMarketingList(
     if (!isRecord(current)) return []
 
     const record = current
-    const candidates = [...listKeys, 'items', 'results']
+    const candidates = [
+      ...listKeys,
+      'items',
+      'results',
+      'data',
+      'rows',
+      'records',
+    ]
     const key = candidates.find((candidate) => Array.isArray(record[candidate]))
     if (key) return record[key] as unknown[]
 
@@ -363,7 +370,11 @@ export function normalizeCampaign(value: unknown): CampaignDTO | null {
       'recipientsCount',
       'recipients_count',
       'totalRecipients',
-      'total_recipients'
+      'total_recipients',
+      'finalSendable',
+      'final_sendable',
+      'totalMatched',
+      'total_matched'
     ) !== undefined
       ? {
           recipientCount: readNumber(
@@ -373,7 +384,11 @@ export function normalizeCampaign(value: unknown): CampaignDTO | null {
             'recipientsCount',
             'recipients_count',
             'totalRecipients',
-            'total_recipients'
+            'total_recipients',
+            'finalSendable',
+            'final_sendable',
+            'totalMatched',
+            'total_matched'
           ),
         }
       : {}),
@@ -664,22 +679,53 @@ export function normalizeCampaignReport(value: unknown): CampaignReportDTO {
     outer.summary ??
     outer.stats
   const nested = isRecord(reportCandidate) ? reportCandidate : outer
+  const campaign = isRecord(outer.campaign) ? outer.campaign : {}
+  const performance = isRecord(outer.emailPerformance)
+    ? outer.emailPerformance
+    : {}
+  const recipientActivity = isRecord(outer.recipientActivity)
+    ? outer.recipientActivity
+    : {}
+  const recipientSummary = isRecord(recipientActivity.summary)
+    ? recipientActivity.summary
+    : {}
+  const deliverability = isRecord(outer.deliverability)
+    ? outer.deliverability
+    : {}
+  const additionalDetails = isRecord(outer.additionalDetails)
+    ? outer.additionalDetails
+    : {}
+  const metrics = {
+    ...campaign,
+    ...additionalDetails,
+    ...deliverability,
+    ...recipientSummary,
+    ...performance,
+    ...nested,
+  }
 
   return {
-    ...nested,
-    ...(readString(nested, 'campaignId', 'campaign_id')
-      ? { campaignId: readString(nested, 'campaignId', 'campaign_id') }
+    ...outer,
+    ...(readString(metrics, 'campaignId', 'campaign_id', 'id')
+      ? { campaignId: readString(metrics, 'campaignId', 'campaign_id', 'id') }
       : {}),
-    ...(readString(nested, 'status')
-      ? { status: normalizeCampaignStatus(nested.status) }
+    ...(readString(metrics, 'status')
+      ? { status: normalizeCampaignStatus(metrics.status) }
       : {}),
-    ...(readString(nested, 'createdAt', 'created_at')
-      ? { createdAt: readString(nested, 'createdAt', 'created_at') }
+    ...(readString(metrics, 'createdAt', 'created_at')
+      ? { createdAt: readString(metrics, 'createdAt', 'created_at') }
       : {}),
-    ...(readString(nested, 'updatedAt', 'updated_at')
-      ? { updatedAt: readString(nested, 'updatedAt', 'updated_at') }
+    ...(readString(metrics, 'updatedAt', 'updated_at', 'generatedAt')
+      ? {
+          updatedAt: readString(
+            metrics,
+            'updatedAt',
+            'updated_at',
+            'generatedAt'
+          ),
+        }
       : {}),
-    ...normalizeReportNumbers(nested),
+    ...normalizeReportNumbers(metrics),
   }
 }
 
@@ -708,7 +754,7 @@ function normalizeReportNumbers(
       'recipients',
     ],
     queued: ['queued', 'queuedCount', 'queued_count'],
-    sent: ['sent', 'sentCount', 'sent_count'],
+    sent: ['sent', 'sentCount', 'sent_count', 'accepted'],
     delivered: [
       'delivered',
       'deliveredCount',
@@ -716,7 +762,7 @@ function normalizeReportNumbers(
       'deliveredRecipients',
       'delivered_recipients',
     ],
-    bounced: ['bounced', 'bounceCount', 'bounce_count'],
+    bounced: ['bounced', 'bounces', 'bounceCount', 'bounce_count'],
     failed: ['failed', 'failedCount', 'failed_count'],
     opened: [
       'opened',
@@ -724,6 +770,7 @@ function normalizeReportNumbers(
       'opened_count',
       'openCount',
       'open_count',
+      'opens',
       'uniqueOpens',
       'unique_opens',
       'uniqueOpened',
@@ -735,10 +782,16 @@ function normalizeReportNumbers(
       'clicked_count',
       'clickCount',
       'click_count',
+      'clicks',
       'uniqueClicks',
       'unique_clicks',
     ],
-    unsubscribed: ['unsubscribed', 'unsubscribeCount', 'unsubscribe_count'],
+    unsubscribed: [
+      'unsubscribed',
+      'unsubscribes',
+      'unsubscribeCount',
+      'unsubscribe_count',
+    ],
     openRate: ['openRate', 'open_rate'],
     clickRate: ['clickRate', 'click_rate'],
   } as const
@@ -1036,7 +1089,9 @@ export async function listContacts(
 }
 
 export async function listTemplates(): Promise<EmailTemplateDTO[]> {
-  const response = await apiClient.get<unknown>(TEMPLATES_URL)
+  const response = await apiClient.get<unknown>(TEMPLATES_URL, {
+    params: { _t: Date.now() },
+  })
   return normalizeTemplateList(response.data)
 }
 

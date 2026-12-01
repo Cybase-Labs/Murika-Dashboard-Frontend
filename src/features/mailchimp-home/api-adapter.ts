@@ -186,7 +186,18 @@ export function toCampaign(
     (campaign.html ? stripHtml(campaign.html) : '')
   const reportedRecipients =
     campaign.recipientCount ??
-    readNumber(report, 'totalRecipients', 'delivered', 'recipients')
+    readNumber(
+      report,
+      'totalRecipients',
+      'finalSendable',
+      'final_sendable',
+      'totalMatched',
+      'total_matched',
+      'delivered',
+      'recipients'
+    )
+  const explicitlySelectedRecipients =
+    campaign.targeting?.contactIds?.length ?? 0
   const hasFilteredTargeting = Boolean(
     campaign.targeting?.type === 'FILTERED' ||
     campaign.targeting?.tagIds?.length ||
@@ -223,7 +234,9 @@ export function toCampaign(
       : {}),
     recipients:
       reportedRecipients ??
-      (hasFilteredTargeting ? 0 : (audience?.recipientCount ?? 0)),
+      (hasFilteredTargeting
+        ? explicitlySelectedRecipients
+        : (audience?.recipientCount ?? 0)),
     createdAt: safeDate(campaign.createdAt, now),
     updatedAt: safeDate(campaign.updatedAt, campaign.createdAt ?? now),
     ...(campaign.scheduledAt

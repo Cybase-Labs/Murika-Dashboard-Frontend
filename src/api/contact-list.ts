@@ -350,6 +350,29 @@ export type ExistingUserImportPayload = {
   registeredFrom?: string
   registeredTo?: string
 }
+export function contactImportReference(value: unknown) {
+  const row = record(value)
+  return text(
+    row.importId ?? row.import_id ?? row.jobId ?? row.job_id ?? row.id
+  )
+}
+export function contactImportIsPending(value: unknown) {
+  const row = record(value)
+  const status = text(row.status ?? row.state)
+    .trim()
+    .toUpperCase()
+  if (!status) return false
+  return ![
+    'COMPLETED',
+    'COMPLETED_WITH_ERRORS',
+    'SUCCESS',
+    'SUCCEEDED',
+    'FINISHED',
+    'FAILED',
+    'CANCELLED',
+    'CANCELED',
+  ].includes(status)
+}
 export type NewContact = {
   tagIds?: string[]
   email: string

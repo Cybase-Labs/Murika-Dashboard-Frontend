@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -13,6 +13,8 @@ import {
 } from 'lucide-react'
 import {
   contactListApi,
+  contactImportIsPending,
+  contactImportReference,
   contactReadError,
   contactWriteError,
   type ExistingUserImportPayload,
@@ -158,11 +160,7 @@ export function ContactImportPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<Record<string, unknown> | null>(null)
-  const [auditResult, setAuditResult] = useState<Record<
-    string,
-    unknown
-  > | null>(null)
-  const [auditError, setAuditError] = useState('')
+  const [importId, setImportId] = useState('')
   const [skillSearch, setSkillSearch] = useState('')
   const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>([])
   const [matchMode, setMatchMode] = useState<'ANY' | 'ALL'>('ANY')
@@ -173,13 +171,39 @@ export function ContactImportPage() {
   const [excludeUserIds, setExcludeUserIds] = useState('')
   const [registeredFrom, setRegisteredFrom] = useState('')
   const [registeredTo, setRegisteredTo] = useState('')
+  const importAudit = useQuery({
+    queryKey: ['contact-import', 'result', importId],
+    queryFn: ({ signal }) => contactListApi.importResult(importId, signal),
+    enabled: !!importId,
+    retry: 2,
+    refetchInterval: (query) => {
+      if (query.state.status === 'error') return false
+      return !query.state.data || contactImportIsPending(query.state.data)
+        ? 1_500
+        : false
+    },
+  })
+  const importPending =
+    !!importId &&
+    (!importAudit.data || contactImportIsPending(importAudit.data))
+  const importSettled = !!importId && !!importAudit.data && !importPending
+  useEffect(() => {
+    if (!importSettled) return
+    void Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ['contact-list', audienceId],
+      }),
+      queryClient.invalidateQueries({ queryKey: MARKETING_TAGS_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ['marketing', 'contacts'] }),
+      queryClient.invalidateQueries({ queryKey: ['marketing', 'audiences'] }),
+    ])
+  }, [audienceId, importSettled, queryClient])
   function resetImport() {
     setError('')
     setPreview(null)
     setReviewedPayload(null)
     setResult(null)
-    setAuditResult(null)
-    setAuditError('')
+    setImportId('')
     setConsentConfirmed(false)
     setChosenTags([])
     setNewTagNames('')
@@ -328,6 +352,7 @@ export function ContactImportPage() {
           reviewedPayload
         )
         setResult(importResult)
+        setImportId(contactImportReference(importResult))
         setStep(3)
         void queryClient.invalidateQueries({
           queryKey: ['contact-list', audienceId],
@@ -341,15 +366,6 @@ export function ContactImportPage() {
         void queryClient.invalidateQueries({
           queryKey: ['marketing', 'audiences'],
         })
-        const importId =
-          typeof importResult.importId === 'string' ? importResult.importId : ''
-        if (importId) {
-          try {
-            setAuditResult(await contactListApi.importResult(importId))
-          } catch (cause) {
-            setAuditError(contactReadError(cause))
-          }
-        }
         return
       }
       if (step === 1) {
@@ -405,6 +421,7 @@ export function ContactImportPage() {
           reviewedPayload
         )
         setResult(result)
+        setImportId(contactImportReference(result))
         setStep(7)
         void queryClient.invalidateQueries({
           queryKey: ['contact-list', audienceId],
@@ -442,7 +459,8 @@ export function ContactImportPage() {
   const reviewing =
     (importMode === 'murika' && step === 2) ||
     (importMode === 'csv' && step === 6)
-  const resultErrors = result ? listValue(result, ['errors']) : []
+  const finalResult = importAudit.data ?? result
+  const resultErrors = finalResult ? listValue(finalResult, ['errors']) : []
   const activeSteps = importMode === 'murika' ? existingUserSteps : steps
   const stepCopy = (importMode === 'murika'
     ? murikaStepCopy[step]
@@ -630,22 +648,25 @@ export function ContactImportPage() {
             <span className='mc-import-confirmation-icon'>
               <CheckCircle2 size={30} />
             </span>
-            <h2>Import complete</h2>
+            <h2>{importPending ? 'Importing contacts…' : 'Import complete'}</h2>
             <p className='mc-import-lede'>
               {importMode === 'murika'
                 ? 'The Murika user import finished.'
                 : 'Your contacts were added to the audience.'}
-              {typeof result.importId === 'string' && result.importId
-                ? ` Import reference ${result.importId}.`
-                : ''}
+              {importId ? ` Import reference ${importId}.` : ''}
             </p>
-            {auditError && (
+            {importAudit.isError && (
               <p role='alert' className='mc-import-error'>
-                {auditError}
+                {contactReadError(importAudit.error)}
+              </p>
+            )}
+            {importPending && (
+              <p role='status' className='mc-import-lede'>
+                The backend is still adding these contacts to the audience.
               </p>
             )}
             <div className='mc-import-stats'>
-              {previewStats(auditResult ?? result).map((stat) => (
+              {previewStats(finalResult ?? {}).map((stat) => (
                 <div key={stat.key}>
                   <strong>{stat.value.toLocaleString()}</strong>
                   <span>{stat.label}</span>
@@ -658,9 +679,15 @@ export function ContactImportPage() {
                 <pre>{JSON.stringify(resultErrors, null, 2)}</pre>
               </details>
             )}
-            <Link to={contactPath} className='mc-button mc-button-primary'>
-              View contacts
-            </Link>
+            {importPending ? (
+              <button className='mc-button mc-button-primary' disabled>
+                Finishing import…
+              </button>
+            ) : (
+              <Link to={contactPath} className='mc-button mc-button-primary'>
+                View contacts
+              </Link>
+            )}
           </section>
         ) : (
           <>
