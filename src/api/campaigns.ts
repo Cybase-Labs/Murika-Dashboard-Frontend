@@ -17,6 +17,7 @@ import type {
   CreateTemplateDTO,
   EmailTemplateDTO,
   EmailTemplateFormat,
+  MarketingContactPageDTO,
   ScheduleCampaignDTO,
   TestCampaignDTO,
   UpdateAudienceDTO,
@@ -1080,12 +1081,55 @@ export async function updateAudience(
 export async function listContacts(
   audienceId?: string
 ): Promise<import('./types/campaigns').MarketingContactDTO[]> {
+  return (await listContactsPage(audienceId)).items
+}
+
+export async function listContactsPage(
+  audienceId?: string,
+  page = 1,
+  limit = 50
+): Promise<MarketingContactPageDTO> {
+  const safePage = Math.max(1, Math.floor(page))
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)))
   const response = await apiClient.get<unknown>(CONTACTS_URL, {
     // Contacts change frequently. A unique URL avoids a cached 304 while also
     // keeping this a simple CORS request with no extra request headers.
-    params: { _t: Date.now(), ...(audienceId ? { audienceId } : {}) },
+    params: {
+      _t: Date.now(),
+      page: safePage,
+      limit: safeLimit,
+      ...(audienceId ? { audienceId } : {}),
+    },
   })
-  return normalizeContactList(response.data)
+  const items = normalizeContactList(response.data)
+  const root = isRecord(response.data) ? response.data : {}
+  const data = isRecord(root.data) ? root.data : {}
+  const meta = {
+    ...root,
+    ...data,
+    ...(isRecord(root.meta) ? root.meta : {}),
+    ...(isRecord(root.pagination) ? root.pagination : {}),
+    ...(isRecord(data.meta) ? data.meta : {}),
+    ...(isRecord(data.pagination) ? data.pagination : {}),
+  }
+  const resolvedLimit =
+    readNumber(meta, 'limit', 'pageSize', 'page_size') ?? safeLimit
+  const total =
+    readNumber(meta, 'total', 'totalCount', 'total_count') ??
+    (safePage - 1) * resolvedLimit + items.length
+  const pages =
+    readNumber(meta, 'totalPages', 'total_pages', 'pages', 'pageCount') ??
+    (items.length < resolvedLimit
+      ? safePage
+      : Math.max(safePage + 1, Math.ceil(total / resolvedLimit)))
+
+  return {
+    items,
+    page: safePage,
+    limit: resolvedLimit,
+    total,
+    pages: Math.max(1, pages),
+  }
 }
 
 export async function listTemplates(): Promise<EmailTemplateDTO[]> {

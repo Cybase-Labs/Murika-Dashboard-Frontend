@@ -543,10 +543,9 @@ apiClient.defaults.adapter = async (config) => ({
   headers: {},
   data: { data: [{ email: 'same@example.com' }], totalPages: 2 },
 })
-await assert.rejects(
-  contactListApi.contacts('audience-a', ''),
-  /overlapping pages/
-)
+const repeatedPageContacts = await contactListApi.contacts('audience-a', '')
+assert.equal(repeatedPageContacts.length, 1)
+assert.equal(repeatedPageContacts[0].email, 'same@example.com')
 assert.match(
   contactReadError({ isAxiosError: true, response: { status: 401 } }),
   /sign in/

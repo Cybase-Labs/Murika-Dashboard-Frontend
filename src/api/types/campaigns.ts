@@ -146,6 +146,14 @@ export interface MarketingContactDTO extends Record<string, unknown> {
   updatedAt?: string | null
 }
 
+export interface MarketingContactPageDTO {
+  items: MarketingContactDTO[]
+  page: number
+  limit: number
+  total: number
+  pages: number
+}
+
 export interface CampaignRecipientDTO extends Record<string, unknown> {
   id?: string
   contactId?: string

@@ -308,6 +308,13 @@ export type ContactExportFile = {
   blob: Blob
   filename: string
 }
+export type ContactPage = {
+  items: Contact[]
+  page: number
+  limit: number
+  total: number | null
+  pages: number
+}
 export type ContactImportDelimiter = 'AUTO' | 'COMMA' | 'TAB' | 'SEMICOLON'
 export type MarketingConsentPayload = {
   subscriptionStatus: 'SUBSCRIBED'
@@ -755,41 +762,78 @@ export const contactListApi = {
     signal?: AbortSignal,
     archived: 'ACTIVE' | 'ARCHIVED' = 'ACTIVE'
   ): Promise<Contact[]> => {
-    // Load every returned page so the existing table and local view filters stay complete.
     const contacts: Contact[] = []
     const seen = new Set<string>()
     for (let page = 1; ; page++) {
-      const response = await apiClient.get(base + '/contacts', {
-        params: {
-          audienceId,
-          page,
-          limit: 50,
-          archived,
-          ...(search ? { search } : {}),
-        },
+      const result = await contactListApi.contactsPage(
+        audienceId,
+        search,
+        page,
+        50,
         signal,
-      })
-      const result = contactListPage(response.data)
-      const items = result.items.map(contactFromApi)
-      for (const item of items) {
-        if (!item.email)
-          throw new Error('A contact is missing its email address.')
-        if (seen.has(item.email.toLowerCase()))
-          throw new Error(
-            'The service returned overlapping pages. Please refresh the contact list.'
-          )
-        seen.add(item.email.toLowerCase())
-        contacts.push(item)
+        archived
+      )
+      let added = 0
+      for (const item of result.items) {
+        const key = item.id || item.email.toLowerCase()
+        if (!seen.has(key)) {
+          seen.add(key)
+          contacts.push(item)
+          added += 1
+        }
       }
+
+      // Some deployments repeat the first page for every page number. Stop at
+      // the first repeated page instead of failing the entire contact screen.
+      if (!result.items.length || !added) return contacts
       if (
-        !items.length ||
-        (result.pages !== null
-          ? page >= result.pages
-          : result.total !== null
-            ? contacts.length >= result.total
-            : items.length < (result.limit || 50))
+        page >= result.pages ||
+        (result.total !== null && contacts.length >= result.total) ||
+        result.items.length < result.limit
       )
         return contacts
+    }
+  },
+  contactsPage: async (
+    audienceId: string,
+    search: string,
+    page = 1,
+    limit = 50,
+    signal?: AbortSignal,
+    archived: 'ACTIVE' | 'ARCHIVED' = 'ACTIVE'
+  ): Promise<ContactPage> => {
+    const safePage = Math.max(1, Math.floor(page))
+    const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)))
+    const response = await apiClient.get(base + '/contacts', {
+      params: {
+        audienceId,
+        page: safePage,
+        limit: safeLimit,
+        archived,
+        ...(search.trim() ? { search: search.trim() } : {}),
+      },
+      signal,
+    })
+    const result = contactListPage(response.data)
+    const items = result.items.map(contactFromApi)
+    if (items.some((item) => !item.email))
+      throw new Error('A contact is missing its email address.')
+
+    const resolvedLimit = result.limit || safeLimit
+    const pages =
+      result.pages ??
+      (result.total !== null
+        ? Math.max(1, Math.ceil(result.total / resolvedLimit))
+        : items.length < resolvedLimit
+          ? safePage
+          : safePage + 1)
+
+    return {
+      items,
+      page: safePage,
+      limit: resolvedLimit,
+      total: result.total,
+      pages,
     }
   },
 }

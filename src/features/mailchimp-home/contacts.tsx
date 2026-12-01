@@ -5,6 +5,8 @@ import {
   Search,
   Settings,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Star,
   ArrowUp,
   ArrowDown,
@@ -278,9 +280,13 @@ export function AudienceContacts({
 }) {
   const [query, setQuery] = useState('')
   const [showArchived, setShowArchived] = useState(false)
-  const live = useContactList(query, showArchived ? 'ARCHIVED' : 'ACTIVE')
+  const [page, setPage] = useState(1)
+  const live = useContactList(query, showArchived ? 'ARCHIVED' : 'ACTIVE', page)
   const queryClient = useQueryClient()
-  const contacts = live.contacts.data ?? []
+  const contacts = live.contacts.data?.items ?? []
+  const currentPage = live.contacts.data?.page ?? page
+  const totalPages = live.contacts.data?.pages ?? 1
+  const pagedTotal = live.contacts.data?.total
   const totalContactCount = live.stats.data?.total ?? contacts.length
   const subscribedContactCount =
     live.stats.data?.subscribed ??
@@ -605,6 +611,7 @@ export function AudienceContacts({
     !!name
   function clearContactFilters() {
     setQuery('')
+    setPage(1)
     setStatus([])
     setSource([])
     setSegment([])
@@ -778,6 +785,7 @@ export function AudienceContacts({
               <DropdownMenuItem
                 onSelect={() => {
                   setShowArchived(false)
+                  setPage(1)
                   setSelected([])
                   setStatus(['Subscribed'])
                 }}
@@ -797,6 +805,7 @@ export function AudienceContacts({
                 onSelect={() => {
                   setStatus([])
                   setShowArchived(true)
+                  setPage(1)
                   setSelected([])
                 }}
               >
@@ -865,6 +874,7 @@ export function AudienceContacts({
                 className='mc-button'
                 onClick={() => {
                   setShowArchived(false)
+                  setPage(1)
                   setSelected([])
                   setBulkNotice('')
                 }}
@@ -884,6 +894,7 @@ export function AudienceContacts({
               onChange={(event) => {
                 live.selectAudience(event.target.value)
                 setQuery('')
+                setPage(1)
                 setSelected([])
                 setStatus([])
                 setSource([])
@@ -936,7 +947,10 @@ export function AudienceContacts({
                   aria-label='Search contacts'
                   placeholder='Search contacts'
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={(event) => {
+                    setQuery(event.target.value)
+                    setPage(1)
+                  }}
                 />
               </label>
             </div>
@@ -1452,13 +1466,43 @@ export function AudienceContacts({
           <div className='mc-contact-table-footer'>
             <span>
               {visible.length.toLocaleString()} contact
-              {visible.length === 1 ? '' : 's'} shown
+              {visible.length === 1 ? '' : 's'} on this page
             </span>
-            {live.audienceId && (
+            <nav className='mc-contact-pagination' aria-label='Contact pages'>
+              <button
+                type='button'
+                className='mc-button'
+                aria-label='Previous contacts page'
+                disabled={currentPage <= 1 || contactsLoading}
+                onClick={() => {
+                  setSelected([])
+                  setPage((value) => Math.max(1, value - 1))
+                }}
+              >
+                <ChevronLeft size={16} />
+                Previous
+              </button>
               <span>
-                {live.options.find((item) => item.id === live.audienceId)?.name}
+                Page {currentPage.toLocaleString()} of{' '}
+                {totalPages.toLocaleString()}
+                {pagedTotal !== null && pagedTotal !== undefined
+                  ? ` · ${pagedTotal.toLocaleString()} total`
+                  : ''}
               </span>
-            )}
+              <button
+                type='button'
+                className='mc-button'
+                aria-label='Next contacts page'
+                disabled={currentPage >= totalPages || contactsLoading}
+                onClick={() => {
+                  setSelected([])
+                  setPage((value) => Math.min(totalPages, value + 1))
+                }}
+              >
+                Next
+                <ChevronRight size={16} />
+              </button>
+            </nav>
           </div>
         </div>
         {bulkNotice && (
@@ -1472,6 +1516,7 @@ export function AudienceContacts({
               className='mc-button mc-contact-text-button'
               onClick={() => {
                 setShowArchived(!showArchived)
+                setPage(1)
                 setSelected([])
               }}
             >

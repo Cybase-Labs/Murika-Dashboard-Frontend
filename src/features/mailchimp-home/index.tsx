@@ -39,7 +39,7 @@ import {
   getCampaignAnalytics,
   getTemplate,
   listCampaigns,
-  listContacts,
+  listContactsPage,
   listTemplates,
   previewCampaignRecipients,
   scheduleCampaign,
@@ -926,6 +926,7 @@ export function MailchimpHome() {
     null
   )
   const [settingsDraft, setSettingsDraft] = useState<Campaign | null>(null)
+  const [contactPage, setContactPage] = useState(1)
   const [campaignOverrides, setCampaignOverrides] = useState<
     Record<string, Partial<Campaign>>
   >({})
@@ -958,8 +959,8 @@ export function MailchimpHome() {
   })
   const defaultAudienceId = audiencesQuery.data?.[0]?.id
   const contactsQuery = useQuery({
-    queryKey: [...CONTACTS_QUERY_KEY, defaultAudienceId],
-    queryFn: () => listContacts(defaultAudienceId),
+    queryKey: [...CONTACTS_QUERY_KEY, defaultAudienceId, contactPage],
+    queryFn: () => listContactsPage(defaultAudienceId, contactPage, 50),
     enabled: campaignWorkspaceActive && !!defaultAudienceId,
     staleTime: 0,
     refetchOnMount: 'always',
@@ -1582,7 +1583,11 @@ export function MailchimpHome() {
             <CampaignEditor
               campaign={selectedCampaign}
               audiences={audiences}
-              contacts={contactsQuery.data ?? []}
+              contacts={contactsQuery.data?.items ?? []}
+              contactPage={contactsQuery.data?.page ?? contactPage}
+              contactPages={contactsQuery.data?.pages ?? 1}
+              contactTotal={contactsQuery.data?.total ?? 0}
+              onContactPageChange={setContactPage}
               tags={campaignTagsQuery.data ?? []}
               loadingAudiences={audiencesQuery.isLoading}
               loadingContacts={contactsQuery.isLoading}

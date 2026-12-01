@@ -5,6 +5,8 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   CircleDashed,
   Clock3,
   ExternalLink,
@@ -55,6 +57,9 @@ type CampaignEditorProps = {
   campaign: Campaign
   audiences: CampaignAudience[]
   contacts?: MarketingContactDTO[]
+  contactPage?: number
+  contactPages?: number
+  contactTotal?: number
   tags?: AudienceTag[]
   loadingAudiences?: boolean
   loadingContacts?: boolean
@@ -75,6 +80,7 @@ type CampaignEditorProps = {
   onOpenSettings: () => void
   onReloadContacts?: () => void
   onReloadTags?: () => void
+  onContactPageChange?: (page: number) => void
 }
 
 type EditorSectionKey = 'audience' | 'sender' | 'subject' | 'time' | 'content'
@@ -262,6 +268,9 @@ function EmailPreview({ campaign }: { campaign: Campaign }) {
 export function CampaignEditor({
   campaign,
   contacts = [],
+  contactPage = 1,
+  contactPages = 1,
+  contactTotal = 0,
   tags = [],
   loadingAudiences = false,
   loadingContacts = false,
@@ -282,6 +291,7 @@ export function CampaignEditor({
   onOpenSettings,
   onReloadContacts,
   onReloadTags,
+  onContactPageChange,
 }: CampaignEditorProps) {
   const [openSection, setOpenSection] = useState<EditorSectionKey | null>(null)
   const [testDialogOpen, setTestDialogOpen] = useState(false)
@@ -327,9 +337,11 @@ export function CampaignEditor({
   const selectedContactLabel =
     selectedContact?.fullName ||
     selectedContact?.email ||
-    (selectedContactIds.length > 1
-      ? `${selectedContactIds.length} contacts`
-      : '')
+    (selectedContactIds.length === 1
+      ? '1 contact'
+      : selectedContactIds.length > 1
+        ? `${selectedContactIds.length} contacts`
+        : '')
   const selectedTagNames = selectedTagIds
     .map((id) => tags.find((tag) => tag.id === id)?.name)
     .filter((name): name is string => Boolean(name))
@@ -450,15 +462,13 @@ export function CampaignEditor({
     ].includes(status)
   })
   const normalizedRecipientSearch = recipientSearch.trim().toLowerCase()
-  const displayedContacts = contactList
-    .filter((contact) =>
-      [contact.fullName, contact.firstName, contact.lastName, contact.email]
-        .filter(Boolean)
-        .some((value) =>
-          String(value).toLowerCase().includes(normalizedRecipientSearch)
-        )
-    )
-    .slice(0, 50)
+  const displayedContacts = contactList.filter((contact) =>
+    [contact.fullName, contact.firstName, contact.lastName, contact.email]
+      .filter(Boolean)
+      .some((value) =>
+        String(value).toLowerCase().includes(normalizedRecipientSearch)
+      )
+  )
   const allContactIds = contactList.map((contact) => contact.id)
   const allContactsSelected =
     allContactIds.length > 0 &&
@@ -727,8 +737,7 @@ export function CampaignEditor({
                                   </span>
                                   {!loadingContacts && !contactsError && (
                                     <span className='rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300'>
-                                      {contactList.length.toLocaleString()}{' '}
-                                      recipients
+                                      {contactTotal.toLocaleString()} contacts
                                     </span>
                                   )}
                                 </span>
@@ -770,7 +779,7 @@ export function CampaignEditor({
                                         )}
                                       </span>
                                       <span className='text-sm text-slate-700 dark:text-slate-200'>
-                                        Select all contacts
+                                        Select all contacts on this page
                                       </span>
                                     </button>
                                     {displayedContacts.map((contact) => (
@@ -831,6 +840,47 @@ export function CampaignEditor({
                                       : 'No contacts yet.'}
                                   </p>
                                 ))}
+
+                              {expandedGroups.contacts && contactPages > 1 && (
+                                <div className='mt-1 flex items-center justify-between gap-2 border-t border-slate-200 px-2.5 pt-2 dark:border-slate-700'>
+                                  <Button
+                                    type='button'
+                                    size='sm'
+                                    variant='outline'
+                                    disabled={
+                                      contactPage <= 1 || loadingContacts
+                                    }
+                                    onClick={() =>
+                                      onContactPageChange?.(
+                                        Math.max(1, contactPage - 1)
+                                      )
+                                    }
+                                  >
+                                    <ChevronLeft />
+                                    Previous
+                                  </Button>
+                                  <span className='text-xs text-slate-500 dark:text-slate-400'>
+                                    Page {contactPage} of {contactPages}
+                                  </span>
+                                  <Button
+                                    type='button'
+                                    size='sm'
+                                    variant='outline'
+                                    disabled={
+                                      contactPage >= contactPages ||
+                                      loadingContacts
+                                    }
+                                    onClick={() =>
+                                      onContactPageChange?.(
+                                        Math.min(contactPages, contactPage + 1)
+                                      )
+                                    }
+                                  >
+                                    Next
+                                    <ChevronRight />
+                                  </Button>
+                                </div>
+                              )}
 
                               {!normalizedRecipientSearch && (
                                 <div>
