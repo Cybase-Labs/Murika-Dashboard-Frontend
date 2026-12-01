@@ -341,15 +341,15 @@ export type ExistingUserImportPayload = {
   source: 'EXISTING_USERS'
   skillIds: string[]
   matchMode: 'ANY' | 'ALL'
-  roleFilters: string[]
-  statusFilters: string[]
+  roleFilters?: string[]
+  statusFilters?: string[]
   location?: string
-  includeUserIds: string[]
-  excludeUserIds: string[]
-  tagIds: string[]
+  includeUserIds?: string[]
+  excludeUserIds?: string[]
+  tagIds?: string[]
   registeredFrom?: string
   registeredTo?: string
-} & MarketingConsentPayload
+}
 export type NewContact = {
   tagIds?: string[]
   email: string

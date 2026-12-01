@@ -448,8 +448,7 @@ export function normalizeContact(
       ? readString(profile, 'fullName', 'full_name', 'name', 'names')
       : undefined) ??
     (([firstName, lastName].filter(Boolean).join(' ') || undefined) as
-      | string
-      | undefined)
+      string | undefined)
 
   return {
     ...payload,
@@ -591,12 +590,20 @@ export function normalizeRecipientPreview(
     total:
       readNumber(
         record,
+        'finalSendable',
+        'final_sendable',
+        'eligibleRecipients',
+        'eligible_recipients',
+        'eligibleCount',
+        'eligible_count',
         'total',
         'count',
         'recipientCount',
         'recipient_count',
         'estimatedCount',
-        'estimated_count'
+        'estimated_count',
+        'totalMatched',
+        'total_matched'
       ) ?? recipients.length,
   }
 }
@@ -1017,9 +1024,9 @@ export async function updateAudience(
   return normalizeAudience(response.data)
 }
 
-export async function listContacts(audienceId?: string): Promise<
-  import('./types/campaigns').MarketingContactDTO[]
-> {
+export async function listContacts(
+  audienceId?: string
+): Promise<import('./types/campaigns').MarketingContactDTO[]> {
   const response = await apiClient.get<unknown>(CONTACTS_URL, {
     // Contacts change frequently. A unique URL avoids a cached 304 while also
     // keeping this a simple CORS request with no extra request headers.

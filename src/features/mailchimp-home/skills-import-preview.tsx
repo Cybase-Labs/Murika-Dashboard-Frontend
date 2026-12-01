@@ -135,18 +135,8 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
       source: 'EXISTING_USERS',
       skillIds: selected.map((item) => item.id),
       matchMode: match,
-      roleFilters: [],
-      statusFilters: [],
-      includeUserIds: [],
-      excludeUserIds: [],
-      tagIds: selectedTagIds,
+      ...(selectedTagIds.length ? { tagIds: selectedTagIds } : {}),
       ...(location ? { location } : {}),
-      subscriptionStatus: 'SUBSCRIBED',
-      consentSource: 'ADMIN',
-      consentProof: {
-        formVersion: 'admin-skills-contact-import',
-        acceptedAt: new Date().toISOString(),
-      },
     }
     try {
       const data = await contactListApi.previewExistingUserImport(

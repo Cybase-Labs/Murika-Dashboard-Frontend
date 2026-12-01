@@ -277,28 +277,26 @@ export function ContactImportPage() {
       throw new Error(
         'The registration start date must be before the end date.'
       )
+    const roles = splitValues(roleFilters)
+    const statuses = splitValues(statusFilters)
+    const includedUsers = splitValues(includeUserIds)
+    const excludedUsers = splitValues(excludeUserIds)
     return {
       source: 'EXISTING_USERS',
       skillIds: selectedSkillIds,
       matchMode,
-      roleFilters: splitValues(roleFilters),
-      statusFilters: splitValues(statusFilters),
+      ...(roles.length ? { roleFilters: roles } : {}),
+      ...(statuses.length ? { statusFilters: statuses } : {}),
       ...(locationFilter.trim() ? { location: locationFilter.trim() } : {}),
-      includeUserIds: splitValues(includeUserIds),
-      excludeUserIds: splitValues(excludeUserIds),
-      tagIds: chosenTags,
+      ...(includedUsers.length ? { includeUserIds: includedUsers } : {}),
+      ...(excludedUsers.length ? { excludeUserIds: excludedUsers } : {}),
+      ...(chosenTags.length ? { tagIds: chosenTags } : {}),
       ...(registeredFrom
         ? { registeredFrom: dateBoundary(registeredFrom) }
         : {}),
       ...(registeredTo
         ? { registeredTo: dateBoundary(registeredTo, true) }
         : {}),
-      subscriptionStatus: 'SUBSCRIBED',
-      consentSource: 'ADMIN',
-      consentProof: {
-        formVersion: 'admin-existing-user-import',
-        acceptedAt: new Date().toISOString(),
-      },
     }
   }
   async function next() {
