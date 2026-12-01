@@ -11,6 +11,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
+import axios from 'axios';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
 export function ChallengesPage() {
   const queryClient = useQueryClient();
@@ -163,7 +166,22 @@ export function ChallengesPage() {
               <TableBody>
                 {challenges.map((challenge) => (
                   <TableRow key={challenge.id}>
-                    <TableCell className="font-medium">{challenge.title}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        {challenge.cover_image_url ? (
+                          <img
+                            src={challenge.cover_image_url}
+                            alt={challenge.title}
+                            className="w-12 h-12 rounded-lg object-cover"
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-[#F6144E] to-[#FF8628] flex items-center justify-center">
+                            <span className="text-white font-bold text-xs">✦</span>
+                          </div>
+                        )}
+                        <span className="font-medium">{challenge.title}</span>
+                      </div>
+                    </TableCell>
                     <TableCell>{challenge.type}</TableCell>
                     <TableCell>{getStatusBadge(challenge.status)}</TableCell>
                     <TableCell>{formatPrize(challenge.prize_amount, challenge.prize_currency)}</TableCell>
@@ -237,12 +255,43 @@ function ChallengeForm({
     tagline: '',
     short_description: '',
     description: '',
+    cover_image_url: null,
     prize_amount: null,
     prize_currency: 'RWF',
     application_opening_date: '',
     application_deadline: '',
     submission_deadline: '',
   });
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setUploadingImage(true);
+      const uploadFormData = new FormData();
+      uploadFormData.append('file', file);
+      uploadFormData.append('fileType', 'email_image');
+      uploadFormData.append('description', `Challenge cover image for ${formData.title}`);
+
+      const token = localStorage.getItem('token');
+      const response = await axios.post(`${API_BASE_URL}/v1/files/upload`, uploadFormData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      setFormData((prev) => ({ ...prev, cover_image_url: response.data.url }));
+      toast.success('Image uploaded successfully');
+    } catch (error: any) {
+      console.error('Error uploading image:', error);
+      toast.error(error.response?.data?.message || 'Failed to upload image');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -311,6 +360,38 @@ function ChallengeForm({
           value={formData.tagline || ''}
           onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
         />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="cover_image">Cover Image</Label>
+        <div className="flex flex-col gap-2">
+          <Input
+            id="cover_image"
+            type="file"
+            accept="image/*"
+            onChange={handleImageUpload}
+            disabled={uploadingImage}
+          />
+          {uploadingImage && <span className="text-sm text-muted-foreground">Uploading image...</span>}
+          {formData.cover_image_url && (
+            <div className="relative h-40 w-full rounded-lg overflow-hidden border">
+              <img
+                src={formData.cover_image_url}
+                alt="Cover preview"
+                className="object-cover w-full h-full"
+              />
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                className="absolute top-2 right-2"
+                onClick={() => setFormData({ ...formData, cover_image_url: null })}
+              >
+                Remove
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="space-y-2">
