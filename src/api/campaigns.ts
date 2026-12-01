@@ -19,6 +19,7 @@ import type {
   EmailTemplateFormat,
   ScheduleCampaignDTO,
   TestCampaignDTO,
+  UpdateAudienceDTO,
   UpdateCampaignDTO,
   UpdateTemplateDTO,
 } from './types/campaigns'
@@ -457,8 +458,20 @@ export function normalizeContact(
     ...(firstName ? { firstName } : {}),
     ...(lastName ? { lastName } : {}),
     ...(fullName ? { fullName } : {}),
-    ...(readString(payload, 'status')
-      ? { status: readString(payload, 'status') }
+    ...(readString(
+      payload,
+      'status',
+      'subscriptionStatus',
+      'subscription_status'
+    )
+      ? {
+          status: readString(
+            payload,
+            'status',
+            'subscriptionStatus',
+            'subscription_status'
+          ),
+        }
       : {}),
     ...(readString(payload, 'createdAt', 'created_at')
       ? { createdAt: readString(payload, 'createdAt', 'created_at') }
@@ -993,13 +1006,24 @@ export async function createAudience(
   return normalizeAudience(response.data)
 }
 
-export async function listContacts(): Promise<
+export async function updateAudience(
+  id: string,
+  dto: UpdateAudienceDTO
+): Promise<AudienceDTO | null> {
+  const response = await apiClient.patch<unknown>(
+    `${AUDIENCES_URL}/${encodeURIComponent(id)}`,
+    dto
+  )
+  return normalizeAudience(response.data)
+}
+
+export async function listContacts(audienceId?: string): Promise<
   import('./types/campaigns').MarketingContactDTO[]
 > {
   const response = await apiClient.get<unknown>(CONTACTS_URL, {
     // Contacts change frequently. A unique URL avoids a cached 304 while also
     // keeping this a simple CORS request with no extra request headers.
-    params: { _t: Date.now() },
+    params: { _t: Date.now(), ...(audienceId ? { audienceId } : {}) },
   })
   return normalizeContactList(response.data)
 }

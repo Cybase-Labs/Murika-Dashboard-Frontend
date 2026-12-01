@@ -314,7 +314,7 @@ export type MarketingConsentPayload = {
   consentSource: 'ADMIN'
   consentProof: { formVersion: string; acceptedAt: string }
 }
-export type ContactImportPayload = {
+export type BaseContactImportPayload = {
   rawText: string
   delimiter: ContactImportDelimiter
   hasHeader: boolean
@@ -322,7 +322,9 @@ export type ContactImportPayload = {
   updateExisting: boolean
   tagIds: string[]
   tagNames: string[]
-} & MarketingConsentPayload
+}
+export type ContactImportPayload = BaseContactImportPayload &
+  MarketingConsentPayload
 export type ContactImportParse = {
   delimiter: ContactImportDelimiter
   rowCount: number
@@ -355,8 +357,10 @@ export type NewContact = {
   lastName?: string
   phone?: string
   location?: string
+  company?: string
+  birthday?: string
   metadata?: Record<string, string>
-  subscriptionStatus?: 'SUBSCRIBED' | 'NON_SUBSCRIBED'
+  subscriptionStatus?: 'SUBSCRIBED' | 'NON_SUBSCRIBED' | 'UNSUBSCRIBED'
   consentSource?: 'ADMIN'
   consentProof?: { formVersion: string; acceptedAt: string }
   updateExisting?: boolean
@@ -612,9 +616,9 @@ export const contactListApi = {
       throw new Error('The service returned an unexpected import preview.')
     return row
   },
-  executeContactImport: async (
+  importContacts: async (
     audienceId: string,
-    payload: ContactImportPayload
+    payload: BaseContactImportPayload
   ): Promise<Record<string, unknown>> => {
     const response = await apiClient.post(
       `${base}/audiences/${encodeURIComponent(audienceId)}/contact-imports`,
@@ -625,6 +629,11 @@ export const contactListApi = {
       throw new Error('The service returned an unexpected import result.')
     return row
   },
+  executeContactImport: async (
+    audienceId: string,
+    payload: ContactImportPayload
+  ): Promise<Record<string, unknown>> =>
+    contactListApi.importContacts(audienceId, payload),
   archive: async (contactId: string) =>
     apiClient.delete(`${base}/contacts/${encodeURIComponent(contactId)}`),
   restore: async (contactId: string) =>

@@ -1,4 +1,8 @@
 import { apiClient } from './client'
+import {
+  ensureDefaultAudience,
+  isDefaultAudience,
+} from './default-audience'
 
 export type MailchimpAudience = {
   id: string
@@ -20,10 +24,6 @@ export type CreateMailchimpTagInput = {
 }
 
 const MARKETING_API_URL = '/v1/marketing'
-const DEFAULT_AUDIENCE_NAME = 'Murika audience'
-const DEFAULT_SENDER_NAME = 'Murika'
-const DEFAULT_SENDER_EMAIL = 'contact@murika.rw'
-
 type ApiEnvelope<T> = {
   data?: T
 }
@@ -52,27 +52,13 @@ export async function getMailchimpAudiences() {
 }
 
 export async function getOrCreateMailchimpAudienceId(
-  selectedAudienceId: string,
+  _selectedAudienceId: string,
   audiences: MailchimpAudience[]
 ) {
-  const existingAudienceId = selectedAudienceId || audiences[0]?.id
-  if (existingAudienceId) return existingAudienceId
+  const defaultAudience = audiences.find(isDefaultAudience)
+  if (defaultAudience?.id) return defaultAudience.id
 
-  const response = await apiClient.post<
-    MailchimpAudience | ApiEnvelope<MailchimpAudience>
-  >(`${MARKETING_API_URL}/audiences`, {
-    name: DEFAULT_AUDIENCE_NAME,
-    defaultSenderName: DEFAULT_SENDER_NAME,
-    defaultSenderEmail: DEFAULT_SENDER_EMAIL,
-    replyToEmail: DEFAULT_SENDER_EMAIL,
-  })
-  const audience = unwrapData(response.data)
-
-  if (!audience?.id) {
-    throw new Error('The audience was created without returning its ID.')
-  }
-
-  return audience.id
+  return (await ensureDefaultAudience()).id
 }
 
 export async function createMailchimpContact(

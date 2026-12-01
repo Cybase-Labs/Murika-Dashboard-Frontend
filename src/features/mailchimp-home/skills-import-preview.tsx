@@ -180,6 +180,8 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
         )
       void client.invalidateQueries({ queryKey: ['contact-list'] })
       void client.invalidateQueries({ queryKey: MARKETING_TAGS_QUERY_KEY })
+      void client.invalidateQueries({ queryKey: ['marketing', 'contacts'] })
+      void client.invalidateQueries({ queryKey: ['marketing', 'audiences'] })
     } catch (cause) {
       setError(contactWriteError(cause))
       setReview(null)

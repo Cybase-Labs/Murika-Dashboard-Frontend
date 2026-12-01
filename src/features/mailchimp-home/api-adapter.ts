@@ -163,15 +163,23 @@ export function toCampaign(
 ): Campaign {
   const record = campaign as Record<string, unknown>
   const now = new Date().toISOString()
-  const audienceId = campaign.audienceId ?? campaign.audience?.id ?? ''
-  const audience = audiences.find((item) => item.id === audienceId)
+  const status = toUiStatus(campaign)
+  const storedAudienceId = campaign.audienceId ?? campaign.audience?.id ?? ''
+  const defaultAudience = audiences[0]
+  const audience =
+    status === 'draft' && defaultAudience
+      ? defaultAudience
+      : audiences.find((item) => item.id === storedAudienceId)
+  const audienceId = audience?.id ?? storedAudienceId
+  const audienceChanged = Boolean(
+    storedAudienceId && audienceId && storedAudienceId !== audienceId
+  )
   const editorJson = isRecord(campaign.editorJson) ? campaign.editorJson : {}
   const templateBlocks =
     Array.isArray(editorJson.blocks) && editorJson.blocks.length > 0
       ? normalizeTemplateBlocks(editorJson.blocks, '', '')
       : undefined
   const report = isRecord(record.report) ? record.report : record
-  const status = toUiStatus(campaign)
   const body =
     campaign.plainText ??
     readString(editorJson, 'body', 'plainText', 'plain_text') ??
@@ -200,13 +208,15 @@ export function toCampaign(
     fromEmail: campaign.senderEmail ?? audience?.senderEmail ?? '',
     replyToEmail: campaign.replyToEmail ?? audience?.replyToEmail ?? '',
     audienceId,
-    audienceName: campaign.audience?.name ?? audience?.name ?? 'Audience',
+    audienceName: audience?.name ?? campaign.audience?.name ?? 'Audience',
     ...(campaign.targeting
       ? {
           targeting: {
             type: campaign.targeting.type,
-            tagIds: campaign.targeting.tagIds,
-            excludeTagIds: campaign.targeting.excludeTagIds,
+            tagIds: audienceChanged ? [] : campaign.targeting.tagIds,
+            excludeTagIds: audienceChanged
+              ? []
+              : campaign.targeting.excludeTagIds,
             contactIds: campaign.targeting.contactIds,
           },
         }

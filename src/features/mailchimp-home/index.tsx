@@ -30,7 +30,6 @@ import {
 } from 'recharts'
 import { toast } from 'sonner'
 import {
-  createAudience,
   createCampaign,
   createTemplate,
   deleteCampaign,
@@ -39,7 +38,6 @@ import {
   getCampaign,
   getCampaignAnalytics,
   getTemplate,
-  listAudiences,
   listCampaigns,
   listContacts,
   listTemplates,
@@ -50,6 +48,7 @@ import {
   updateCampaign as updateCampaignApi,
   updateTemplate,
 } from '@/api/campaigns'
+import { ensureDefaultAudience } from '@/api/default-audience'
 import type {
   CampaignDTO,
   CreateTemplateDTO,
@@ -954,13 +953,14 @@ export function MailchimpHome() {
   })
   const audiencesQuery = useQuery({
     queryKey: AUDIENCES_QUERY_KEY,
-    queryFn: listAudiences,
+    queryFn: async () => [await ensureDefaultAudience()],
     enabled: campaignWorkspaceActive,
   })
+  const defaultAudienceId = audiencesQuery.data?.[0]?.id
   const contactsQuery = useQuery({
-    queryKey: CONTACTS_QUERY_KEY,
-    queryFn: listContacts,
-    enabled: campaignWorkspaceActive,
+    queryKey: [...CONTACTS_QUERY_KEY, defaultAudienceId],
+    queryFn: () => listContacts(defaultAudienceId),
+    enabled: campaignWorkspaceActive && !!defaultAudienceId,
     staleTime: 0,
     refetchOnMount: 'always',
     retry: 1,
@@ -1081,22 +1081,10 @@ export function MailchimpHome() {
 
   const createMutation = useMutation({
     mutationFn: async (input: CampaignCreateInput) => {
-      let audienceId = input.audienceId || audiences[0]?.id
-
-      if (!audienceId) {
-        const audience = await createAudience({
-          name: `Campaign audience ${new Date().toLocaleDateString()}`,
-          description: 'Default audience created while starting a campaign.',
-          defaultSenderName: input.senderName,
-          defaultSenderEmail: input.senderEmail,
-          replyToEmail: input.senderEmail,
-        })
-        if (!audience) {
-          throw new TypeError('Murika did not return the new audience')
-        }
-        audienceId = audience.id
-        await queryClient.invalidateQueries({ queryKey: AUDIENCES_QUERY_KEY })
-      }
+      const audienceId =
+        input.audienceId ||
+        audiences[0]?.id ||
+        (await ensureDefaultAudience()).id
 
       const resolvedInput = { ...input, audienceId }
       return {

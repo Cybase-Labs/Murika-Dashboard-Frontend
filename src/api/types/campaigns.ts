@@ -133,6 +133,8 @@ export interface CreateAudienceDTO {
   replyToEmail?: string | null
 }
 
+export type UpdateAudienceDTO = Partial<CreateAudienceDTO>
+
 export interface MarketingContactDTO extends Record<string, unknown> {
   id: string
   email?: string | null

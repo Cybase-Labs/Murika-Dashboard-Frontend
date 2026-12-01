@@ -85,6 +85,15 @@ export function CreateContactDialog({
       await queryClient.invalidateQueries({
         queryKey: ['mailchimp', 'audiences'],
       })
+      await queryClient.invalidateQueries({
+        queryKey: ['contact-list'],
+      })
+      await queryClient.invalidateQueries({
+        queryKey: ['marketing', 'contacts'],
+      })
+      await queryClient.invalidateQueries({
+        queryKey: ['marketing', 'audiences'],
+      })
       toast.success('Contact created successfully')
       reset()
       onOpenChange(false)

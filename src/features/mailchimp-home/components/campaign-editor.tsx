@@ -433,7 +433,22 @@ export function CampaignEditor({
     setExpandedGroups((current) => ({ ...current, [group]: !current[group] }))
   }
 
-  const contactList = contacts.filter((contact) => contact.email)
+  const contactList = contacts.filter((contact) => {
+    if (!contact.email) return false
+    const status = String(
+      contact.subscriptionStatus ??
+        contact.subscription_status ??
+        contact.status ??
+        ''
+    ).toUpperCase()
+    return ![
+      'UNSUBSCRIBED',
+      'NON_SUBSCRIBED',
+      'PENDING_CONFIRMATION',
+      'CLEANED',
+      'ARCHIVED',
+    ].includes(status)
+  })
   const normalizedRecipientSearch = recipientSearch.trim().toLowerCase()
   const displayedContacts = contactList
     .filter((contact) =>
@@ -909,7 +924,10 @@ export function CampaignEditor({
                                   type='button'
                                   size='sm'
                                   className='w-full'
-                                  onClick={() => setSendToDropdownOpen(false)}
+                                  onClick={() => {
+                                    setSendToDropdownOpen(false)
+                                    onSave()
+                                  }}
                                 >
                                   Done
                                 </Button>

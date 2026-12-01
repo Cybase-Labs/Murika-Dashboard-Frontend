@@ -337,6 +337,12 @@ export function ContactImportPage() {
         void queryClient.invalidateQueries({
           queryKey: MARKETING_TAGS_QUERY_KEY,
         })
+        void queryClient.invalidateQueries({
+          queryKey: ['marketing', 'contacts'],
+        })
+        void queryClient.invalidateQueries({
+          queryKey: ['marketing', 'audiences'],
+        })
         const importId =
           typeof importResult.importId === 'string' ? importResult.importId : ''
         if (importId) {
@@ -396,7 +402,7 @@ export function ContactImportPage() {
       if (step === 6) {
         if (!reviewedPayload || 'source' in reviewedPayload)
           throw new Error('Review the import before executing it.')
-        const result = await contactListApi.executeContactImport(
+        const result = await contactListApi.importContacts(
           audienceId,
           reviewedPayload
         )
@@ -407,6 +413,12 @@ export function ContactImportPage() {
         })
         void queryClient.invalidateQueries({
           queryKey: MARKETING_TAGS_QUERY_KEY,
+        })
+        void queryClient.invalidateQueries({
+          queryKey: ['marketing', 'contacts'],
+        })
+        void queryClient.invalidateQueries({
+          queryKey: ['marketing', 'audiences'],
         })
         return
       }

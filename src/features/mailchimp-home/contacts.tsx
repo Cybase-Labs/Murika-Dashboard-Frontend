@@ -670,10 +670,6 @@ export function AudienceContacts({
     const lastName = value('last')
     const phone = value('phone')
     const location = value('address')
-    const metadata = {
-      ...(birthday ? { birthday } : {}),
-      ...(company ? { company } : {}),
-    }
     if (
       newContactTags.length > 100 ||
       newContactTags.some(
@@ -699,7 +695,8 @@ export function AudienceContacts({
         ...(lastName ? { lastName } : {}),
         ...(phone ? { phone } : {}),
         ...(location ? { location } : {}),
-        ...(Object.keys(metadata).length ? { metadata } : {}),
+        ...(company ? { company } : {}),
+        ...(birthday ? { birthday } : {}),
         subscriptionStatus: 'SUBSCRIBED',
         consentSource: 'ADMIN',
         consentProof: {
@@ -716,6 +713,12 @@ export function AudienceContacts({
       }
       await queryClient.invalidateQueries({
         queryKey: ['contact-list', targetAudienceId],
+      })
+      await queryClient.invalidateQueries({
+        queryKey: ['marketing', 'contacts'],
+      })
+      await queryClient.invalidateQueries({
+        queryKey: ['marketing', 'audiences'],
       })
       if (newContactTags.length) {
         await queryClient.invalidateQueries({
