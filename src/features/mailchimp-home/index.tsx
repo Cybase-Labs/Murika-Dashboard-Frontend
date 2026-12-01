@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import {
-  ArrowLeft,
   ArrowUpRight,
   BarChart3,
   CalendarDays,
@@ -31,7 +30,6 @@ import {
 } from 'recharts'
 import { toast } from 'sonner'
 import {
-  createAudience,
   createCampaign,
   createTemplate,
   deleteCampaign,
@@ -40,16 +38,17 @@ import {
   getCampaign,
   getCampaignAnalytics,
   getTemplate,
-  listAudiences,
   listCampaigns,
   listContacts,
   listTemplates,
+  previewCampaignRecipients,
   scheduleCampaign,
   sendCampaign,
   sendCampaignTest,
   updateCampaign as updateCampaignApi,
   updateTemplate,
 } from '@/api/campaigns'
+import { ensureDefaultAudience } from '@/api/default-audience'
 import type {
   CampaignDTO,
   CreateTemplateDTO,
@@ -103,6 +102,7 @@ import {
 } from './api-adapter'
 import { CampaignAnalytics } from './components/campaign-analytics'
 import { CampaignCreatePage } from './components/campaign-create-page'
+import { CampaignDetailPage } from './components/campaign-detail-page'
 import { CampaignEditor } from './components/campaign-editor'
 import { CampaignsPage } from './components/campaigns-page'
 import { TemplateLibrary } from './components/template-library'
@@ -227,7 +227,10 @@ type SaveCampaignInput = {
 type DeliveryInput = {
   campaign: Campaign
   kind: 'send' | 'schedule'
+  recipientCount: number
 }
+
+type DeliveryPreparationInput = Omit<DeliveryInput, 'recipientCount'>
 
 // Dashboard cards and charts are declared in this same page file.
 type DashboardProps = {
@@ -508,121 +511,6 @@ function EmptyState({ description }: { description: string }) {
   return (
     <div className='rounded-2xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-500 dark:border-slate-700'>
       {description}
-    </div>
-  )
-}
-
-function CampaignDetailPage({
-  campaign,
-  onBack,
-  onReplicate,
-  onViewReport,
-}: {
-  campaign: Campaign
-  onBack: () => void
-  onReplicate: (campaign: Campaign) => void
-  onViewReport: (campaign: Campaign) => void
-}) {
-  const [tab, setTab] = useState<'preview' | 'html' | 'text' | 'details'>(
-    'preview'
-  )
-  const signal =
-    (campaign.subject || campaign.name || '63').match(/\d+/)?.[0] ?? '63'
-  const html = campaign.body?.trim()
-    ? campaign.body
-    : '<div style="padding:32px;font-family:Arial,sans-serif;color:#111827;line-height:1.6"><p>Campaign content will appear here.</p></div>'
-
-  return (
-    <div className='space-y-6 px-1 pb-8'>
-      <div className='flex flex-col gap-4 border-b border-slate-200 pb-4 md:flex-row md:items-center md:justify-between dark:border-slate-800'>
-        <div className='flex items-center gap-3'>
-          <button
-            type='button'
-            onClick={onBack}
-            className='inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-          >
-            <ArrowLeft className='size-4' />
-            All campaigns
-          </button>
-        </div>
-
-        <div className='flex items-center gap-2'>
-          <Button variant='outline' onClick={() => onReplicate(campaign)}>
-            Replicate
-          </Button>
-          <Button onClick={() => onViewReport(campaign)}>View report</Button>
-        </div>
-      </div>
-
-      <div className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
-        <h2 className='text-2xl font-semibold tracking-tight text-slate-950 sm:text-4xl dark:text-white'>
-          {campaign.subject || campaign.name}
-        </h2>
-        <span className='inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'>
-          {campaign.status}
-        </span>
-      </div>
-
-      <div className='flex flex-wrap gap-2 border-b border-slate-200 pb-2 dark:border-slate-800'>
-        {[
-          ['preview', 'Campaign Preview'],
-          ['html', 'HTML Source'],
-          ['text', 'Plain-Text Email'],
-        ].map(([key, label]) => (
-          <button
-            key={key}
-            type='button'
-            onClick={() => setTab(key as 'preview' | 'html' | 'text')}
-            className={`rounded-t-xl border px-3 py-2 text-sm font-medium transition-colors ${
-              tab === key
-                ? 'border-teal-500 bg-teal-50 text-teal-700 dark:border-teal-400 dark:bg-teal-950/40 dark:text-teal-300'
-                : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className='overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 p-4 dark:border-slate-800 dark:bg-slate-900'>
-        {tab === 'preview' && (
-          <div className='mx-auto max-w-5xl overflow-hidden rounded-[18px] bg-[#ff5e1a] p-4 sm:p-6'>
-            <div className='mb-3 inline-flex rounded-md bg-slate-900/80 px-2.5 py-1 text-xs font-medium text-white'>
-              {campaign.subject || 'Campaign preview'}
-            </div>
-            <div className='flex items-center justify-center pt-2 text-center text-slate-950'>
-              <div>
-                <div className='text-5xl leading-none font-black sm:text-7xl'>
-                  {signal}
-                </div>
-                <div className='mt-3 text-2xl font-black tracking-tight sm:text-4xl'>
-                  {campaign.name}
-                </div>
-              </div>
-            </div>
-            <div className='mt-8 rounded-xl bg-white/10 p-4 text-sm text-white/90'>
-              <div className='font-medium'>Preview</div>
-              <div className='mt-2 text-base'>
-                {campaign.previewText || 'Email preview text appears here.'}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {tab === 'html' && (
-          <div className='overflow-auto rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-700 dark:bg-slate-950'>
-            <div dangerouslySetInnerHTML={{ __html: html }} />
-          </div>
-        )}
-
-        {tab === 'text' && (
-          <div className='rounded-xl border border-slate-200 bg-white p-4 text-sm whitespace-pre-wrap dark:border-slate-700 dark:bg-slate-950'>
-            {campaign.previewText ||
-              campaign.body ||
-              'No plain-text email available.'}
-          </div>
-        )}
-      </div>
     </div>
   )
 }
@@ -1065,13 +953,14 @@ export function MailchimpHome() {
   })
   const audiencesQuery = useQuery({
     queryKey: AUDIENCES_QUERY_KEY,
-    queryFn: listAudiences,
+    queryFn: async () => [await ensureDefaultAudience()],
     enabled: campaignWorkspaceActive,
   })
+  const defaultAudienceId = audiencesQuery.data?.[0]?.id
   const contactsQuery = useQuery({
-    queryKey: CONTACTS_QUERY_KEY,
-    queryFn: listContacts,
-    enabled: campaignWorkspaceActive,
+    queryKey: [...CONTACTS_QUERY_KEY, defaultAudienceId],
+    queryFn: () => listContacts(defaultAudienceId),
+    enabled: campaignWorkspaceActive && !!defaultAudienceId,
     staleTime: 0,
     refetchOnMount: 'always',
     retry: 1,
@@ -1080,6 +969,8 @@ export function MailchimpHome() {
     queryKey: TEMPLATES_QUERY_KEY,
     queryFn: listTemplates,
     enabled: remoteWorkspaceActive,
+    staleTime: 0,
+    refetchOnMount: 'always',
   })
   const requiresCampaign = search.page === 'editor' || search.page === 'details'
   const shouldLoadCampaignDetail =
@@ -1192,22 +1083,10 @@ export function MailchimpHome() {
 
   const createMutation = useMutation({
     mutationFn: async (input: CampaignCreateInput) => {
-      let audienceId = input.audienceId || audiences[0]?.id
-
-      if (!audienceId) {
-        const audience = await createAudience({
-          name: `Campaign audience ${new Date().toLocaleDateString()}`,
-          description: 'Default audience created while starting a campaign.',
-          defaultSenderName: input.senderName,
-          defaultSenderEmail: input.senderEmail,
-          replyToEmail: input.senderEmail,
-        })
-        if (!audience) {
-          throw new TypeError('Murika did not return the new audience')
-        }
-        audienceId = audience.id
-        await queryClient.invalidateQueries({ queryKey: AUDIENCES_QUERY_KEY })
-      }
+      const audienceId =
+        input.audienceId ||
+        audiences[0]?.id ||
+        (await ensureDefaultAudience()).id
 
       const resolvedInput = { ...input, audienceId }
       return {
@@ -1360,6 +1239,24 @@ export function MailchimpHome() {
     },
   })
 
+  const deliveryPreparationMutation = useMutation({
+    mutationFn: async ({ campaign, kind }: DeliveryPreparationInput) => {
+      await updateCampaignApi(campaign.id, toUpdateCampaignDto(campaign))
+      const preview = await previewCampaignRecipients(campaign.id)
+
+      return {
+        campaign: { ...campaign, recipients: preview.total },
+        kind,
+        recipientCount: preview.total,
+      } satisfies DeliveryInput
+    },
+    onSuccess: (delivery) => setPendingDelivery(delivery),
+    onError: () =>
+      toast.error(
+        'Recipients could not be verified. Review the selected contacts and try again.'
+      ),
+  })
+
   const deliveryMutation = useMutation({
     mutationFn: async ({ campaign, kind }: DeliveryInput) => {
       await updateCampaignApi(campaign.id, toUpdateCampaignDto(campaign))
@@ -1401,6 +1298,10 @@ export function MailchimpHome() {
         return {
           ...campaign,
           status,
+          recipientCount:
+            returnedCampaign?.recipientCount ??
+            campaign.recipientCount ??
+            variables.recipientCount,
           updatedAt: returnedCampaign?.updatedAt ?? updatedAt,
           ...(returnedCampaign?.scheduledAt
             ? { scheduledAt: returnedCampaign.scheduledAt }
@@ -1696,12 +1597,16 @@ export function MailchimpHome() {
               }}
               saving={saveMutation.isPending}
               sending={
-                deliveryMutation.isPending &&
-                deliveryMutation.variables?.kind === 'send'
+                (deliveryPreparationMutation.isPending &&
+                  deliveryPreparationMutation.variables?.kind === 'send') ||
+                (deliveryMutation.isPending &&
+                  deliveryMutation.variables?.kind === 'send')
               }
               scheduling={
-                deliveryMutation.isPending &&
-                deliveryMutation.variables?.kind === 'schedule'
+                (deliveryPreparationMutation.isPending &&
+                  deliveryPreparationMutation.variables?.kind === 'schedule') ||
+                (deliveryMutation.isPending &&
+                  deliveryMutation.variables?.kind === 'schedule')
               }
               testing={testMutation.isPending}
               onUpdate={(patch) =>
@@ -1714,13 +1619,13 @@ export function MailchimpHome() {
                 })
               }
               onSend={() =>
-                setPendingDelivery({
+                deliveryPreparationMutation.mutate({
                   campaign: getCurrentCampaign(selectedCampaign),
                   kind: 'send',
                 })
               }
               onSchedule={() =>
-                setPendingDelivery({
+                deliveryPreparationMutation.mutate({
                   campaign: getCurrentCampaign(selectedCampaign),
                   kind: 'schedule',
                 })
@@ -1886,6 +1791,9 @@ export function MailchimpHome() {
               }
               onDuplicate={replicateCampaign}
               onDelete={setPendingDelete}
+              onViewDetails={(campaign) =>
+                goTo('campaigns', 'details', campaign.id)
+              }
               onViewReport={openCampaignReport}
               onViewAnalytics={() => goTo('campaigns', 'analytics')}
             />
@@ -2068,8 +1976,10 @@ export function MailchimpHome() {
             <AlertDialogDescription>
               {pendingDelivery?.kind === 'schedule' &&
               pendingDelivery.campaign.scheduledFor
-                ? `“${pendingDelivery.campaign.name}” will be sent to ${pendingDelivery.campaign.recipients.toLocaleString()} recipients on ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(pendingDelivery.campaign.scheduledFor))}.`
-                : `“${pendingDelivery?.campaign.name ?? 'This campaign'}” will be queued for delivery to ${pendingDelivery?.campaign.recipients.toLocaleString() ?? 0} recipients. Review the audience and content before you continue.`}
+                ? `“${pendingDelivery.campaign.name}” will be sent to ${pendingDelivery.recipientCount.toLocaleString()} recipients on ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(pendingDelivery.campaign.scheduledFor))}.`
+                : pendingDelivery && pendingDelivery.recipientCount > 0
+                  ? `“${pendingDelivery.campaign.name}” will be queued for delivery to ${pendingDelivery.recipientCount.toLocaleString()} recipients. Review the audience and content before you continue.`
+                  : 'No eligible recipients were found. Review the selected contacts or tags before sending.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -2077,7 +1987,11 @@ export function MailchimpHome() {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              disabled={!pendingDelivery || deliveryMutation.isPending}
+              disabled={
+                !pendingDelivery ||
+                pendingDelivery.recipientCount < 1 ||
+                deliveryMutation.isPending
+              }
               onClick={(event) => {
                 event.preventDefault()
                 if (pendingDelivery) deliveryMutation.mutate(pendingDelivery)

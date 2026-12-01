@@ -59,6 +59,7 @@ type CampaignsPageProps = {
   onEdit: (campaign: Campaign) => void
   onDuplicate: (campaign: Campaign) => void
   onDelete: (campaign: Campaign) => void
+  onViewDetails: (campaign: Campaign) => void
   onViewReport: (campaign: Campaign) => void
   onViewAnalytics: () => void
 }
@@ -340,6 +341,7 @@ export function CampaignsPage({
   onEdit,
   onDuplicate,
   onDelete,
+  onViewDetails,
   onViewReport,
   onViewAnalytics,
 }: CampaignsPageProps) {
@@ -373,7 +375,6 @@ export function CampaignsPage({
           campaign.name,
           campaign.subject,
           campaign.previewText,
-          campaign.audienceName,
           campaign.fromName,
           campaign.fromEmail,
           getCampaignFolder(campaign),
@@ -526,7 +527,7 @@ export function CampaignsPage({
   }
 
   function openCampaign(campaign: Campaign) {
-    onEdit(campaign)
+    onViewDetails(campaign)
   }
 
   function changeVisibleMonth(offset: number) {
@@ -801,7 +802,7 @@ export function CampaignsPage({
                         <TableHead>Campaign</TableHead>
                         <TableHead className='w-32'>Status</TableHead>
                         <TableHead className='hidden xl:table-cell'>
-                          Audience
+                          Recipients
                         </TableHead>
                         <TableHead>Activity</TableHead>
                         <TableHead className='hidden lg:table-cell'>
@@ -856,19 +857,10 @@ export function CampaignsPage({
                               <StatusBadge status={campaign.status} />
                             </TableCell>
                             <TableCell className='hidden xl:table-cell'>
-                              <div className='max-w-48'>
-                                <p className='truncate font-medium'>
-                                  {campaign.audienceName}
-                                </p>
-                                <p className='mt-1 flex items-center gap-1 text-xs text-muted-foreground'>
-                                  <UsersRound
-                                    className='size-3.5'
-                                    aria-hidden='true'
-                                  />
-                                  {NUMBER_FORMATTER.format(campaign.recipients)}{' '}
-                                  recipients
-                                </p>
-                              </div>
+                              <p className='font-medium tabular-nums'>
+                                {NUMBER_FORMATTER.format(campaign.recipients)}{' '}
+                                recipients
+                              </p>
                             </TableCell>
                             <TableCell>
                               <p className='font-medium'>
@@ -899,7 +891,7 @@ export function CampaignsPage({
                             <TableCell className='pr-5'>
                               <CampaignActions
                                 campaign={campaign}
-                                onOpen={openCampaign}
+                                onOpen={onEdit}
                                 onDuplicate={onDuplicate}
                                 onDelete={deleteCampaign}
                                 onViewReport={onViewReport}
@@ -964,15 +956,7 @@ export function CampaignsPage({
                         </div>
 
                         <dl className='grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-muted/40 p-3 text-sm'>
-                          <div>
-                            <dt className='text-xs text-muted-foreground'>
-                              Audience
-                            </dt>
-                            <dd className='mt-1 truncate font-medium'>
-                              {campaign.audienceName}
-                            </dd>
-                          </div>
-                          <div>
+                          <div className='col-span-2'>
                             <dt className='text-xs text-muted-foreground'>
                               Recipients
                             </dt>
@@ -994,7 +978,7 @@ export function CampaignsPage({
 
                         <CampaignActions
                           campaign={campaign}
-                          onOpen={openCampaign}
+                          onOpen={onEdit}
                           onDuplicate={onDuplicate}
                           onDelete={deleteCampaign}
                           onViewReport={onViewReport}

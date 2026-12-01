@@ -1,3 +1,4 @@
+import { useQueries } from '@tanstack/react-query'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -7,7 +8,6 @@ import {
   MousePointerClick,
   Send,
 } from 'lucide-react'
-import { useQueries } from '@tanstack/react-query'
 import { getCampaignAnalytics } from '@/api/campaigns'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -60,7 +60,9 @@ export function CampaignAnalytics({
     queries: sentCampaigns.map((campaign) => ({
       queryKey: ['marketing', 'campaign-analytics', campaign.id],
       queryFn: () => getCampaignAnalytics(campaign.id),
-      staleTime: 60_000,
+      staleTime: 0,
+      refetchInterval: 15_000,
+      refetchOnWindowFocus: true,
     })),
   })
   const campaignMetrics = sentCampaigns.map((campaign, index) => {
@@ -183,11 +185,14 @@ export function CampaignAnalytics({
       </div>
 
       {analyticsLoading && (
-        <p className='text-sm text-muted-foreground'>Loading campaign analytics…</p>
+        <p className='text-sm text-muted-foreground'>
+          Loading campaign analytics…
+        </p>
       )}
       {analyticsFailed && (
         <p role='alert' className='text-sm text-destructive'>
-          Some campaign analytics could not be loaded. Available campaign data is shown below.
+          Some campaign analytics could not be loaded. Available campaign data
+          is shown below.
         </p>
       )}
 
@@ -226,7 +231,9 @@ export function CampaignAnalytics({
             {campaignMetrics.map((metric) => (
               <div key={metric.campaign.id} className='space-y-2'>
                 <div className='flex items-center justify-between gap-3 text-sm'>
-                  <span className='truncate font-medium'>{metric.campaign.name}</span>
+                  <span className='truncate font-medium'>
+                    {metric.campaign.name}
+                  </span>
                   <span className='text-muted-foreground tabular-nums'>
                     {metric.openRate.toFixed(1)}%
                   </span>

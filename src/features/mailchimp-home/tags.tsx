@@ -23,6 +23,7 @@ import {
   contactListApi,
   contactReadError,
   contactWriteError,
+  tagWriteError,
   type AudienceTag,
 } from '@/api/contact-list'
 import { getOrCreateMailchimpAudienceId } from '@/api/mailchimp'
@@ -216,8 +217,8 @@ export function AudienceTags({
         )
         setEditorError(
           created
-            ? `${created} created; ${failed} failed. ${contactWriteError(firstFailure?.reason)}`
-            : contactWriteError(firstFailure?.reason)
+            ? `${created} created; ${failed} failed. ${tagWriteError(firstFailure?.reason)}`
+            : tagWriteError(firstFailure?.reason)
         )
         return
       }
@@ -227,7 +228,7 @@ export function AudienceTags({
       setEditor(null)
       toast.success(`${created} tag${created === 1 ? '' : 's'} created.`)
     } catch (cause) {
-      setEditorError(contactWriteError(cause))
+      setEditorError(tagWriteError(cause))
     } finally {
       writeLock.current = false
       setSaving(false)

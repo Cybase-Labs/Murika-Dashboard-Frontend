@@ -166,8 +166,24 @@ export function contactReadError(error: unknown) {
   }
   return error instanceof Error ? error.message : 'Unable to load contacts.'
 }
+
+function responseErrorMessage(value: unknown) {
+  const body = record(value)
+  const message = body.message
+  if (Array.isArray(message)) {
+    const messages = message
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter(Boolean)
+    return messages.join(' ')
+  }
+  return typeof message === 'string' ? message.trim() : ''
+}
+
 export function contactWriteError(error: unknown) {
   if (isAxiosError(error)) {
+    const serverMessage = responseErrorMessage(error.response?.data)
+    if (serverMessage) return serverMessage
     if (error.response?.status === 400)
       return 'The contact service rejected this change. Check the selected contacts and try again.'
     if (error.response?.status === 401)
@@ -182,6 +198,18 @@ export function contactWriteError(error: unknown) {
       return 'Unable to reach the contact service. Please try again.'
   }
   return error instanceof Error ? error.message : 'Unable to save this change.'
+}
+
+export function tagWriteError(error: unknown) {
+  if (isAxiosError(error)) {
+    const serverMessage = responseErrorMessage(error.response?.data)
+    if (serverMessage) return serverMessage
+    if (error.response?.status === 400)
+      return 'The tag could not be created. Check the tag name and try again.'
+    if (error.response?.status === 409)
+      return 'A tag with this name already exists.'
+  }
+  return contactWriteError(error)
 }
 export type AudienceTag = {
   id: string
@@ -281,7 +309,12 @@ export type ContactExportFile = {
   filename: string
 }
 export type ContactImportDelimiter = 'AUTO' | 'COMMA' | 'TAB' | 'SEMICOLON'
-export type ContactImportPayload = {
+export type MarketingConsentPayload = {
+  subscriptionStatus: 'SUBSCRIBED'
+  consentSource: 'ADMIN'
+  consentProof: { formVersion: string; acceptedAt: string }
+}
+export type BaseContactImportPayload = {
   rawText: string
   delimiter: ContactImportDelimiter
   hasHeader: boolean
@@ -290,6 +323,8 @@ export type ContactImportPayload = {
   tagIds: string[]
   tagNames: string[]
 }
+export type ContactImportPayload = BaseContactImportPayload &
+  MarketingConsentPayload
 export type ContactImportParse = {
   delimiter: ContactImportDelimiter
   rowCount: number
@@ -306,14 +341,37 @@ export type ExistingUserImportPayload = {
   source: 'EXISTING_USERS'
   skillIds: string[]
   matchMode: 'ANY' | 'ALL'
-  roleFilters: string[]
-  statusFilters: string[]
+  roleFilters?: string[]
+  statusFilters?: string[]
   location?: string
-  includeUserIds: string[]
-  excludeUserIds: string[]
-  tagIds: string[]
+  includeUserIds?: string[]
+  excludeUserIds?: string[]
+  tagIds?: string[]
   registeredFrom?: string
   registeredTo?: string
+}
+export function contactImportReference(value: unknown) {
+  const row = record(value)
+  return text(
+    row.importId ?? row.import_id ?? row.jobId ?? row.job_id ?? row.id
+  )
+}
+export function contactImportIsPending(value: unknown) {
+  const row = record(value)
+  const status = text(row.status ?? row.state)
+    .trim()
+    .toUpperCase()
+  if (!status) return false
+  return ![
+    'COMPLETED',
+    'COMPLETED_WITH_ERRORS',
+    'SUCCESS',
+    'SUCCEEDED',
+    'FINISHED',
+    'FAILED',
+    'CANCELLED',
+    'CANCELED',
+  ].includes(status)
 }
 export type NewContact = {
   tagIds?: string[]
@@ -322,8 +380,10 @@ export type NewContact = {
   lastName?: string
   phone?: string
   location?: string
+  company?: string
+  birthday?: string
   metadata?: Record<string, string>
-  subscriptionStatus?: 'SUBSCRIBED' | 'NON_SUBSCRIBED'
+  subscriptionStatus?: 'SUBSCRIBED' | 'NON_SUBSCRIBED' | 'UNSUBSCRIBED'
   consentSource?: 'ADMIN'
   consentProof?: { formVersion: string; acceptedAt: string }
   updateExisting?: boolean
@@ -579,9 +639,9 @@ export const contactListApi = {
       throw new Error('The service returned an unexpected import preview.')
     return row
   },
-  executeContactImport: async (
+  importContacts: async (
     audienceId: string,
-    payload: ContactImportPayload
+    payload: BaseContactImportPayload
   ): Promise<Record<string, unknown>> => {
     const response = await apiClient.post(
       `${base}/audiences/${encodeURIComponent(audienceId)}/contact-imports`,
@@ -592,6 +652,11 @@ export const contactListApi = {
       throw new Error('The service returned an unexpected import result.')
     return row
   },
+  executeContactImport: async (
+    audienceId: string,
+    payload: ContactImportPayload
+  ): Promise<Record<string, unknown>> =>
+    contactListApi.importContacts(audienceId, payload),
   archive: async (contactId: string) =>
     apiClient.delete(`${base}/contacts/${encodeURIComponent(contactId)}`),
   restore: async (contactId: string) =>

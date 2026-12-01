@@ -25,8 +25,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { templateCategories } from '../data'
 import type { Campaign, EmailTemplate } from '../types'
 import {
   TemplateBuilder,
@@ -53,8 +51,6 @@ type TemplateLibraryProps = {
   mutating?: boolean
   testing?: boolean
 }
-
-type TemplateTab = 'templates' | 'selected' | 'featured'
 
 function TemplateCard({
   template,
@@ -157,8 +153,6 @@ export function TemplateLibrary({
   mutating = false,
   testing = false,
 }: TemplateLibraryProps) {
-  const [activeTab, setActiveTab] = useState<TemplateTab>('templates')
-  const [activeCategory, setActiveCategory] = useState<string>('All')
   const [searchQuery, setSearchQuery] = useState('')
   const [previewTemplate, setPreviewTemplate] = useState<EmailTemplate | null>(
     null
@@ -193,36 +187,11 @@ export function TemplateLibrary({
     : editingTemplate && editingTemplate !== 'new'
       ? editingTemplate
       : null
-  const displayedTab =
-    !campaign && activeTab === 'selected' ? 'templates' : activeTab
-
-  const availableCategories = useMemo(
-    () => [
-      ...new Set<string>([
-        ...templateCategories,
-        ...templates.map((template) => template.category).filter(Boolean),
-      ]),
-    ],
-    [templates]
-  )
-
   const visibleTemplates = useMemo(() => {
-    let tabTemplates = templates
-
-    if (displayedTab === 'selected') {
-      tabTemplates = campaign?.templateId
-        ? templates.filter((template) => template.id === campaign.templateId)
-        : []
-    } else if (displayedTab === 'featured') {
-      tabTemplates = templates.slice(0, 4)
-    }
-
     const normalizedQuery = searchQuery.trim().toLowerCase()
 
-    return tabTemplates.filter((template) => {
-      const matchesCategory =
-        activeCategory === 'All' || template.category === activeCategory
-      const matchesSearch =
+    return templates.filter((template) => {
+      return (
         normalizedQuery.length === 0 ||
         [
           template.name,
@@ -230,10 +199,9 @@ export function TemplateLibrary({
           template.description,
           template.headline,
         ].some((value) => value.toLowerCase().includes(normalizedQuery))
-
-      return matchesCategory && matchesSearch
+      )
     })
-  }, [activeCategory, campaign, displayedTab, searchQuery, templates])
+  }, [searchQuery, templates])
 
   function handleUseTemplate(template: EmailTemplate) {
     if (!onUseTemplate) return
@@ -334,55 +302,7 @@ export function TemplateLibrary({
           </div>
         </header>
 
-        <Tabs
-          value={displayedTab}
-          onValueChange={(value) => setActiveTab(value as TemplateTab)}
-          className='gap-0'
-        >
-          <TabsList className='h-auto w-full justify-start gap-5 overflow-x-auto rounded-none border-b bg-transparent p-0'>
-            <TabsTrigger
-              value='templates'
-              className='rounded-none border-0 border-b-2 border-transparent px-1 py-3 shadow-none data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none'
-            >
-              Saved templates
-            </TabsTrigger>
-            {campaign && (
-              <TabsTrigger
-                value='selected'
-                className='rounded-none border-0 border-b-2 border-transparent px-1 py-3 shadow-none data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none'
-              >
-                Selected
-              </TabsTrigger>
-            )}
-            <TabsTrigger
-              value='featured'
-              className='rounded-none border-0 border-b-2 border-transparent px-1 py-3 shadow-none data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none'
-            >
-              Featured
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-
-        <div
-          className='mt-6 flex gap-2 overflow-x-auto pb-2'
-          aria-label='Template categories'
-        >
-          {availableCategories.map((category) => (
-            <Button
-              key={category}
-              type='button'
-              size='sm'
-              variant={activeCategory === category ? 'default' : 'outline'}
-              className='shrink-0 rounded-full'
-              aria-pressed={activeCategory === category}
-              onClick={() => setActiveCategory(category)}
-            >
-              {category}
-            </Button>
-          ))}
-        </div>
-
-        <div className='mt-5 flex flex-wrap items-center justify-between gap-4'>
+        <div className='mt-5 flex flex-wrap items-center justify-between gap-4 border-t pt-6'>
           <div className='relative w-full max-w-md'>
             <Search className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
             <Input
@@ -402,9 +322,7 @@ export function TemplateLibrary({
 
         <div className='mt-8 flex items-center gap-2 border-b pb-4'>
           <LayoutTemplate className='size-5' />
-          <h2 className='text-2xl font-semibold'>
-            {activeCategory === 'All' ? 'All templates' : activeCategory}
-          </h2>
+          <h2 className='text-2xl font-semibold'>Saved templates</h2>
         </div>
 
         {loading && (
@@ -439,15 +357,11 @@ export function TemplateLibrary({
         ) : !loading && !error ? (
           <div className='mt-6 rounded-xl border border-dashed bg-muted/20 px-6 py-16 text-center'>
             <Sparkles className='mx-auto size-9 text-muted-foreground' />
-            <h3 className='mt-4 text-lg font-semibold'>
-              {displayedTab === 'selected' && !campaign?.templateId
-                ? 'No template selected yet'
-                : 'No templates found'}
-            </h3>
+            <h3 className='mt-4 text-lg font-semibold'>No templates found</h3>
             <p className='mx-auto mt-1 max-w-md text-sm text-muted-foreground'>
-              {displayedTab === 'selected' && !campaign?.templateId
-                ? 'Choose a template for this campaign and it will appear here.'
-                : 'Try another search or category, or create a new template.'}
+              {searchQuery.trim()
+                ? 'No saved template matches this search.'
+                : 'Create a reusable email template to see it here.'}
             </p>
             <Button type='button' className='mt-5' onClick={createFromScratch}>
               <Plus />

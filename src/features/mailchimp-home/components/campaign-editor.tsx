@@ -296,9 +296,6 @@ export function CampaignEditor({
       : campaign.name
   const hasTemplate = Boolean(campaign.templateBlocks?.length)
   const [currentTime] = useState(() => Date.now())
-  const [targetMode, setTargetMode] = useState<
-    'segment' | 'pasted' | 'contacts' | 'prebuilt' | 'segments' | 'tags' | null
-  >(null)
   const [recipientSearch, setRecipientSearch] = useState('')
   const [sendToDropdownOpen, setSendToDropdownOpen] = useState(false)
   const [doNotSendDropdownOpen, setDoNotSendDropdownOpen] = useState(false)
@@ -311,8 +308,6 @@ export function CampaignEditor({
   const [triggerValue, setTriggerValue] = useState('Select a trigger')
   const [expandedGroups, setExpandedGroups] = useState({
     contacts: true,
-    prebuilt: false,
-    segments: false,
     tags: false,
   })
 
@@ -398,13 +393,6 @@ export function CampaignEditor({
       },
       recipients: nextContactIds.length,
     })
-    setTargetMode(
-      nextContactIds.length > 0
-        ? 'contacts'
-        : selectedTagIds.length > 0
-          ? 'tags'
-          : null
-    )
   }
 
   function toggleTag(tagId: string) {
@@ -423,13 +411,6 @@ export function CampaignEditor({
           : excludedTagIds,
       },
     })
-    setTargetMode(
-      nextTagIds.length > 0
-        ? 'tags'
-        : selectedContactIds.length > 0
-          ? 'contacts'
-          : null
-    )
   }
 
   function toggleExcludedTag(tagId: string) {
@@ -452,7 +433,22 @@ export function CampaignEditor({
     setExpandedGroups((current) => ({ ...current, [group]: !current[group] }))
   }
 
-  const contactList = contacts.filter((contact) => contact.email)
+  const contactList = contacts.filter((contact) => {
+    if (!contact.email) return false
+    const status = String(
+      contact.subscriptionStatus ??
+        contact.subscription_status ??
+        contact.status ??
+        ''
+    ).toUpperCase()
+    return ![
+      'UNSUBSCRIBED',
+      'NON_SUBSCRIBED',
+      'PENDING_CONFIRMATION',
+      'CLEANED',
+      'ARCHIVED',
+    ].includes(status)
+  })
   const normalizedRecipientSearch = recipientSearch.trim().toLowerCase()
   const displayedContacts = contactList
     .filter((contact) =>
@@ -482,13 +478,6 @@ export function CampaignEditor({
       },
       recipients: nextContactIds.length,
     })
-    setTargetMode(
-      nextContactIds.length > 0
-        ? 'contacts'
-        : selectedTagIds.length > 0
-          ? 'tags'
-          : null
-    )
   }
 
   function selectDeliveryMode(mode: 'schedule' | 'send-now' | 'triggered') {
@@ -727,41 +716,6 @@ export function CampaignEditor({
                             </div>
 
                             <div className='max-h-80 overflow-y-auto p-1.5'>
-                              {!normalizedRecipientSearch && (
-                                <>
-                                  <button
-                                    type='button'
-                                    onClick={() => setTargetMode('segment')}
-                                    className='mt-1 flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-900'
-                                  >
-                                    <span className='flex size-7 items-center justify-center rounded-md border border-slate-300 text-base text-slate-600 dark:border-slate-700 dark:text-slate-300'>
-                                      +
-                                    </span>
-                                    <span>
-                                      <span className='block text-sm font-medium text-slate-700 dark:text-slate-200'>
-                                        Target segment
-                                      </span>
-                                      <span className='block text-xs text-slate-400'>
-                                        Combine tags, location, and behavior
-                                        filters.
-                                      </span>
-                                    </span>
-                                  </button>
-                                  <button
-                                    type='button'
-                                    onClick={() => setTargetMode('pasted')}
-                                    className='flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-900'
-                                  >
-                                    <span className='flex size-7 items-center justify-center rounded-md border border-slate-300 text-slate-500 dark:border-slate-700'>
-                                      <FileText className='size-4' />
-                                    </span>
-                                    <span className='text-sm font-medium text-slate-700 dark:text-slate-200'>
-                                      Pasted emails
-                                    </span>
-                                  </button>
-                                </>
-                              )}
-
                               <button
                                 type='button'
                                 onClick={() => toggleGroup('contacts')}
@@ -878,63 +832,6 @@ export function CampaignEditor({
                                   </p>
                                 ))}
 
-                              {!normalizedRecipientSearch &&
-                                [
-                                  {
-                                    key: 'prebuilt' as const,
-                                    label: 'Pre-built segments',
-                                    options: [
-                                      'New subscribers',
-                                      'Engaged subscribers',
-                                      'Disengaged subscribers',
-                                    ],
-                                  },
-                                  {
-                                    key: 'segments' as const,
-                                    label: 'Segments',
-                                    options: ['No saved segments yet'],
-                                  },
-                                ].map((group) => (
-                                  <div key={group.key}>
-                                    <button
-                                      type='button'
-                                      onClick={() => toggleGroup(group.key)}
-                                      className='flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-900'
-                                    >
-                                      <span className='text-[11px] font-semibold tracking-wider text-slate-400 uppercase'>
-                                        {group.label}
-                                      </span>
-                                      <ChevronDown
-                                        className={cn(
-                                          'size-4 text-slate-400 transition-transform',
-                                          expandedGroups[group.key] &&
-                                            'rotate-180'
-                                        )}
-                                      />
-                                    </button>
-                                    {expandedGroups[group.key] && (
-                                      <div className='pb-1 pl-2'>
-                                        {group.options.map((option) => (
-                                          <button
-                                            key={option}
-                                            type='button'
-                                            onClick={() =>
-                                              setTargetMode(group.key)
-                                            }
-                                            className='flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900'
-                                          >
-                                            <span className='flex size-4 items-center justify-center rounded-sm border border-slate-300 dark:border-slate-600'>
-                                              {targetMode === group.key && (
-                                                <Check className='size-3' />
-                                              )}
-                                            </span>
-                                            {option}
-                                          </button>
-                                        ))}
-                                      </div>
-                                    )}
-                                  </div>
-                                ))}
                               {!normalizedRecipientSearch && (
                                 <div>
                                   <button
@@ -1027,7 +924,10 @@ export function CampaignEditor({
                                   type='button'
                                   size='sm'
                                   className='w-full'
-                                  onClick={() => setSendToDropdownOpen(false)}
+                                  onClick={() => {
+                                    setSendToDropdownOpen(false)
+                                    onSave()
+                                  }}
                                 >
                                   Done
                                 </Button>

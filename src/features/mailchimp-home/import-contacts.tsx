@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -13,6 +13,8 @@ import {
 } from 'lucide-react'
 import {
   contactListApi,
+  contactImportIsPending,
+  contactImportReference,
   contactReadError,
   contactWriteError,
   type ExistingUserImportPayload,
@@ -20,8 +22,8 @@ import {
   type ContactImportPayload,
 } from '@/api/contact-list'
 import { cn } from '@/lib/utils'
-import './mailchimp.css'
 import { previewLabel, previewStats } from './import-preview'
+import './mailchimp.css'
 import { SkillsImportPreview } from './skills-import-preview'
 import {
   MARKETING_TAGS_QUERY_KEY,
@@ -145,6 +147,7 @@ export function ContactImportPage() {
   const [delimiter, setDelimiter] = useState<ContactImportDelimiter>('AUTO')
   const [mapping, setMapping] = useState<Record<string, string>>({})
   const [updateExisting, setUpdateExisting] = useState(false)
+  const [consentConfirmed, setConsentConfirmed] = useState(false)
   const [chosenTags, setChosenTags] = useState<string[]>([])
   const [newTagNames, setNewTagNames] = useState('')
   const [parsed, setParsed] = useState<Awaited<
@@ -157,11 +160,7 @@ export function ContactImportPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<Record<string, unknown> | null>(null)
-  const [auditResult, setAuditResult] = useState<Record<
-    string,
-    unknown
-  > | null>(null)
-  const [auditError, setAuditError] = useState('')
+  const [importId, setImportId] = useState('')
   const [skillSearch, setSkillSearch] = useState('')
   const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>([])
   const [matchMode, setMatchMode] = useState<'ANY' | 'ALL'>('ANY')
@@ -172,13 +171,40 @@ export function ContactImportPage() {
   const [excludeUserIds, setExcludeUserIds] = useState('')
   const [registeredFrom, setRegisteredFrom] = useState('')
   const [registeredTo, setRegisteredTo] = useState('')
+  const importAudit = useQuery({
+    queryKey: ['contact-import', 'result', importId],
+    queryFn: ({ signal }) => contactListApi.importResult(importId, signal),
+    enabled: !!importId,
+    retry: 2,
+    refetchInterval: (query) => {
+      if (query.state.status === 'error') return false
+      return !query.state.data || contactImportIsPending(query.state.data)
+        ? 1_500
+        : false
+    },
+  })
+  const importPending =
+    !!importId &&
+    (!importAudit.data || contactImportIsPending(importAudit.data))
+  const importSettled = !!importId && !!importAudit.data && !importPending
+  useEffect(() => {
+    if (!importSettled) return
+    void Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ['contact-list', audienceId],
+      }),
+      queryClient.invalidateQueries({ queryKey: MARKETING_TAGS_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ['marketing', 'contacts'] }),
+      queryClient.invalidateQueries({ queryKey: ['marketing', 'audiences'] }),
+    ])
+  }, [audienceId, importSettled, queryClient])
   function resetImport() {
     setError('')
     setPreview(null)
     setReviewedPayload(null)
     setResult(null)
-    setAuditResult(null)
-    setAuditError('')
+    setImportId('')
+    setConsentConfirmed(false)
     setChosenTags([])
     setNewTagNames('')
   }
@@ -258,6 +284,12 @@ export function ContactImportPage() {
             .filter(Boolean)
         ),
       ],
+      subscriptionStatus: 'SUBSCRIBED',
+      consentSource: 'ADMIN',
+      consentProof: {
+        formVersion: 'admin-contact-import',
+        acceptedAt: new Date().toISOString(),
+      },
     }
   }
   function makeExistingUserPayload(): ExistingUserImportPayload {
@@ -269,16 +301,20 @@ export function ContactImportPage() {
       throw new Error(
         'The registration start date must be before the end date.'
       )
+    const roles = splitValues(roleFilters)
+    const statuses = splitValues(statusFilters)
+    const includedUsers = splitValues(includeUserIds)
+    const excludedUsers = splitValues(excludeUserIds)
     return {
       source: 'EXISTING_USERS',
       skillIds: selectedSkillIds,
       matchMode,
-      roleFilters: splitValues(roleFilters),
-      statusFilters: splitValues(statusFilters),
+      ...(roles.length ? { roleFilters: roles } : {}),
+      ...(statuses.length ? { statusFilters: statuses } : {}),
       ...(locationFilter.trim() ? { location: locationFilter.trim() } : {}),
-      includeUserIds: splitValues(includeUserIds),
-      excludeUserIds: splitValues(excludeUserIds),
-      tagIds: chosenTags,
+      ...(includedUsers.length ? { includeUserIds: includedUsers } : {}),
+      ...(excludedUsers.length ? { excludeUserIds: excludedUsers } : {}),
+      ...(chosenTags.length ? { tagIds: chosenTags } : {}),
       ...(registeredFrom
         ? { registeredFrom: dateBoundary(registeredFrom) }
         : {}),
@@ -294,6 +330,10 @@ export function ContactImportPage() {
       if (!audienceId)
         throw new Error('Select an audience before importing contacts.')
       if (importMode === 'murika' && step === 1) {
+        if (!consentConfirmed)
+          throw new Error(
+            'Confirm that every imported user gave permission to receive marketing emails.'
+          )
         const payload = makeExistingUserPayload()
         const previewResult = await contactListApi.previewExistingUserImport(
           audienceId,
@@ -312,6 +352,7 @@ export function ContactImportPage() {
           reviewedPayload
         )
         setResult(importResult)
+        setImportId(contactImportReference(importResult))
         setStep(3)
         void queryClient.invalidateQueries({
           queryKey: ['contact-list', audienceId],
@@ -319,15 +360,12 @@ export function ContactImportPage() {
         void queryClient.invalidateQueries({
           queryKey: MARKETING_TAGS_QUERY_KEY,
         })
-        const importId =
-          typeof importResult.importId === 'string' ? importResult.importId : ''
-        if (importId) {
-          try {
-            setAuditResult(await contactListApi.importResult(importId))
-          } catch (cause) {
-            setAuditError(contactReadError(cause))
-          }
-        }
+        void queryClient.invalidateQueries({
+          queryKey: ['marketing', 'contacts'],
+        })
+        void queryClient.invalidateQueries({
+          queryKey: ['marketing', 'audiences'],
+        })
         return
       }
       if (step === 1) {
@@ -361,6 +399,10 @@ export function ContactImportPage() {
         return
       }
       if (step === 5) {
+        if (!consentConfirmed)
+          throw new Error(
+            'Confirm that every imported contact gave permission to receive marketing emails.'
+          )
         const payload = makePayload()
         const result = await contactListApi.previewContactImport(
           audienceId,
@@ -374,17 +416,24 @@ export function ContactImportPage() {
       if (step === 6) {
         if (!reviewedPayload || 'source' in reviewedPayload)
           throw new Error('Review the import before executing it.')
-        const result = await contactListApi.executeContactImport(
+        const result = await contactListApi.importContacts(
           audienceId,
           reviewedPayload
         )
         setResult(result)
+        setImportId(contactImportReference(result))
         setStep(7)
         void queryClient.invalidateQueries({
           queryKey: ['contact-list', audienceId],
         })
         void queryClient.invalidateQueries({
           queryKey: MARKETING_TAGS_QUERY_KEY,
+        })
+        void queryClient.invalidateQueries({
+          queryKey: ['marketing', 'contacts'],
+        })
+        void queryClient.invalidateQueries({
+          queryKey: ['marketing', 'audiences'],
         })
         return
       }
@@ -410,13 +459,15 @@ export function ContactImportPage() {
   const reviewing =
     (importMode === 'murika' && step === 2) ||
     (importMode === 'csv' && step === 6)
-  const resultErrors = result ? listValue(result, ['errors']) : []
+  const finalResult = importAudit.data ?? result
+  const resultErrors = finalResult ? listValue(finalResult, ['errors']) : []
   const activeSteps = importMode === 'murika' ? existingUserSteps : steps
-  const stepCopy =
-    (importMode === 'murika' ? murikaStepCopy[step] : csvStepCopy[step]) ?? {
-      title: 'Import contacts',
-      hint: '',
-    }
+  const stepCopy = (importMode === 'murika'
+    ? murikaStepCopy[step]
+    : csvStepCopy[step]) ?? {
+    title: 'Import contacts',
+    hint: '',
+  }
   const stepTitle =
     importMode === 'csv' && step === 1 && method === 'file'
       ? 'Upload your contacts'
@@ -597,22 +648,25 @@ export function ContactImportPage() {
             <span className='mc-import-confirmation-icon'>
               <CheckCircle2 size={30} />
             </span>
-            <h2>Import complete</h2>
+            <h2>{importPending ? 'Importing contacts…' : 'Import complete'}</h2>
             <p className='mc-import-lede'>
               {importMode === 'murika'
                 ? 'The Murika user import finished.'
                 : 'Your contacts were added to the audience.'}
-              {typeof result.importId === 'string' && result.importId
-                ? ` Import reference ${result.importId}.`
-                : ''}
+              {importId ? ` Import reference ${importId}.` : ''}
             </p>
-            {auditError && (
+            {importAudit.isError && (
               <p role='alert' className='mc-import-error'>
-                {auditError}
+                {contactReadError(importAudit.error)}
+              </p>
+            )}
+            {importPending && (
+              <p role='status' className='mc-import-lede'>
+                The backend is still adding these contacts to the audience.
               </p>
             )}
             <div className='mc-import-stats'>
-              {previewStats(auditResult ?? result).map((stat) => (
+              {previewStats(finalResult ?? {}).map((stat) => (
                 <div key={stat.key}>
                   <strong>{stat.value.toLocaleString()}</strong>
                   <span>{stat.label}</span>
@@ -625,16 +679,20 @@ export function ContactImportPage() {
                 <pre>{JSON.stringify(resultErrors, null, 2)}</pre>
               </details>
             )}
-            <Link to={contactPath} className='mc-button mc-button-primary'>
-              View contacts
-            </Link>
+            {importPending ? (
+              <button className='mc-button mc-button-primary' disabled>
+                Finishing import…
+              </button>
+            ) : (
+              <Link to={contactPath} className='mc-button mc-button-primary'>
+                View contacts
+              </Link>
+            )}
           </section>
         ) : (
           <>
             <h2>{stepTitle}</h2>
-            {stepCopy.hint && (
-              <p className='mc-import-lede'>{stepCopy.hint}</p>
-            )}
+            {stepCopy.hint && <p className='mc-import-lede'>{stepCopy.hint}</p>}
             <div className='mc-import-step-panel'>
               {step === 1 &&
                 importMode === 'csv' &&
@@ -887,10 +945,18 @@ export function ContactImportPage() {
                       <p>No saved tags are available for this audience.</p>
                     )}
                   </fieldset>
-                  <p>
-                    Imported Murika users start as non-subscribed. This import
-                    does not record marketing consent.
-                  </p>
+                  <label className='mc-import-check'>
+                    <input
+                      type='checkbox'
+                      checked={consentConfirmed}
+                      onChange={(event) =>
+                        setConsentConfirmed(event.target.checked)
+                      }
+                    />
+                    I confirm that every selected Murika user gave permission to
+                    receive marketing emails.
+                  </label>
+                  <p>Imported users will be saved as subscribed.</p>
                 </div>
               )}
               {step === 2 && importMode === 'csv' && (
@@ -995,10 +1061,20 @@ export function ContactImportPage() {
               )}
               {step === 5 && importMode === 'csv' && (
                 <>
+                  <label className='mc-import-check'>
+                    <input
+                      type='checkbox'
+                      checked={consentConfirmed}
+                      onChange={(event) =>
+                        setConsentConfirmed(event.target.checked)
+                      }
+                    />
+                    I confirm that every contact in this import gave permission
+                    to receive marketing emails.
+                  </label>
                   <p>
-                    This import does not record marketing consent or subscribe
-                    contacts. New contacts remain non-subscribed unless you
-                    separately record valid consent.
+                    Imported contacts will be saved as subscribed. They can
+                    unsubscribe from a marketing email later.
                   </p>
                   <p>
                     Existing contacts are only updated when the update option is
@@ -1069,12 +1145,10 @@ export function ContactImportPage() {
                       <pre>{JSON.stringify(previewErrors, null, 2)}</pre>
                     </details>
                   )}
-                  {importMode === 'murika' && (
-                    <p className='mc-import-note'>
-                      Imported users are added as non-subscribed. This action
-                      does not record marketing consent.
-                    </p>
-                  )}
+                  <p className='mc-import-note'>
+                    Imported contacts will be added as subscribed using the
+                    consent confirmation recorded in this import.
+                  </p>
                 </>
               )}
               {reviewing && !preview && (
@@ -1110,10 +1184,13 @@ export function ContactImportPage() {
                 className='mc-button mc-button-primary'
                 disabled={
                   busy ||
+                  (importMode === 'csv' && step === 5 && !consentConfirmed) ||
                   (importMode === 'csv' && step === 3 && tagsQuery.isPending) ||
                   (importMode === 'murika' &&
                     step === 1 &&
-                    (skillsQuery.isPending || tagsQuery.isPending)) ||
+                    (skillsQuery.isPending ||
+                      tagsQuery.isPending ||
+                      !consentConfirmed)) ||
                   (step === 6 &&
                     importMode === 'csv' &&
                     (!preview ||

@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, Check, Search, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Plus, Search, X } from 'lucide-react'
 import {
   contactListApi,
+  contactImportIsPending,
+  contactImportReference,
   contactReadError,
   contactWriteError,
+  tagWriteError,
   type ExistingUserImportPayload,
 } from '@/api/contact-list'
 import { cn } from '@/lib/utils'
@@ -59,6 +62,10 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
   const tagsQuery = useMarketingTags(audienceId, !!audienceId)
   const [selected, setSelected] = useState<{ id: string; name: string }[]>([])
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
+  const [tagSearch, setTagSearch] = useState('')
+  const [tagMenuOpen, setTagMenuOpen] = useState(false)
+  const [creatingTag, setCreatingTag] = useState(false)
+  const [consentConfirmed, setConsentConfirmed] = useState(false)
   const [match, setMatch] = useState<'ANY' | 'ALL'>('ANY')
   const [location, setLocation] = useState('')
   const [review, setReview] = useState<{
@@ -70,12 +77,42 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
+  const tagSelectRef = useRef<HTMLDivElement>(null)
   const audit = useQuery({
     queryKey: ['skills-import', 'result', importId],
     queryFn: ({ signal }) => contactListApi.importResult(importId, signal),
     enabled: !!importId,
-    retry: false,
+    retry: 2,
+    refetchInterval: (query) => {
+      if (query.state.status === 'error') return false
+      return !query.state.data || contactImportIsPending(query.state.data)
+        ? 1_500
+        : false
+    },
   })
+  const importPending =
+    !!importId && (!audit.data || contactImportIsPending(audit.data))
+  const importSettled = !!importId && !!audit.data && !importPending
+  useEffect(() => {
+    if (!importSettled) return
+    void Promise.all([
+      client.invalidateQueries({ queryKey: ['contact-list', audienceId] }),
+      client.invalidateQueries({ queryKey: MARKETING_TAGS_QUERY_KEY }),
+      client.invalidateQueries({ queryKey: ['marketing', 'contacts'] }),
+      client.invalidateQueries({ queryKey: ['marketing', 'audiences'] }),
+    ])
+  }, [audienceId, client, importSettled])
+  useEffect(() => {
+    if (!tagMenuOpen) return
+
+    function closeTagMenu(event: MouseEvent) {
+      if (!tagSelectRef.current?.contains(event.target as Node))
+        setTagMenuOpen(false)
+    }
+
+    document.addEventListener('mousedown', closeTagMenu)
+    return () => document.removeEventListener('mousedown', closeTagMenu)
+  }, [tagMenuOpen])
   useEffect(() => {
     // Tag selections belong to one audience and must not leak into another.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -86,6 +123,7 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
     setResult(null)
     setImportId('')
     setError('')
+    setConsentConfirmed(false)
   }
   function toggle(skill: { id: string; name: string }) {
     setSelected((previous) =>
@@ -123,8 +161,49 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
     )
     reset()
   }
+  async function createAndSelectTag() {
+    const name = tagSearch.trim()
+    if (!audienceId || !name || creatingTag || selectedTagIds.length >= 100)
+      return
+
+    const existing = (tagsQuery.data ?? []).find(
+      (tag) => tag.name.trim().toLowerCase() === name.toLowerCase()
+    )
+    if (existing) {
+      if (!selectedTagIds.includes(existing.id)) toggleTag(existing.id)
+      setTagSearch('')
+      setTagMenuOpen(false)
+      return
+    }
+
+    setCreatingTag(true)
+    setError('')
+    try {
+      await contactListApi.createTag({ audienceId, name })
+      const refreshed = await tagsQuery.refetch()
+      const created = refreshed.data?.find(
+        (tag) => tag.name.trim().toLowerCase() === name.toLowerCase()
+      )
+      if (!created)
+        throw new Error(
+          'The tag was created, but it could not be loaded. Refresh and select it before continuing.'
+        )
+
+      setSelectedTagIds((previous) =>
+        previous.includes(created.id) ? previous : [...previous, created.id]
+      )
+      reset()
+      setTagSearch('')
+      setTagMenuOpen(false)
+    } catch (cause) {
+      setError(tagWriteError(cause))
+    } finally {
+      setCreatingTag(false)
+    }
+  }
   async function preview() {
-    if (lock.current || !audienceId || !selected.length) return
+    if (lock.current || !audienceId || !selected.length || !consentConfirmed)
+      return
     lock.current = true
     setBusy(true)
     setError('')
@@ -132,11 +211,7 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
       source: 'EXISTING_USERS',
       skillIds: selected.map((item) => item.id),
       matchMode: match,
-      roleFilters: [],
-      statusFilters: [],
-      includeUserIds: [],
-      excludeUserIds: [],
-      tagIds: selectedTagIds,
+      ...(selectedTagIds.length ? { tagIds: selectedTagIds } : {}),
       ...(location ? { location } : {}),
     }
     try {
@@ -163,7 +238,7 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
         review.payload
       )
       setResult(response)
-      const id = label(response.importId ?? response.import_id ?? response.id)
+      const id = contactImportReference(response)
       setImportId(id)
       if (!id)
         setError(
@@ -171,6 +246,8 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
         )
       void client.invalidateQueries({ queryKey: ['contact-list'] })
       void client.invalidateQueries({ queryKey: MARKETING_TAGS_QUERY_KEY })
+      void client.invalidateQueries({ queryKey: ['marketing', 'contacts'] })
+      void client.invalidateQueries({ queryKey: ['marketing', 'audiences'] })
     } catch (cause) {
       setError(contactWriteError(cause))
       setReview(null)
@@ -180,6 +257,17 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
     }
   }
   const skills = skillsQuery.data ?? []
+  const availableTags = tagsQuery.data ?? []
+  const normalizedTagSearch = tagSearch.trim().toLowerCase()
+  const filteredTags = availableTags.filter((tag) =>
+    tag.name.toLowerCase().includes(normalizedTagSearch)
+  )
+  const exactTagExists = availableTags.some(
+    (tag) => tag.name.trim().toLowerCase() === normalizedTagSearch
+  )
+  const selectedTags = availableTags.filter((tag) =>
+    selectedTagIds.includes(tag.id)
+  )
   const locations = Array.isArray(filters.data?.locations)
     ? filters.data.locations
         .map((value) =>
@@ -250,11 +338,15 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
             <span className='mc-skills-done-icon'>
               <Check size={26} />
             </span>
-            <h2>Import complete</h2>
+            <h2>{importPending ? 'Importing contacts…' : 'Import complete'}</h2>
             {importId && (
               <p className='mc-skills-ref'>Import reference {importId}</p>
             )}
-            {audit.isFetching && <p role='status'>Loading import result…</p>}
+            {importPending && (
+              <p role='status'>
+                The backend is adding contacts to the audience…
+              </p>
+            )}
             {audit.isError && (
               <p role='alert'>
                 {contactReadError(audit.error)}{' '}
@@ -274,12 +366,18 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
                 </div>
               ))}
             </div>
-            <Link
-              className='mc-button mc-button-primary'
-              to='/mailchimp-dashboard/audience/contacts'
-            >
-              View contacts
-            </Link>
+            {importPending ? (
+              <button className='mc-button mc-button-primary' disabled>
+                Finishing import…
+              </button>
+            ) : (
+              <Link
+                className='mc-button mc-button-primary'
+                to='/mailchimp-dashboard/audience/contacts'
+              >
+                View contacts
+              </Link>
+            )}
           </section>
         ) : (
           <>
@@ -392,32 +490,145 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
                     <legend>Assign tags (optional)</legend>
                     {tagsQuery.isPending ? (
                       <p role='status'>Loading tags…</p>
-                    ) : tagsQuery.data?.length ? (
-                      <div className='mc-skills-options'>
-                        {tagsQuery.data.map((tag) => (
-                          <label key={tag.id}>
-                            <input
-                              type='checkbox'
-                              checked={selectedTagIds.includes(tag.id)}
-                              disabled={
-                                busy ||
-                                (selectedTagIds.length >= 100 &&
-                                  !selectedTagIds.includes(tag.id))
-                              }
-                              onChange={() => toggleTag(tag.id)}
-                            />
-                            {tag.name}
-                          </label>
-                        ))}
-                      </div>
                     ) : tagsQuery.isError ? (
                       <p>
                         Tags are unavailable. You can continue without them.
                       </p>
                     ) : (
-                      <p>No tags are available for this audience.</p>
+                      <div className='mc-tag-combobox' ref={tagSelectRef}>
+                        <div
+                          className='mc-tag-combobox-control'
+                          onClick={() => setTagMenuOpen(true)}
+                        >
+                          {selectedTags.map((tag) => (
+                            <span className='mc-tag-combobox-chip' key={tag.id}>
+                              {tag.name}
+                              <button
+                                type='button'
+                                aria-label={`Remove ${tag.name}`}
+                                disabled={busy || creatingTag}
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  toggleTag(tag.id)
+                                }}
+                              >
+                                <X size={13} />
+                              </button>
+                            </span>
+                          ))}
+                          <Search aria-hidden='true' size={17} />
+                          <input
+                            role='combobox'
+                            aria-autocomplete='list'
+                            aria-controls='skills-import-tag-options'
+                            aria-expanded={tagMenuOpen}
+                            aria-label='Search or add tags'
+                            autoComplete='off'
+                            disabled={busy || creatingTag}
+                            placeholder={
+                              selectedTags.length
+                                ? 'Search or add another tag'
+                                : 'Search or add a tag'
+                            }
+                            value={tagSearch}
+                            onChange={(event) => {
+                              setTagSearch(event.target.value)
+                              setTagMenuOpen(true)
+                            }}
+                            onFocus={() => setTagMenuOpen(true)}
+                            onKeyDown={(event) => {
+                              if (
+                                event.key === 'Enter' &&
+                                normalizedTagSearch &&
+                                !exactTagExists
+                              ) {
+                                event.preventDefault()
+                                void createAndSelectTag()
+                              }
+                              if (event.key === 'Escape') setTagMenuOpen(false)
+                            }}
+                          />
+                          <ChevronDown aria-hidden='true' size={17} />
+                        </div>
+                        {tagMenuOpen && (
+                          <div
+                            className='mc-tag-combobox-menu'
+                            id='skills-import-tag-options'
+                            role='listbox'
+                            aria-label='Available tags'
+                            aria-multiselectable='true'
+                          >
+                            {filteredTags.map((tag) => {
+                              const isSelected = selectedTagIds.includes(tag.id)
+                              return (
+                                <button
+                                  type='button'
+                                  role='option'
+                                  aria-selected={isSelected}
+                                  className={cn(
+                                    isSelected && 'mc-tag-combobox-selected'
+                                  )}
+                                  disabled={
+                                    busy ||
+                                    creatingTag ||
+                                    (selectedTagIds.length >= 100 &&
+                                      !isSelected)
+                                  }
+                                  key={tag.id}
+                                  onMouseDown={(event) =>
+                                    event.preventDefault()
+                                  }
+                                  onClick={() => toggleTag(tag.id)}
+                                >
+                                  <span className='mc-tag-combobox-check'>
+                                    {isSelected && <Check size={14} />}
+                                  </span>
+                                  {tag.name}
+                                </button>
+                              )
+                            })}
+                            {normalizedTagSearch && !exactTagExists && (
+                              <button
+                                type='button'
+                                className='mc-tag-combobox-create'
+                                disabled={
+                                  busy ||
+                                  creatingTag ||
+                                  selectedTagIds.length >= 100
+                                }
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => void createAndSelectTag()}
+                              >
+                                <Plus size={16} />
+                                {creatingTag
+                                  ? 'Creating tag…'
+                                  : `Add tag “${tagSearch.trim()}”`}
+                              </button>
+                            )}
+                            {!filteredTags.length &&
+                              (!normalizedTagSearch || exactTagExists) && (
+                                <p>No tags found.</p>
+                              )}
+                          </div>
+                        )}
+                        <p className='mc-tag-combobox-help'>
+                          Select existing tags or type a new name to create one.
+                        </p>
+                      </div>
                     )}
                   </fieldset>
+                  <label className='mc-import-check'>
+                    <input
+                      type='checkbox'
+                      checked={consentConfirmed}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setConsentConfirmed(event.target.checked)
+                      }
+                    />
+                    I confirm that every selected user gave permission to
+                    receive marketing emails.
+                  </label>
                 </section>
               </div>
             ) : (
@@ -502,16 +713,14 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
               </section>
             )}
             <footer>
-              <span>
-                New contacts are not automatically subscribed to marketing
-                emails.
-              </span>
+              <span>Imported contacts will be saved as subscribed.</span>
               <button
                 className='mc-button mc-button-primary'
                 disabled={
                   busy ||
                   !audienceId ||
                   !selected.length ||
+                  !consentConfirmed ||
                   (review !== null && count === 0)
                 }
                 onClick={() => void (review ? execute() : preview())}

@@ -46,6 +46,7 @@ export function CreateContactDialog({
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [audienceId, setAudienceId] = useState('')
+  const [consentConfirmed, setConsentConfirmed] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const queryClient = useQueryClient()
 
@@ -54,6 +55,7 @@ export function CreateContactDialog({
     setFirstName('')
     setLastName('')
     setAudienceId('')
+    setConsentConfirmed(false)
   }
 
   const changeOpen = (nextOpen: boolean) => {
@@ -75,9 +77,22 @@ export function CreateContactDialog({
         firstName,
         lastName,
         audienceId: targetAudienceId,
+        consentProof: {
+          formVersion: 'admin-contact-dialog',
+          acceptedAt: new Date().toISOString(),
+        },
       })
       await queryClient.invalidateQueries({
         queryKey: ['mailchimp', 'audiences'],
+      })
+      await queryClient.invalidateQueries({
+        queryKey: ['contact-list'],
+      })
+      await queryClient.invalidateQueries({
+        queryKey: ['marketing', 'contacts'],
+      })
+      await queryClient.invalidateQueries({
+        queryKey: ['marketing', 'audiences'],
       })
       toast.success('Contact created successfully')
       reset()
@@ -168,6 +183,18 @@ export function CreateContactDialog({
             </p>
           </div>
 
+          <label className='flex items-start gap-3 rounded-md border p-3 text-sm'>
+            <input
+              type='checkbox'
+              checked={consentConfirmed}
+              onChange={(event) => setConsentConfirmed(event.target.checked)}
+              required
+              className='mt-0.5 size-4 accent-primary'
+            />
+            This person gave permission to receive marketing emails. The new
+            contact will be saved as subscribed.
+          </label>
+
           <DialogFooter>
             <Button
               type='button'
@@ -177,7 +204,10 @@ export function CreateContactDialog({
             >
               Cancel
             </Button>
-            <Button type='submit' disabled={submitting || !email.trim()}>
+            <Button
+              type='submit'
+              disabled={submitting || !email.trim() || !consentConfirmed}
+            >
               {submitting && <LoaderCircle className='animate-spin' />}
               Add contact
             </Button>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { contactListApi } from '@/api/contact-list'
+import { ensureDefaultAudience } from '@/api/default-audience'
 
 export const MARKETING_TAGS_QUERY_KEY = ['marketing', 'tags'] as const
 
@@ -18,32 +19,21 @@ export function useMarketingTags(audienceId?: string, enabled = true) {
 }
 
 export function useAudienceSelection() {
-  const [selectedId, setSelectedId] = useState(() => {
-    try {
-      return sessionStorage.getItem('murika-contact-audience') || ''
-    } catch {
-      return ''
-    }
-  })
   const audiences = useQuery({
     queryKey: ['contact-list', 'audiences'],
-    queryFn: ({ signal }) => contactListApi.audiences(signal),
+    queryFn: async () => {
+      const audience = await ensureDefaultAudience()
+      return [{ id: audience.id, name: audience.name }]
+    },
     retry: false,
   })
   const options = audiences.data ?? []
-  const audienceId = options.some((item) => item.id === selectedId)
-    ? selectedId
-    : options.length === 1
-      ? options[0].id
-      : ''
+  const audienceId = options[0]?.id ?? ''
 
   function selectAudience(id: string) {
-    setSelectedId(id)
-    try {
-      sessionStorage.setItem('murika-contact-audience', id)
-    } catch {
-      /* Selection remains available in this session. */
-    }
+    // The marketing workspace intentionally uses one canonical audience.
+    // Keep the function for existing consumers that reset local page state.
+    void id
   }
 
   return { audiences, options, audienceId, selectAudience }
@@ -69,22 +59,17 @@ export function useContactList(
       archived,
     ],
     queryFn: ({ signal }) =>
-      archived === 'ACTIVE'
-        ? contactListApi.allContacts(debouncedSearch, signal)
-        : contactListApi.contacts(
-            audienceId,
-            debouncedSearch,
-            signal,
-            archived
-          ),
-    enabled: archived === 'ACTIVE' || !!audienceId,
+      contactListApi.contacts(audienceId, debouncedSearch, signal, archived),
+    enabled: !!audienceId,
     retry: false,
+    refetchOnMount: 'always',
   })
   const stats = useQuery({
     queryKey: ['contact-list', audienceId, 'stats'],
     queryFn: ({ signal }) => contactListApi.stats(audienceId, signal),
     enabled: !!audienceId,
     retry: false,
+    refetchOnMount: 'always',
   })
   return {
     audiences,

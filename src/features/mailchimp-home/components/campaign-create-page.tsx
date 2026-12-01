@@ -211,7 +211,6 @@ export function CampaignCreatePage({
               {campaignTypeOptions.map((option) => {
                 const Icon = option.icon
                 const selected = campaignType === option.type
-
                 return (
                   <button
                     key={option.type}

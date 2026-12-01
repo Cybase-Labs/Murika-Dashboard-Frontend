@@ -133,6 +133,8 @@ export interface CreateAudienceDTO {
   replyToEmail?: string | null
 }
 
+export type UpdateAudienceDTO = Partial<CreateAudienceDTO>
+
 export interface MarketingContactDTO extends Record<string, unknown> {
   id: string
   email?: string | null
@@ -161,6 +163,14 @@ export interface CampaignRecipientDTO extends Record<string, unknown> {
 export interface CampaignRecipientPreviewDTO extends Record<string, unknown> {
   recipients: CampaignRecipientDTO[]
   total: number
+  finalSendable?: number
+  totalMatched?: number
+  duplicatesRemoved?: number
+  unsubscribedExcluded?: number
+  invalidEmailExcluded?: number
+  suppressedExcluded?: number
+  targetingExcluded?: number
+  unverifiedEmailExcluded?: number
 }
 
 export interface CampaignChecklistItemDTO extends Record<string, unknown> {

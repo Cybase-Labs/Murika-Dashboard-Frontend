@@ -658,16 +658,18 @@ export function AudienceContacts({
       return
     }
     const consent = data.get('consent') === 'on'
+    if (!consent) {
+      setError(
+        'Confirm that this person gave permission to receive marketing emails.'
+      )
+      return
+    }
     const birthday = value('birthday')
     const company = value('company')
     const firstName = value('first')
     const lastName = value('last')
     const phone = value('phone')
     const location = value('address')
-    const metadata = {
-      ...(birthday ? { birthday } : {}),
-      ...(company ? { company } : {}),
-    }
     if (
       newContactTags.length > 100 ||
       newContactTags.some(
@@ -693,21 +695,14 @@ export function AudienceContacts({
         ...(lastName ? { lastName } : {}),
         ...(phone ? { phone } : {}),
         ...(location ? { location } : {}),
-        ...(Object.keys(metadata).length ? { metadata } : {}),
-        ...(consent
-          ? { subscriptionStatus: 'SUBSCRIBED' as const }
-          : !updateExisting
-            ? { subscriptionStatus: 'NON_SUBSCRIBED' as const }
-            : {}),
-        ...(consent
-          ? {
-              consentSource: 'ADMIN',
-              consentProof: {
-                formVersion: 'admin-contact-form',
-                acceptedAt,
-              },
-            }
-          : {}),
+        ...(company ? { company } : {}),
+        ...(birthday ? { birthday } : {}),
+        subscriptionStatus: 'SUBSCRIBED',
+        consentSource: 'ADMIN',
+        consentProof: {
+          formVersion: 'admin-contact-form',
+          acceptedAt,
+        },
         updateExisting,
       })
       if (!live.audienceId) {
@@ -718,6 +713,12 @@ export function AudienceContacts({
       }
       await queryClient.invalidateQueries({
         queryKey: ['contact-list', targetAudienceId],
+      })
+      await queryClient.invalidateQueries({
+        queryKey: ['marketing', 'contacts'],
+      })
+      await queryClient.invalidateQueries({
+        queryKey: ['marketing', 'audiences'],
       })
       if (newContactTags.length) {
         await queryClient.invalidateQueries({
@@ -1682,13 +1683,13 @@ export function AudienceContacts({
               </p>
               <button
                 className='mc-button mc-button-primary'
-                disabled={reading || !importRows.length}
+                disabled={reading || !importRows.length || !importConsent}
                 onClick={() => {
                   updateContacts([
                     ...contacts,
                     ...importRows.map((c) => ({
                       ...c,
-                      status: importConsent ? 'Subscribed' : 'Non-subscribed',
+                      status: 'Subscribed' as const,
                     })),
                   ])
                   setManage(null)
@@ -2008,16 +2009,21 @@ export function AudienceContacts({
                     autoComplete='organization'
                   />
                 </div>
-                <label className='flex items-start gap-3 text-sm sm:col-span-2'>
-                  <input
-                    name='consent'
-                    type='checkbox'
-                    className='mt-0.5 size-4 accent-primary'
-                  />
-                  This person gave permission to receive marketing emails.
-                </label>
               </div>
             </details>
+
+            <label className='flex items-start gap-3 rounded-lg border bg-muted/15 p-4 text-sm'>
+              <input
+                name='consent'
+                type='checkbox'
+                required
+                className='mt-0.5 size-4 accent-primary'
+              />
+              <span>
+                This person gave permission to receive marketing emails. New
+                contacts are saved as subscribed.
+              </span>
+            </label>
 
             <fieldset className='space-y-3' disabled={savingContact}>
               <legend className='text-sm font-medium'>Tags</legend>

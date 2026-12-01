@@ -130,6 +130,12 @@ const importPayload = {
   updateExisting: false,
   tagIds: ['tag-a'],
   tagNames: [],
+  subscriptionStatus: 'SUBSCRIBED' as const,
+  consentSource: 'ADMIN' as const,
+  consentProof: {
+    formVersion: 'admin-contact-import',
+    acceptedAt: '2026-10-27T08:00:00.000Z',
+  },
 }
 const importRequests: { method: string; url: string; data?: unknown }[] = []
 apiClient.defaults.adapter = async (config) => {
