@@ -166,8 +166,24 @@ export function contactReadError(error: unknown) {
   }
   return error instanceof Error ? error.message : 'Unable to load contacts.'
 }
+
+function responseErrorMessage(value: unknown) {
+  const body = record(value)
+  const message = body.message
+  if (Array.isArray(message)) {
+    const messages = message
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter(Boolean)
+    return messages.join(' ')
+  }
+  return typeof message === 'string' ? message.trim() : ''
+}
+
 export function contactWriteError(error: unknown) {
   if (isAxiosError(error)) {
+    const serverMessage = responseErrorMessage(error.response?.data)
+    if (serverMessage) return serverMessage
     if (error.response?.status === 400)
       return 'The contact service rejected this change. Check the selected contacts and try again.'
     if (error.response?.status === 401)
@@ -182,6 +198,18 @@ export function contactWriteError(error: unknown) {
       return 'Unable to reach the contact service. Please try again.'
   }
   return error instanceof Error ? error.message : 'Unable to save this change.'
+}
+
+export function tagWriteError(error: unknown) {
+  if (isAxiosError(error)) {
+    const serverMessage = responseErrorMessage(error.response?.data)
+    if (serverMessage) return serverMessage
+    if (error.response?.status === 400)
+      return 'The tag could not be created. Check the tag name and try again.'
+    if (error.response?.status === 409)
+      return 'A tag with this name already exists.'
+  }
+  return contactWriteError(error)
 }
 export type AudienceTag = {
   id: string

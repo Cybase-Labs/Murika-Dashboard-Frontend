@@ -21,6 +21,8 @@ export type CreateMailchimpTagInput = {
 
 const MARKETING_API_URL = '/v1/marketing'
 const DEFAULT_AUDIENCE_NAME = 'Murika audience'
+const DEFAULT_SENDER_NAME = 'Murika'
+const DEFAULT_SENDER_EMAIL = 'contact@murika.rw'
 
 type ApiEnvelope<T> = {
   data?: T
@@ -60,6 +62,9 @@ export async function getOrCreateMailchimpAudienceId(
     MailchimpAudience | ApiEnvelope<MailchimpAudience>
   >(`${MARKETING_API_URL}/audiences`, {
     name: DEFAULT_AUDIENCE_NAME,
+    defaultSenderName: DEFAULT_SENDER_NAME,
+    defaultSenderEmail: DEFAULT_SENDER_EMAIL,
+    replyToEmail: DEFAULT_SENDER_EMAIL,
   })
   const audience = unwrapData(response.data)
 

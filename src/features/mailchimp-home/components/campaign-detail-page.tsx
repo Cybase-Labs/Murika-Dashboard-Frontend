@@ -14,6 +14,7 @@ import {
   Smartphone,
   UserMinus,
   UsersRound,
+  type LucideIcon,
 } from 'lucide-react'
 import { getCampaignReport } from '@/api/campaigns'
 import { cn } from '@/lib/utils'
@@ -59,11 +60,11 @@ function formatDate(value?: string) {
 
 function escapeHtml(value: string) {
   return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
 }
 
 function emailDocument(campaign: Campaign) {
@@ -71,7 +72,7 @@ function emailDocument(campaign: Campaign) {
 
   const body = escapeHtml(
     campaign.body || campaign.previewText || 'No email content is available.'
-  ).replaceAll('\n', '<br />')
+  ).replace(/\n/g, '<br />')
 
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f4f5f7;font-family:Arial,sans-serif;color:#111827"><main style="max-width:680px;margin:0 auto;background:white;padding:40px;line-height:1.65"><h1 style="font-size:24px;margin:0 0 24px">${escapeHtml(campaign.subject || campaign.name)}</h1><div>${body}</div></main></body></html>`
 }
@@ -372,11 +373,13 @@ export function CampaignDetailPage({
                 <h3 className='text-sm font-semibold'>Delivery summary</h3>
               </div>
               <dl className='divide-y text-sm'>
-                {[
-                  ['Delivered', delivered, CheckCircle2],
-                  ['Queued', queued, Send],
-                  ['Failed', failed, UserMinus],
-                ].map(([label, value, Icon]) => (
+                {(
+                  [
+                    ['Delivered', delivered, CheckCircle2],
+                    ['Queued', queued, Send],
+                    ['Failed', failed, UserMinus],
+                  ] satisfies Array<[string, number, LucideIcon]>
+                ).map(([label, value, Icon]) => (
                   <div
                     key={String(label)}
                     className='flex items-center justify-between gap-4 px-4 py-3'
