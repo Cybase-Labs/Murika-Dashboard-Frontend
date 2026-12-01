@@ -536,6 +536,33 @@ assert.deepEqual(
     changed: '',
   }
 )
+assert.deepEqual(
+  contactFromApi({
+    contact: { id: 'nested-profile' },
+    user: {
+      profile: {
+        email: 'nested@example.com',
+        official_name: 'MUSIMENTA Lois',
+      },
+    },
+  }),
+  {
+    id: 'nested-profile',
+    email: 'nested@example.com',
+    first: 'MUSIMENTA',
+    last: 'Lois',
+    address: '',
+    phone: '',
+    birthday: '',
+    company: '',
+    status: '',
+    tag: '',
+    source: '',
+    rating: '',
+    added: '',
+    changed: '',
+  }
+)
 apiClient.defaults.adapter = async (config) => ({
   config,
   status: 200,

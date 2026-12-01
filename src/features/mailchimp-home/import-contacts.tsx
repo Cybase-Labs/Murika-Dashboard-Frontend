@@ -49,6 +49,41 @@ const fieldLabels: Record<string, string> = {
   phone: 'Phone Number',
   location: 'Address',
 }
+const importFieldAliases: Record<string, string> = {
+  email: 'email',
+  emailaddress: 'email',
+  firstname: 'firstName',
+  first: 'firstName',
+  fname: 'firstName',
+  givenname: 'firstName',
+  lastname: 'lastName',
+  last: 'lastName',
+  lname: 'lastName',
+  surname: 'lastName',
+  familyname: 'lastName',
+  phone: 'phone',
+  phonenumber: 'phone',
+  telephone: 'phone',
+  location: 'location',
+  address: 'location',
+}
+
+function canonicalImportField(value: string) {
+  return importFieldAliases[value.toLowerCase().replace(/[^a-z0-9]/g, '')]
+}
+
+function suggestedImportField(
+  column: { name: string; suggestedField: string },
+  supportedFields: string[]
+) {
+  const candidates = [
+    column.suggestedField,
+    canonicalImportField(column.suggestedField),
+    canonicalImportField(column.name),
+  ].filter((value): value is string => Boolean(value))
+
+  return candidates.find((value) => supportedFields.includes(value)) ?? 'ignore'
+}
 const contactPath = '/mailchimp-dashboard/audience/contacts' as const
 const maxImportBytes = 10 * 1024 * 1024
 const maxImportRows = 50_000
@@ -389,9 +424,7 @@ export function ContactImportPage() {
           Object.fromEntries(
             parsedResult.columns.map((column) => [
               column.index,
-              parsedResult.supportedFields.includes(column.suggestedField)
-                ? column.suggestedField
-                : 'ignore',
+              suggestedImportField(column, parsedResult.supportedFields),
             ])
           )
         )
@@ -1049,7 +1082,12 @@ export function ContactImportPage() {
                           }))
                         }
                       >
-                        {(parsed?.supportedFields ?? []).map((key) => (
+                        {[
+                          ...new Set([
+                            'ignore',
+                            ...(parsed?.supportedFields ?? []),
+                          ]),
+                        ].map((key) => (
                           <option key={key} value={key}>
                             {fieldLabels[key] || key}
                           </option>

@@ -42,13 +42,16 @@ export function contactListPage(value: unknown) {
 export function contactFromApi(value: unknown): Contact {
   const outer = record(value)
   const row = { ...outer, ...record(outer.contact) }
-  const profile = record(
-    row.profile ??
-      row.user ??
-      row.creativeProfile ??
-      row.creative_profile ??
-      row.account
+  const user = record(row.user ?? row.account)
+  const nestedProfile = record(
+    user.profile ?? user.creativeProfile ?? user.creative_profile
   )
+  const profile = {
+    ...user,
+    ...nestedProfile,
+    ...record(row.creativeProfile ?? row.creative_profile),
+    ...record(row.profile),
+  }
   const attributes = {
     ...record(profile.attributes),
     ...record(profile.metadata),
@@ -66,11 +69,17 @@ export function contactFromApi(value: unknown): Contact {
       row.name ??
       row.names ??
       row.displayName ??
+      row.officialName ??
+      row.official_name ??
       profile.fullName ??
       profile.full_name ??
       profile.name ??
       profile.names ??
       profile.displayName ??
+      profile.officialName ??
+      profile.official_name ??
+      profile.stageName ??
+      profile.stage_name ??
       attributes.fullName ??
       attributes.full_name ??
       attributes.name
@@ -79,9 +88,13 @@ export function contactFromApi(value: unknown): Contact {
     row.first_name ??
       row.firstName ??
       row.firstname ??
+      row.givenName ??
+      row.given_name ??
       profile.first_name ??
       profile.firstName ??
       profile.firstname ??
+      profile.givenName ??
+      profile.given_name ??
       attributes.first_name ??
       attributes.firstName ??
       attributes.firstname
@@ -90,13 +103,24 @@ export function contactFromApi(value: unknown): Contact {
     row.last_name ??
       row.lastName ??
       row.lastname ??
+      row.familyName ??
+      row.family_name ??
+      row.surname ??
       profile.last_name ??
       profile.lastName ??
       profile.lastname ??
+      profile.familyName ??
+      profile.family_name ??
+      profile.surname ??
       attributes.last_name ??
       attributes.lastName ??
       attributes.lastname
   )
+  const fullNameParts = fullName.split(/\s+/).filter(Boolean)
+  const fallbackFirstName = fullNameParts[0] ?? ''
+  const fallbackLastName = fullNameParts.slice(1).join(' ')
+  const resolvedFirstName = firstName || fallbackFirstName
+  const resolvedLastName = lastName || (!firstName ? fallbackLastName : '')
   const labels: Record<string, string> = {
     SUBSCRIBED: 'Subscribed',
     UNSUBSCRIBED: 'Unsubscribed',
@@ -121,8 +145,8 @@ export function contactFromApi(value: unknown): Contact {
         profile.emailAddress ??
         profile.email_address
     ),
-    first: firstName || (!lastName ? fullName : ''),
-    last: lastName,
+    first: resolvedFirstName,
+    last: resolvedLastName,
     address: text(row.location ?? row.address),
     phone: text(row.phone),
     birthday: text(attributes.birthday ?? row.birthday),
@@ -788,8 +812,7 @@ export const contactListApi = {
       if (!result.items.length || !added) return contacts
       if (
         page >= result.pages ||
-        (result.total !== null && contacts.length >= result.total) ||
-        result.items.length < result.limit
+        (result.total !== null && contacts.length >= result.total)
       )
         return contacts
     }
