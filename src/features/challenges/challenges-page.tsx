@@ -295,6 +295,13 @@ function ChallengeForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate required fields
+    if (!formData.cover_image_url) {
+      toast.error('Cover image is required');
+      return;
+    }
+    
     onSubmit(formData);
   };
 
@@ -363,7 +370,7 @@ function ChallengeForm({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="cover_image">Cover Image</Label>
+        <Label htmlFor="cover_image">Cover Image *</Label>
         <div className="flex flex-col gap-2">
           <Input
             id="cover_image"
@@ -371,10 +378,16 @@ function ChallengeForm({
             accept="image/*"
             onChange={handleImageUpload}
             disabled={uploadingImage}
+            required={!formData.cover_image_url}
           />
-          {uploadingImage && <span className="text-sm text-muted-foreground">Uploading image...</span>}
+          {uploadingImage && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <div className="w-4 h-4 border-2 border-t-[#F6144E] border-gray-200 rounded-full animate-spin" />
+              Uploading image...
+            </div>
+          )}
           {formData.cover_image_url && (
-            <div className="relative h-40 w-full rounded-lg overflow-hidden border">
+            <div className="relative h-64 w-full rounded-lg overflow-hidden border border-gray-200">
               <img
                 src={formData.cover_image_url}
                 alt="Cover preview"
