@@ -59,6 +59,7 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
   const tagsQuery = useMarketingTags(audienceId, !!audienceId)
   const [selected, setSelected] = useState<{ id: string; name: string }[]>([])
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
+  const [consentConfirmed, setConsentConfirmed] = useState(false)
   const [match, setMatch] = useState<'ANY' | 'ALL'>('ANY')
   const [location, setLocation] = useState('')
   const [review, setReview] = useState<{
@@ -86,6 +87,7 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
     setResult(null)
     setImportId('')
     setError('')
+    setConsentConfirmed(false)
   }
   function toggle(skill: { id: string; name: string }) {
     setSelected((previous) =>
@@ -124,7 +126,8 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
     reset()
   }
   async function preview() {
-    if (lock.current || !audienceId || !selected.length) return
+    if (lock.current || !audienceId || !selected.length || !consentConfirmed)
+      return
     lock.current = true
     setBusy(true)
     setError('')
@@ -138,6 +141,12 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
       excludeUserIds: [],
       tagIds: selectedTagIds,
       ...(location ? { location } : {}),
+      subscriptionStatus: 'SUBSCRIBED',
+      consentSource: 'ADMIN',
+      consentProof: {
+        formVersion: 'admin-skills-contact-import',
+        acceptedAt: new Date().toISOString(),
+      },
     }
     try {
       const data = await contactListApi.previewExistingUserImport(
@@ -418,6 +427,18 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
                       <p>No tags are available for this audience.</p>
                     )}
                   </fieldset>
+                  <label className='mc-import-check'>
+                    <input
+                      type='checkbox'
+                      checked={consentConfirmed}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setConsentConfirmed(event.target.checked)
+                      }
+                    />
+                    I confirm that every selected user gave permission to
+                    receive marketing emails.
+                  </label>
                 </section>
               </div>
             ) : (
@@ -502,16 +523,14 @@ export function SkillsImportPreview({ onExit }: { onExit: () => void }) {
               </section>
             )}
             <footer>
-              <span>
-                New contacts are not automatically subscribed to marketing
-                emails.
-              </span>
+              <span>Imported contacts will be saved as subscribed.</span>
               <button
                 className='mc-button mc-button-primary'
                 disabled={
                   busy ||
                   !audienceId ||
                   !selected.length ||
+                  !consentConfirmed ||
                   (review !== null && count === 0)
                 }
                 onClick={() => void (review ? execute() : preview())}

@@ -44,6 +44,7 @@ import {
   listCampaigns,
   listContacts,
   listTemplates,
+  previewCampaignRecipients,
   scheduleCampaign,
   sendCampaign,
   sendCampaignTest,
@@ -227,7 +228,10 @@ type SaveCampaignInput = {
 type DeliveryInput = {
   campaign: Campaign
   kind: 'send' | 'schedule'
+  recipientCount: number
 }
+
+type DeliveryPreparationInput = Omit<DeliveryInput, 'recipientCount'>
 
 // Dashboard cards and charts are declared in this same page file.
 type DashboardProps = {
@@ -1360,6 +1364,24 @@ export function MailchimpHome() {
     },
   })
 
+  const deliveryPreparationMutation = useMutation({
+    mutationFn: async ({ campaign, kind }: DeliveryPreparationInput) => {
+      await updateCampaignApi(campaign.id, toUpdateCampaignDto(campaign))
+      const preview = await previewCampaignRecipients(campaign.id)
+
+      return {
+        campaign: { ...campaign, recipients: preview.total },
+        kind,
+        recipientCount: preview.total,
+      } satisfies DeliveryInput
+    },
+    onSuccess: (delivery) => setPendingDelivery(delivery),
+    onError: () =>
+      toast.error(
+        'Recipients could not be verified. Review the selected contacts and try again.'
+      ),
+  })
+
   const deliveryMutation = useMutation({
     mutationFn: async ({ campaign, kind }: DeliveryInput) => {
       await updateCampaignApi(campaign.id, toUpdateCampaignDto(campaign))
@@ -1696,12 +1718,16 @@ export function MailchimpHome() {
               }}
               saving={saveMutation.isPending}
               sending={
-                deliveryMutation.isPending &&
-                deliveryMutation.variables?.kind === 'send'
+                (deliveryPreparationMutation.isPending &&
+                  deliveryPreparationMutation.variables?.kind === 'send') ||
+                (deliveryMutation.isPending &&
+                  deliveryMutation.variables?.kind === 'send')
               }
               scheduling={
-                deliveryMutation.isPending &&
-                deliveryMutation.variables?.kind === 'schedule'
+                (deliveryPreparationMutation.isPending &&
+                  deliveryPreparationMutation.variables?.kind === 'schedule') ||
+                (deliveryMutation.isPending &&
+                  deliveryMutation.variables?.kind === 'schedule')
               }
               testing={testMutation.isPending}
               onUpdate={(patch) =>
@@ -1714,13 +1740,13 @@ export function MailchimpHome() {
                 })
               }
               onSend={() =>
-                setPendingDelivery({
+                deliveryPreparationMutation.mutate({
                   campaign: getCurrentCampaign(selectedCampaign),
                   kind: 'send',
                 })
               }
               onSchedule={() =>
-                setPendingDelivery({
+                deliveryPreparationMutation.mutate({
                   campaign: getCurrentCampaign(selectedCampaign),
                   kind: 'schedule',
                 })
@@ -2068,8 +2094,10 @@ export function MailchimpHome() {
             <AlertDialogDescription>
               {pendingDelivery?.kind === 'schedule' &&
               pendingDelivery.campaign.scheduledFor
-                ? `“${pendingDelivery.campaign.name}” will be sent to ${pendingDelivery.campaign.recipients.toLocaleString()} recipients on ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(pendingDelivery.campaign.scheduledFor))}.`
-                : `“${pendingDelivery?.campaign.name ?? 'This campaign'}” will be queued for delivery to ${pendingDelivery?.campaign.recipients.toLocaleString() ?? 0} recipients. Review the audience and content before you continue.`}
+                ? `“${pendingDelivery.campaign.name}” will be sent to ${pendingDelivery.recipientCount.toLocaleString()} recipients on ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(pendingDelivery.campaign.scheduledFor))}.`
+                : pendingDelivery && pendingDelivery.recipientCount > 0
+                  ? `“${pendingDelivery.campaign.name}” will be queued for delivery to ${pendingDelivery.recipientCount.toLocaleString()} recipients. Review the audience and content before you continue.`
+                  : 'No eligible recipients were found. Review the selected contacts or tags before sending.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -2077,7 +2105,11 @@ export function MailchimpHome() {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              disabled={!pendingDelivery || deliveryMutation.isPending}
+              disabled={
+                !pendingDelivery ||
+                pendingDelivery.recipientCount < 1 ||
+                deliveryMutation.isPending
+              }
               onClick={(event) => {
                 event.preventDefault()
                 if (pendingDelivery) deliveryMutation.mutate(pendingDelivery)

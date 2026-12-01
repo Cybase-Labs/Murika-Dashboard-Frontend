@@ -11,6 +11,7 @@ export type CreateMailchimpContactInput = {
   firstName?: string
   lastName?: string
   audienceId: string
+  consentProof: { formVersion: string; acceptedAt: string }
 }
 
 export type CreateMailchimpTagInput = {
@@ -76,6 +77,9 @@ export async function createMailchimpContact(
     email: input.email.trim(),
     ...(input.firstName?.trim() ? { firstName: input.firstName.trim() } : {}),
     ...(input.lastName?.trim() ? { lastName: input.lastName.trim() } : {}),
+    subscriptionStatus: 'SUBSCRIBED',
+    consentSource: 'ADMIN',
+    consentProof: input.consentProof,
   }
 
   return apiClient.post(`${MARKETING_API_URL}/contacts`, payload, {

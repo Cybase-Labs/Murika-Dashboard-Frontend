@@ -281,6 +281,11 @@ export type ContactExportFile = {
   filename: string
 }
 export type ContactImportDelimiter = 'AUTO' | 'COMMA' | 'TAB' | 'SEMICOLON'
+export type MarketingConsentPayload = {
+  subscriptionStatus: 'SUBSCRIBED'
+  consentSource: 'ADMIN'
+  consentProof: { formVersion: string; acceptedAt: string }
+}
 export type ContactImportPayload = {
   rawText: string
   delimiter: ContactImportDelimiter
@@ -289,7 +294,7 @@ export type ContactImportPayload = {
   updateExisting: boolean
   tagIds: string[]
   tagNames: string[]
-}
+} & MarketingConsentPayload
 export type ContactImportParse = {
   delimiter: ContactImportDelimiter
   rowCount: number
@@ -314,7 +319,7 @@ export type ExistingUserImportPayload = {
   tagIds: string[]
   registeredFrom?: string
   registeredTo?: string
-}
+} & MarketingConsentPayload
 export type NewContact = {
   tagIds?: string[]
   email: string
