@@ -58,6 +58,7 @@ import { Route as AuthenticatedContentResourcesIndexRouteImport } from './routes
 import { Route as AuthenticatedContentFeaturedIndexRouteImport } from './routes/_authenticated/content/featured/index'
 import { Route as AuthenticatedContentCategoriesIndexRouteImport } from './routes/_authenticated/content/categories/index'
 import { Route as AuthenticatedChallengesSubmissionsIndexRouteImport } from './routes/_authenticated/challenges/submissions/index'
+import { Route as AuthenticatedChallengesHomeHeroIndexRouteImport } from './routes/_authenticated/challenges/home-hero/index'
 import { Route as AuthenticatedChallengesEvaluationsIndexRouteImport } from './routes/_authenticated/challenges/evaluations/index'
 import { Route as AuthenticatedChallengesAwardsIndexRouteImport } from './routes/_authenticated/challenges/awards/index'
 import { Route as AuthenticatedChallengesApplicationsIndexRouteImport } from './routes/_authenticated/challenges/applications/index'
@@ -352,6 +353,12 @@ const AuthenticatedChallengesSubmissionsIndexRoute =
     path: '/challenges/submissions/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedChallengesHomeHeroIndexRoute =
+  AuthenticatedChallengesHomeHeroIndexRouteImport.update({
+    id: '/challenges/home-hero/',
+    path: '/challenges/home-hero/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedChallengesEvaluationsIndexRoute =
   AuthenticatedChallengesEvaluationsIndexRouteImport.update({
     id: '/challenges/evaluations/',
@@ -499,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/challenges/applications': typeof AuthenticatedChallengesApplicationsIndexRoute
   '/challenges/awards': typeof AuthenticatedChallengesAwardsIndexRoute
   '/challenges/evaluations': typeof AuthenticatedChallengesEvaluationsIndexRoute
+  '/challenges/home-hero': typeof AuthenticatedChallengesHomeHeroIndexRoute
   '/challenges/submissions': typeof AuthenticatedChallengesSubmissionsIndexRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
   '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
@@ -562,6 +570,7 @@ export interface FileRoutesByTo {
   '/challenges/applications': typeof AuthenticatedChallengesApplicationsIndexRoute
   '/challenges/awards': typeof AuthenticatedChallengesAwardsIndexRoute
   '/challenges/evaluations': typeof AuthenticatedChallengesEvaluationsIndexRoute
+  '/challenges/home-hero': typeof AuthenticatedChallengesHomeHeroIndexRoute
   '/challenges/submissions': typeof AuthenticatedChallengesSubmissionsIndexRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
   '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
@@ -629,6 +638,7 @@ export interface FileRoutesById {
   '/_authenticated/challenges/applications/': typeof AuthenticatedChallengesApplicationsIndexRoute
   '/_authenticated/challenges/awards/': typeof AuthenticatedChallengesAwardsIndexRoute
   '/_authenticated/challenges/evaluations/': typeof AuthenticatedChallengesEvaluationsIndexRoute
+  '/_authenticated/challenges/home-hero/': typeof AuthenticatedChallengesHomeHeroIndexRoute
   '/_authenticated/challenges/submissions/': typeof AuthenticatedChallengesSubmissionsIndexRoute
   '/_authenticated/content/categories/': typeof AuthenticatedContentCategoriesIndexRoute
   '/_authenticated/content/featured/': typeof AuthenticatedContentFeaturedIndexRoute
@@ -696,6 +706,7 @@ export interface FileRouteTypes {
     | '/challenges/applications'
     | '/challenges/awards'
     | '/challenges/evaluations'
+    | '/challenges/home-hero'
     | '/challenges/submissions'
     | '/content/categories'
     | '/content/featured'
@@ -759,6 +770,7 @@ export interface FileRouteTypes {
     | '/challenges/applications'
     | '/challenges/awards'
     | '/challenges/evaluations'
+    | '/challenges/home-hero'
     | '/challenges/submissions'
     | '/content/categories'
     | '/content/featured'
@@ -825,6 +837,7 @@ export interface FileRouteTypes {
     | '/_authenticated/challenges/applications/'
     | '/_authenticated/challenges/awards/'
     | '/_authenticated/challenges/evaluations/'
+    | '/_authenticated/challenges/home-hero/'
     | '/_authenticated/challenges/submissions/'
     | '/_authenticated/content/categories/'
     | '/_authenticated/content/featured/'
@@ -1195,6 +1208,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedChallengesSubmissionsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/challenges/home-hero/': {
+      id: '/_authenticated/challenges/home-hero/'
+      path: '/challenges/home-hero'
+      fullPath: '/challenges/home-hero'
+      preLoaderRoute: typeof AuthenticatedChallengesHomeHeroIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/challenges/evaluations/': {
       id: '/_authenticated/challenges/evaluations/'
       path: '/challenges/evaluations'
@@ -1410,6 +1430,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedChallengesApplicationsIndexRoute: typeof AuthenticatedChallengesApplicationsIndexRoute
   AuthenticatedChallengesAwardsIndexRoute: typeof AuthenticatedChallengesAwardsIndexRoute
   AuthenticatedChallengesEvaluationsIndexRoute: typeof AuthenticatedChallengesEvaluationsIndexRoute
+  AuthenticatedChallengesHomeHeroIndexRoute: typeof AuthenticatedChallengesHomeHeroIndexRoute
   AuthenticatedChallengesSubmissionsIndexRoute: typeof AuthenticatedChallengesSubmissionsIndexRoute
   AuthenticatedContentCategoriesIndexRoute: typeof AuthenticatedContentCategoriesIndexRoute
   AuthenticatedContentFeaturedIndexRoute: typeof AuthenticatedContentFeaturedIndexRoute
@@ -1460,6 +1481,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedChallengesAwardsIndexRoute,
   AuthenticatedChallengesEvaluationsIndexRoute:
     AuthenticatedChallengesEvaluationsIndexRoute,
+  AuthenticatedChallengesHomeHeroIndexRoute:
+    AuthenticatedChallengesHomeHeroIndexRoute,
   AuthenticatedChallengesSubmissionsIndexRoute:
     AuthenticatedChallengesSubmissionsIndexRoute,
   AuthenticatedContentCategoriesIndexRoute:
