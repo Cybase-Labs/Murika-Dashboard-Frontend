@@ -41,6 +41,25 @@ import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
+import {
+  CHALLENGE_STATUS_PILLS,
+  ChallengeFilterBar,
+  StatusFilterPills,
+  matchesChallengeFilters,
+  type StatusPillOption,
+} from './components/status-filter-pills'
+
+const AWARD_PUBLICATION_PILLS: StatusPillOption[] = [
+  { value: 'PUBLISHED', label: 'Published' },
+  { value: 'UNPUBLISHED', label: 'Unpublished' },
+]
+
+interface ChallengeSummary {
+  id: string
+  title: string
+  status: string
+  is_featured: boolean
+}
 
 interface Award {
   id: string
@@ -65,6 +84,9 @@ interface Award {
 export function AwardsPage() {
   const queryClient = useQueryClient()
   const [challengeFilter, setChallengeFilter] = useState<string>('all')
+  const [challengeStatusFilter, setChallengeStatusFilter] = useState<string>('all')
+  const [featuredFilter, setFeaturedFilter] = useState(false)
+  const [publicationFilter, setPublicationFilter] = useState<string>('all')
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -87,7 +109,7 @@ export function AwardsPage() {
   const { data: challenges } = useQuery({
     queryKey: ['challenges'],
     queryFn: async () => {
-      const response = await apiClient.get(`/v1/challenges`)
+      const response = await apiClient.get<ChallengeSummary[]>(`/v1/challenges`)
       return response.data
     },
   })
@@ -122,6 +144,16 @@ export function AwardsPage() {
   })
 
   const filteredAwards = awards?.filter((award: Award) => {
+    if (publicationFilter !== 'all') {
+      const isPublished = publicationFilter === 'PUBLISHED'
+      if (award.is_published !== isPublished) return false
+    }
+    if (challengeStatusFilter !== 'all' || featuredFilter) {
+      const challenge = challenges?.find((c) => c.id === award.challenge_id)
+      if (!matchesChallengeFilters(challenge, challengeStatusFilter, featuredFilter)) {
+        return false
+      }
+    }
     if (!searchQuery) return true
     const query = searchQuery.toLowerCase()
     return (
@@ -178,29 +210,30 @@ export function AwardsPage() {
                   View and manage awards across all challenges
                 </CardDescription>
               </div>
-              <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
-                <Input
-                  placeholder='Search by title, description, or challenge...'
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className='h-10 w-full rounded-xl sm:w-[280px]'
+              <div className='flex w-full flex-col gap-3 lg:w-auto lg:max-w-2xl'>
+                <ChallengeFilterBar
+                  challenges={challenges}
+                  challengeId={challengeFilter}
+                  onChallengeIdChange={setChallengeFilter}
+                  status={challengeStatusFilter}
+                  onStatusChange={setChallengeStatusFilter}
+                  statusOptions={CHALLENGE_STATUS_PILLS}
+                  featured={featuredFilter}
+                  onFeaturedChange={setFeaturedFilter}
+                  search={
+                    <Input
+                      placeholder='Search by title, description, or challenge...'
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className='h-10 w-full rounded-xl sm:w-[280px]'
+                    />
+                  }
                 />
-                <Select
-                  value={challengeFilter}
-                  onValueChange={setChallengeFilter}
-                >
-                  <SelectTrigger className='h-10 w-full rounded-xl sm:w-[200px]'>
-                    <SelectValue placeholder='Filter by challenge' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Challenges</SelectItem>
-                    {challenges?.map((challenge: any) => (
-                      <SelectItem key={challenge.id} value={challenge.id}>
-                        {challenge.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <StatusFilterPills
+                  options={AWARD_PUBLICATION_PILLS}
+                  value={publicationFilter}
+                  onChange={setPublicationFilter}
+                />
               </div>
             </div>
           </CardHeader>

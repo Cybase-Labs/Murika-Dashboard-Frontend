@@ -1,4 +1,12 @@
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
 export type ChallengeStatusValue =
@@ -44,6 +52,87 @@ export const SUBMISSION_STATUS_PILLS: StatusPillOption[] = [
   { value: 'AWARDED', label: 'Awarded' },
   { value: 'NOT_AWARDED', label: 'Not Awarded' },
 ]
+
+export interface ChallengeRef {
+  id: string
+  title?: string
+  status?: string
+  is_featured?: boolean
+}
+
+/** Returns true when `challenge` matches the given challenge-status / featured filters ('all' = no filter). */
+export function matchesChallengeFilters(
+  challenge: ChallengeRef | null | undefined,
+  challengeStatus: string,
+  featured: boolean
+): boolean {
+  if (!challenge) return false
+  if (challengeStatus !== 'all' && challenge.status !== challengeStatus) {
+    return false
+  }
+  if (featured && !challenge.is_featured) return false
+  return true
+}
+
+interface ChallengeFilterBarProps {
+  challenges?: ChallengeRef[]
+  challengeId: string
+  onChallengeIdChange: (id: string) => void
+  status: string
+  onStatusChange: (status: string) => void
+  statusOptions: StatusPillOption[]
+  featured?: boolean
+  onFeaturedChange?: (featured: boolean) => void
+  search?: ReactNode
+  className?: string
+}
+
+/**
+ * Challenge picker + status pills (+ optional Featured chip) shared by the
+ * applications / submissions / evaluations / awards pages. Challenge status
+ * and featured filtering is applied client-side against the loaded challenges.
+ */
+export function ChallengeFilterBar({
+  challenges,
+  challengeId,
+  onChallengeIdChange,
+  status,
+  onStatusChange,
+  statusOptions,
+  featured = false,
+  onFeaturedChange,
+  search,
+  className,
+}: ChallengeFilterBarProps) {
+  return (
+    <div className={cn('space-y-3', className)}>
+      <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
+        {search}
+        <Select value={challengeId} onValueChange={onChallengeIdChange}>
+          <SelectTrigger className='h-10 w-full rounded-xl sm:w-[220px]'>
+            <SelectValue placeholder='Filter by challenge' />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value='all'>All Challenges</SelectItem>
+            {challenges?.map((challenge) => (
+              <SelectItem key={challenge.id} value={challenge.id}>
+                {challenge.title ?? challenge.id}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <StatusFilterPills
+        options={statusOptions}
+        value={status}
+        onChange={onStatusChange}
+        showFeatured={!!onFeaturedChange}
+        featured={featured}
+        onFeaturedChange={onFeaturedChange}
+      />
+    </div>
+  )
+}
 
 interface StatusFilterPillsProps {
   options: StatusPillOption[]

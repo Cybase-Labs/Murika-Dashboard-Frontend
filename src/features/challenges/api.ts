@@ -151,12 +151,14 @@ export interface ChallengeAward {
 
 export interface AboutHeroConfiguration {
   id: string
-  hero_type: 'ABOUT' | 'CHALLENGE'
+  hero_type: 'HOME' | 'ABOUT' | 'CHALLENGE'
   selected_challenge_id: string | null
   updated_by: string | null
   created_at: string
   updated_at: string
 }
+
+export type HeroSection = 'HOME' | 'ABOUT'
 
 // Challenges API
 export const challengesApi = {
@@ -362,21 +364,28 @@ export const applicationsApi = {
   },
 }
 
-// About Hero Configuration API
-export const aboutHeroApi = {
-  getConfiguration: async (): Promise<AboutHeroConfiguration> => {
+// Hero Configuration API (Home / About pages)
+export type HeroType = AboutHeroConfiguration['hero_type']
+
+export interface HeroApi {
+  getConfiguration: () => Promise<AboutHeroConfiguration>
+  updateConfiguration: (
+    heroType: HeroType,
+    selectedChallengeId?: string
+  ) => Promise<AboutHeroConfiguration>
+}
+
+export const createHeroApi = (section: HeroSection): HeroApi => ({
+  getConfiguration: async () => {
     const response = await apiClient.get(
-      `/v1/challenges/about-hero/configuration`
+      `/v1/challenges/${section.toLowerCase()}-hero/configuration`
     )
     return response.data
   },
 
-  updateConfiguration: async (
-    heroType: 'ABOUT' | 'CHALLENGE',
-    selectedChallengeId?: string
-  ): Promise<AboutHeroConfiguration> => {
+  updateConfiguration: async (heroType, selectedChallengeId) => {
     const response = await apiClient.put(
-      `/v1/challenges/about-hero/configuration`,
+      `/v1/challenges/${section.toLowerCase()}-hero/configuration`,
       {
         hero_type: heroType,
         selected_challenge_id: selectedChallengeId,
@@ -384,4 +393,7 @@ export const aboutHeroApi = {
     )
     return response.data
   },
-}
+})
+
+export const aboutHeroApi = createHeroApi('ABOUT')
+export const homeHeroApi = createHeroApi('HOME')

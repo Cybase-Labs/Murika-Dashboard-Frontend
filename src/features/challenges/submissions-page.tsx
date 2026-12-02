@@ -40,8 +40,11 @@ import {
   ChallengesPageShell,
 } from './components/challenges-page-shell'
 import {
+  CHALLENGE_STATUS_PILLS,
+  ChallengeFilterBar,
   SUBMISSION_STATUS_PILLS,
   StatusFilterPills,
+  matchesChallengeFilters,
 } from './components/status-filter-pills'
 
 interface Submission {
@@ -79,10 +82,19 @@ interface Submission {
   }>
 }
 
+interface ChallengeSummary {
+  id: string
+  title: string
+  status: string
+  is_featured: boolean
+}
+
 export function SubmissionsPage() {
   const queryClient = useQueryClient()
   const [challengeFilter, setChallengeFilter] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [challengeStatusFilter, setChallengeStatusFilter] = useState<string>('all')
+  const [featuredFilter, setFeaturedFilter] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedSubmission, setSelectedSubmission] =
     useState<Submission | null>(null)
@@ -107,7 +119,7 @@ export function SubmissionsPage() {
   const { data: challenges } = useQuery({
     queryKey: ['challenges'],
     queryFn: async () => {
-      const response = await apiClient.get(`/v1/challenges`)
+      const response = await apiClient.get<ChallengeSummary[]>(`/v1/challenges`)
       return response.data
     },
   })
@@ -127,6 +139,12 @@ export function SubmissionsPage() {
   })
 
   const filteredSubmissions = submissions?.filter((sub: Submission) => {
+    if (challengeStatusFilter !== 'all' || featuredFilter) {
+      const challenge = challenges?.find((c) => c.id === sub.challenge_id)
+      if (!matchesChallengeFilters(challenge, challengeStatusFilter, featuredFilter)) {
+        return false
+      }
+    }
     if (!searchQuery) return true
     const query = searchQuery.toLowerCase()
     return (
@@ -171,37 +189,31 @@ export function SubmissionsPage() {
                   View and manage submissions across all challenges
                 </CardDescription>
               </div>
-              <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
-                <Input
-                  placeholder='Search by title, applicant, or challenge...'
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className='h-10 w-full rounded-xl sm:w-[280px]'
+              <div className='flex w-full flex-col gap-3 lg:w-auto lg:max-w-2xl'>
+                <ChallengeFilterBar
+                  challenges={challenges}
+                  challengeId={challengeFilter}
+                  onChallengeIdChange={setChallengeFilter}
+                  status={challengeStatusFilter}
+                  onStatusChange={setChallengeStatusFilter}
+                  statusOptions={CHALLENGE_STATUS_PILLS}
+                  featured={featuredFilter}
+                  onFeaturedChange={setFeaturedFilter}
+                  search={
+                    <Input
+                      placeholder='Search by title, applicant, or challenge...'
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className='h-10 w-full rounded-xl sm:w-[280px]'
+                    />
+                  }
                 />
-                <Select
-                  value={challengeFilter}
-                  onValueChange={setChallengeFilter}
-                >
-                  <SelectTrigger className='h-10 w-full rounded-xl sm:w-[200px]'>
-                    <SelectValue placeholder='Filter by challenge' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Challenges</SelectItem>
-                    {challenges?.map((challenge: any) => (
-                      <SelectItem key={challenge.id} value={challenge.id}>
-                        {challenge.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <StatusFilterPills
+                  options={SUBMISSION_STATUS_PILLS}
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                />
               </div>
-            </div>
-            <div className='mt-3'>
-              <StatusFilterPills
-                options={SUBMISSION_STATUS_PILLS}
-                value={statusFilter}
-                onChange={setStatusFilter}
-              />
             </div>
           </CardHeader>
           <CardContent className='pt-4'>
