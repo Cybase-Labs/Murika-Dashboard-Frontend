@@ -1,0 +1,605 @@
+import { useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { uploadFile } from '@/api/files'
+import { EFileType } from '@/api/types/files'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Textarea } from '@/components/ui/textarea'
+import { challengesApi, Challenge } from './api'
+import {
+  ChallengesErrorState,
+  ChallengesPageShell,
+} from './components/challenges-page-shell'
+
+export function ChallengesPage() {
+  const queryClient = useQueryClient()
+  const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
+
+  const {
+    data: challenges,
+    isLoading,
+    error: challengesError,
+  } = useQuery({
+    queryKey: ['challenges', statusFilter],
+    queryFn: () =>
+      challengesApi.getAll({
+        status: statusFilter === 'all' ? undefined : statusFilter,
+      }),
+  })
+
+  const createMutation = useMutation({
+    mutationFn: challengesApi.create,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] })
+      setIsCreateOpen(false)
+      toast.success('Challenge created successfully')
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Failed to create challenge')
+    },
+  })
+
+  const publishMutation = useMutation({
+    mutationFn: challengesApi.publish,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] })
+      toast.success('Challenge published successfully')
+    },
+    onError: (error: any) => {
+      toast.error(
+        error.response?.data?.message || 'Failed to publish challenge'
+      )
+    },
+  })
+
+  const closeMutation = useMutation({
+    mutationFn: challengesApi.close,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] })
+      toast.success('Challenge closed successfully')
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Failed to close challenge')
+    },
+  })
+
+  const archiveMutation = useMutation({
+    mutationFn: challengesApi.archive,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] })
+      toast.success('Challenge archived successfully')
+    },
+    onError: (error: any) => {
+      toast.error(
+        error.response?.data?.message || 'Failed to archive challenge'
+      )
+    },
+  })
+
+  const featureMutation = useMutation({
+    mutationFn: ({ id, isFeatured }: { id: string; isFeatured: boolean }) =>
+      challengesApi.feature(id, isFeatured),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] })
+      toast.success('Challenge featured status updated')
+    },
+    onError: (error: any) => {
+      toast.error(
+        error.response?.data?.message || 'Failed to update featured status'
+      )
+    },
+  })
+
+  const getStatusBadge = (status: string) => {
+    const variants: Record<
+      string,
+      'default' | 'secondary' | 'destructive' | 'outline'
+    > = {
+      DRAFT: 'secondary',
+      PUBLISHED: 'default',
+      CLOSED: 'outline',
+      ARCHIVED: 'destructive',
+    }
+    return <Badge variant={variants[status] || 'secondary'}>{status}</Badge>
+  }
+
+  const formatPrize = (amount: number | null, currency: string | null) => {
+    if (!amount) return 'TBD'
+    return `${Number(amount).toLocaleString()} ${currency || 'RWF'}`
+  }
+
+  return (
+    <ChallengesPageShell
+      title='Challenges Management'
+      description='Create and manage creative challenges'
+      action={
+        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <DialogTrigger asChild>
+            <Button className='h-11 w-full rounded-xl px-5 font-medium shadow-sm sm:w-auto'>
+              Create Challenge
+            </Button>
+          </DialogTrigger>
+          <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-3xl'>
+            <DialogHeader>
+              <DialogTitle>Create New Challenge</DialogTitle>
+              <DialogDescription>
+                Fill in the details to create a new challenge
+              </DialogDescription>
+            </DialogHeader>
+            <ChallengeForm
+              onSubmit={(data) => createMutation.mutate(data)}
+              isLoading={createMutation.isPending}
+              onCancel={() => setIsCreateOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
+      }
+    >
+      {challengesError ? (
+        <ChallengesErrorState error={challengesError} />
+      ) : (
+        <Card className='overflow-visible rounded-2xl border border-border/70 bg-background shadow-sm'>
+          <CardHeader className='border-b border-border/60 pb-4'>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+              <div>
+                <CardTitle className='text-base font-semibold'>
+                  All Challenges
+                </CardTitle>
+                <CardDescription className='mt-1 text-xs'>
+                  View and manage all challenges
+                </CardDescription>
+              </div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className='h-10 w-full rounded-xl sm:w-[180px]'>
+                  <SelectValue placeholder='Filter by status' />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>All Status</SelectItem>
+                  <SelectItem value='DRAFT'>Draft</SelectItem>
+                  <SelectItem value='PUBLISHED'>Published</SelectItem>
+                  <SelectItem value='CLOSED'>Closed</SelectItem>
+                  <SelectItem value='ARCHIVED'>Archived</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </CardHeader>
+          <CardContent className='pt-4'>
+            <div className='overflow-hidden rounded-md border'>
+              <Table className='bg-card'>
+                <TableHeader>
+                  <TableRow className='group/row'>
+                    <TableHead className='bg-background group-hover/row:bg-muted'>
+                      Title
+                    </TableHead>
+                    <TableHead className='bg-background group-hover/row:bg-muted'>
+                      Type
+                    </TableHead>
+                    <TableHead className='bg-background group-hover/row:bg-muted'>
+                      Status
+                    </TableHead>
+                    <TableHead className='bg-background group-hover/row:bg-muted'>
+                      Prize
+                    </TableHead>
+                    <TableHead className='bg-background group-hover/row:bg-muted'>
+                      Categories
+                    </TableHead>
+                    <TableHead className='bg-background group-hover/row:bg-muted'>
+                      Featured
+                    </TableHead>
+                    <TableHead className='bg-background group-hover/row:bg-muted'>
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className='h-24 text-center'>
+                        Loading...
+                      </TableCell>
+                    </TableRow>
+                  ) : !challenges?.length ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={7}
+                        className='h-24 text-center text-muted-foreground'
+                      >
+                        No challenges found
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    challenges.map((challenge) => (
+                      <TableRow key={challenge.id} className='group/row'>
+                        <TableCell className='bg-background group-hover/row:bg-muted'>
+                          <div className='flex items-center gap-3'>
+                            {challenge.cover_image_url ? (
+                              <img
+                                src={challenge.cover_image_url}
+                                alt={challenge.title}
+                                className='h-10 w-10 rounded-lg object-cover'
+                              />
+                            ) : (
+                              <div className='flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-[#F6144E] to-[#FF8628]'>
+                                <span className='text-xs font-bold text-white'>
+                                  ✦
+                                </span>
+                              </div>
+                            )}
+                            <span className='font-medium'>
+                              {challenge.title}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className='bg-background group-hover/row:bg-muted'>
+                          {challenge.type}
+                        </TableCell>
+                        <TableCell className='bg-background group-hover/row:bg-muted'>
+                          {getStatusBadge(challenge.status)}
+                        </TableCell>
+                        <TableCell className='bg-background group-hover/row:bg-muted'>
+                          {formatPrize(
+                            challenge.prize_amount,
+                            challenge.prize_currency
+                          )}
+                        </TableCell>
+                        <TableCell className='bg-background group-hover/row:bg-muted'>
+                          {challenge.categories?.length || 0}
+                        </TableCell>
+                        <TableCell className='bg-background group-hover/row:bg-muted'>
+                          {challenge.is_featured ? (
+                            <Badge variant='secondary'>Featured</Badge>
+                          ) : (
+                            'No'
+                          )}
+                        </TableCell>
+                        <TableCell className='bg-background group-hover/row:bg-muted'>
+                          <div className='flex flex-wrap gap-2'>
+                            {challenge.status === 'DRAFT' && (
+                              <Button
+                                size='sm'
+                                variant='outline'
+                                className='h-8 rounded-lg'
+                                onClick={() =>
+                                  publishMutation.mutate(challenge.id)
+                                }
+                              >
+                                Publish
+                              </Button>
+                            )}
+                            {challenge.status === 'PUBLISHED' && (
+                              <Button
+                                size='sm'
+                                variant='outline'
+                                className='h-8 rounded-lg'
+                                onClick={() =>
+                                  closeMutation.mutate(challenge.id)
+                                }
+                              >
+                                Close
+                              </Button>
+                            )}
+                            <Button
+                              size='sm'
+                              variant='outline'
+                              className='h-8 rounded-lg'
+                              onClick={() =>
+                                featureMutation.mutate({
+                                  id: challenge.id,
+                                  isFeatured: !challenge.is_featured,
+                                })
+                              }
+                            >
+                              {challenge.is_featured ? 'Unfeature' : 'Feature'}
+                            </Button>
+                            {challenge.status !== 'PUBLISHED' && (
+                              <Button
+                                size='sm'
+                                variant='destructive'
+                                className='h-8 rounded-lg'
+                                onClick={() =>
+                                  archiveMutation.mutate(challenge.id)
+                                }
+                              >
+                                Archive
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </ChallengesPageShell>
+  )
+}
+
+function ChallengeForm({
+  onSubmit,
+  onCancel,
+  isLoading,
+}: {
+  onSubmit: (data: Partial<Challenge>) => void
+  onCancel?: () => void
+  isLoading: boolean
+}) {
+  const [formData, setFormData] = useState<Partial<Challenge>>({
+    title: '',
+    slug: '',
+    type: 'CREATIVE_COMPETITION',
+    tagline: '',
+    short_description: '',
+    description: '',
+    cover_image_url: null,
+    prize_amount: null,
+    prize_currency: 'RWF',
+    application_opening_date: '',
+    application_deadline: '',
+    submission_deadline: '',
+  })
+  const [uploadingImage, setUploadingImage] = useState(false)
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      setUploadingImage(true)
+      const uploaded = await uploadFile(
+        file,
+        EFileType.EMAIL_IMAGE,
+        `Challenge cover image for ${formData.title}`
+      )
+
+      setFormData((prev) => ({ ...prev, cover_image_url: uploaded.url }))
+      toast.success('Image uploaded successfully')
+    } catch (error: any) {
+      console.error('Error uploading image:', error)
+      toast.error(error.response?.data?.message || 'Failed to upload image')
+    } finally {
+      setUploadingImage(false)
+    }
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+
+    // Validate required fields
+    if (!formData.cover_image_url) {
+      toast.error('Cover image is required')
+      return
+    }
+
+    onSubmit(formData)
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className='space-y-4'>
+      <div className='grid grid-cols-2 gap-4'>
+        <div className='space-y-2'>
+          <Label htmlFor='title'>Title *</Label>
+          <Input
+            id='title'
+            value={formData.title}
+            onChange={(e) =>
+              setFormData({ ...formData, title: e.target.value })
+            }
+            required
+          />
+        </div>
+        <div className='space-y-2'>
+          <Label htmlFor='slug'>Slug *</Label>
+          <Input
+            id='slug'
+            value={formData.slug}
+            onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+            required
+          />
+        </div>
+      </div>
+
+      <div className='grid grid-cols-2 gap-4'>
+        <div className='space-y-2'>
+          <Label htmlFor='type'>Type *</Label>
+          <Select
+            value={formData.type}
+            onValueChange={(value) =>
+              setFormData({ ...formData, type: value as any })
+            }
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='CREATIVE_COMPETITION'>
+                Creative Competition
+              </SelectItem>
+              <SelectItem value='STORYTELLING'>Storytelling</SelectItem>
+              <SelectItem value='PHOTOGRAPHY'>Photography</SelectItem>
+              <SelectItem value='DESIGN'>Design</SelectItem>
+              <SelectItem value='VIDEO'>Video</SelectItem>
+              <SelectItem value='MUSIC'>Music</SelectItem>
+              <SelectItem value='OTHER'>Other</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className='space-y-2'>
+          <Label htmlFor='prize_amount'>Prize Amount</Label>
+          <Input
+            id='prize_amount'
+            type='number'
+            value={formData.prize_amount || ''}
+            onChange={(e) =>
+              setFormData({
+                ...formData,
+                prize_amount: e.target.value ? Number(e.target.value) : null,
+              })
+            }
+          />
+        </div>
+      </div>
+
+      <div className='space-y-2'>
+        <Label htmlFor='tagline'>Tagline</Label>
+        <Input
+          id='tagline'
+          value={formData.tagline || ''}
+          onChange={(e) =>
+            setFormData({ ...formData, tagline: e.target.value })
+          }
+        />
+      </div>
+
+      <div className='space-y-2'>
+        <Label htmlFor='cover_image'>Cover Image *</Label>
+        <div className='flex flex-col gap-2'>
+          <Input
+            id='cover_image'
+            type='file'
+            accept='image/*'
+            onChange={handleImageUpload}
+            disabled={uploadingImage}
+            required={!formData.cover_image_url}
+          />
+          {uploadingImage && (
+            <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+              <div className='h-4 w-4 animate-spin rounded-full border-2 border-border border-t-[#F6144E]' />
+              Uploading image...
+            </div>
+          )}
+          {formData.cover_image_url && (
+            <div className='relative h-64 w-full overflow-hidden rounded-lg border border-border'>
+              <img
+                src={formData.cover_image_url}
+                alt='Cover preview'
+                className='h-full w-full object-cover'
+              />
+              <Button
+                type='button'
+                variant='destructive'
+                size='sm'
+                className='absolute top-2 right-2'
+                onClick={() =>
+                  setFormData({ ...formData, cover_image_url: null })
+                }
+              >
+                Remove
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className='space-y-2'>
+        <Label htmlFor='short_description'>Short Description</Label>
+        <Textarea
+          id='short_description'
+          value={formData.short_description || ''}
+          onChange={(e) =>
+            setFormData({ ...formData, short_description: e.target.value })
+          }
+          rows={2}
+        />
+      </div>
+
+      <div className='space-y-2'>
+        <Label htmlFor='description'>Full Description *</Label>
+        <Textarea
+          id='description'
+          value={formData.description || ''}
+          onChange={(e) =>
+            setFormData({ ...formData, description: e.target.value })
+          }
+          rows={4}
+          required
+        />
+      </div>
+
+      <div className='grid grid-cols-3 gap-4'>
+        <div className='space-y-2'>
+          <Label htmlFor='application_opening_date'>Application Opening</Label>
+          <Input
+            id='application_opening_date'
+            type='datetime-local'
+            value={formData.application_opening_date || ''}
+            onChange={(e) =>
+              setFormData({
+                ...formData,
+                application_opening_date: e.target.value,
+              })
+            }
+          />
+        </div>
+        <div className='space-y-2'>
+          <Label htmlFor='application_deadline'>Application Deadline</Label>
+          <Input
+            id='application_deadline'
+            type='datetime-local'
+            value={formData.application_deadline || ''}
+            onChange={(e) =>
+              setFormData({ ...formData, application_deadline: e.target.value })
+            }
+          />
+        </div>
+        <div className='space-y-2'>
+          <Label htmlFor='submission_deadline'>Submission Deadline</Label>
+          <Input
+            id='submission_deadline'
+            type='datetime-local'
+            value={formData.submission_deadline || ''}
+            onChange={(e) =>
+              setFormData({ ...formData, submission_deadline: e.target.value })
+            }
+          />
+        </div>
+      </div>
+
+      <div className='flex justify-end gap-2'>
+        <Button type='button' variant='outline' onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type='submit' disabled={isLoading}>
+          {isLoading ? 'Creating...' : 'Create Challenge'}
+        </Button>
+      </div>
+    </form>
+  )
+}
