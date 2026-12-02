@@ -386,6 +386,7 @@ export function AudienceTags({
                     />
                   </TableHead>
                   <TableHead>Tag</TableHead>
+                  <TableHead>Contacts</TableHead>
                   <TableHead>Created</TableHead>
                   <TableHead className='w-28 text-end'>Actions</TableHead>
                 </TableRow>
@@ -414,6 +415,9 @@ export function AudienceTags({
                       <Badge variant='secondary' className='font-normal'>
                         {tag.name}
                       </Badge>
+                    </TableCell>
+                    <TableCell className='tabular-nums'>
+                      {(tag.contactCount ?? 0).toLocaleString()}
                     </TableCell>
                     <TableCell className='text-muted-foreground'>
                       {formatDate(tag.date)}

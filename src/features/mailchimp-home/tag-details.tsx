@@ -114,6 +114,12 @@ export function AudienceTagDetails({
             <dl className='grid gap-4 rounded-lg border bg-muted/20 p-4 text-sm sm:grid-cols-2'>
               {[
                 ['Name', detail.data?.name],
+                [
+                  'Contacts',
+                  typeof detail.data?.contactCount === 'number'
+                    ? detail.data.contactCount.toLocaleString()
+                    : undefined,
+                ],
                 ['Description', detail.data?.description],
                 ['Color', detail.data?.color],
                 ['Created', detail.data?.created_at ?? detail.data?.createdAt],

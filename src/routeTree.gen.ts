@@ -25,6 +25,7 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedMailchimpDashboardRouteImport } from './routes/_authenticated/mailchimp-dashboard'
 import { Route as AuthenticatedMarketEcommerceRouteRouteImport } from './routes/_authenticated/market-ecommerce/route'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
+import { Route as AuthenticatedChallengesIndexRouteImport } from './routes/_authenticated/challenges/index'
 import { Route as AuthenticatedCommunityGroupsRouteImport } from './routes/_authenticated/community/groups'
 import { Route as AuthenticatedCommunityReportsRouteImport } from './routes/_authenticated/community/reports'
 import { Route as AuthenticatedCommunitySettingsRouteImport } from './routes/_authenticated/community/settings'
@@ -51,6 +52,11 @@ import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes
 import { Route as AuthenticatedSupportIndexRouteImport } from './routes/_authenticated/support/index'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedVerificationCenterIndexRouteImport } from './routes/_authenticated/verification-center/index'
+import { Route as AuthenticatedChallengesAboutHeroIndexRouteImport } from './routes/_authenticated/challenges/about-hero/index'
+import { Route as AuthenticatedChallengesApplicationsIndexRouteImport } from './routes/_authenticated/challenges/applications/index'
+import { Route as AuthenticatedChallengesAwardsIndexRouteImport } from './routes/_authenticated/challenges/awards/index'
+import { Route as AuthenticatedChallengesEvaluationsIndexRouteImport } from './routes/_authenticated/challenges/evaluations/index'
+import { Route as AuthenticatedChallengesSubmissionsIndexRouteImport } from './routes/_authenticated/challenges/submissions/index'
 import { Route as AuthenticatedContentCategoriesIndexRouteImport } from './routes/_authenticated/content/categories/index'
 import { Route as AuthenticatedContentFeaturedIndexRouteImport } from './routes/_authenticated/content/featured/index'
 import { Route as AuthenticatedContentResourcesIndexRouteImport } from './routes/_authenticated/content/resources/index'
@@ -148,6 +154,12 @@ const AuthenticatedSettingsRouteRoute =
   AuthenticatedSettingsRouteRouteImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedChallengesIndexRoute =
+  AuthenticatedChallengesIndexRouteImport.update({
+    id: '/challenges/',
+    path: '/challenges/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedCommunityGroupsRoute =
@@ -304,6 +316,36 @@ const AuthenticatedVerificationCenterIndexRoute =
     path: '/verification-center/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedChallengesAboutHeroIndexRoute =
+  AuthenticatedChallengesAboutHeroIndexRouteImport.update({
+    id: '/challenges/about-hero/',
+    path: '/challenges/about-hero/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedChallengesApplicationsIndexRoute =
+  AuthenticatedChallengesApplicationsIndexRouteImport.update({
+    id: '/challenges/applications/',
+    path: '/challenges/applications/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedChallengesAwardsIndexRoute =
+  AuthenticatedChallengesAwardsIndexRouteImport.update({
+    id: '/challenges/awards/',
+    path: '/challenges/awards/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedChallengesEvaluationsIndexRoute =
+  AuthenticatedChallengesEvaluationsIndexRouteImport.update({
+    id: '/challenges/evaluations/',
+    path: '/challenges/evaluations/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedChallengesSubmissionsIndexRoute =
+  AuthenticatedChallengesSubmissionsIndexRouteImport.update({
+    id: '/challenges/submissions/',
+    path: '/challenges/submissions/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedContentCategoriesIndexRoute =
   AuthenticatedContentCategoriesIndexRouteImport.update({
     id: '/content/categories/',
@@ -433,6 +475,7 @@ export interface FileRoutesByFullPath {
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/challenges/': typeof AuthenticatedChallengesIndexRoute
   '/events/': typeof AuthenticatedEventsIndexRoute
   '/help-center/': typeof AuthenticatedHelpCenterIndexRoute
   '/jobs-marketplace/': typeof AuthenticatedJobsMarketplaceIndexRoute
@@ -452,6 +495,11 @@ export interface FileRoutesByFullPath {
   '/mailchimp-dashboard/audience/import': typeof AuthenticatedMailchimpDashboardAudienceImportRoute
   '/mailchimp-dashboard/audience/settings': typeof AuthenticatedMailchimpDashboardAudienceSettingsRoute
   '/mailchimp-dashboard/audience/tags': typeof AuthenticatedMailchimpDashboardAudienceTagsRoute
+  '/challenges/about-hero/': typeof AuthenticatedChallengesAboutHeroIndexRoute
+  '/challenges/applications/': typeof AuthenticatedChallengesApplicationsIndexRoute
+  '/challenges/awards/': typeof AuthenticatedChallengesAwardsIndexRoute
+  '/challenges/evaluations/': typeof AuthenticatedChallengesEvaluationsIndexRoute
+  '/challenges/submissions/': typeof AuthenticatedChallengesSubmissionsIndexRoute
   '/content/categories/': typeof AuthenticatedContentCategoriesIndexRoute
   '/content/featured/': typeof AuthenticatedContentFeaturedIndexRoute
   '/content/resources/': typeof AuthenticatedContentResourcesIndexRoute
@@ -490,6 +538,7 @@ export interface FileRoutesByTo {
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/challenges': typeof AuthenticatedChallengesIndexRoute
   '/events': typeof AuthenticatedEventsIndexRoute
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
   '/jobs-marketplace': typeof AuthenticatedJobsMarketplaceIndexRoute
@@ -509,6 +558,11 @@ export interface FileRoutesByTo {
   '/mailchimp-dashboard/audience/import': typeof AuthenticatedMailchimpDashboardAudienceImportRoute
   '/mailchimp-dashboard/audience/settings': typeof AuthenticatedMailchimpDashboardAudienceSettingsRoute
   '/mailchimp-dashboard/audience/tags': typeof AuthenticatedMailchimpDashboardAudienceTagsRoute
+  '/challenges/about-hero': typeof AuthenticatedChallengesAboutHeroIndexRoute
+  '/challenges/applications': typeof AuthenticatedChallengesApplicationsIndexRoute
+  '/challenges/awards': typeof AuthenticatedChallengesAwardsIndexRoute
+  '/challenges/evaluations': typeof AuthenticatedChallengesEvaluationsIndexRoute
+  '/challenges/submissions': typeof AuthenticatedChallengesSubmissionsIndexRoute
   '/content/categories': typeof AuthenticatedContentCategoriesIndexRoute
   '/content/featured': typeof AuthenticatedContentFeaturedIndexRoute
   '/content/resources': typeof AuthenticatedContentResourcesIndexRoute
@@ -551,6 +605,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/_authenticated/challenges/': typeof AuthenticatedChallengesIndexRoute
   '/_authenticated/events/': typeof AuthenticatedEventsIndexRoute
   '/_authenticated/help-center/': typeof AuthenticatedHelpCenterIndexRoute
   '/_authenticated/jobs-marketplace/': typeof AuthenticatedJobsMarketplaceIndexRoute
@@ -570,6 +625,11 @@ export interface FileRoutesById {
   '/_authenticated/mailchimp-dashboard/audience/import': typeof AuthenticatedMailchimpDashboardAudienceImportRoute
   '/_authenticated/mailchimp-dashboard/audience/settings': typeof AuthenticatedMailchimpDashboardAudienceSettingsRoute
   '/_authenticated/mailchimp-dashboard/audience/tags': typeof AuthenticatedMailchimpDashboardAudienceTagsRoute
+  '/_authenticated/challenges/about-hero/': typeof AuthenticatedChallengesAboutHeroIndexRoute
+  '/_authenticated/challenges/applications/': typeof AuthenticatedChallengesApplicationsIndexRoute
+  '/_authenticated/challenges/awards/': typeof AuthenticatedChallengesAwardsIndexRoute
+  '/_authenticated/challenges/evaluations/': typeof AuthenticatedChallengesEvaluationsIndexRoute
+  '/_authenticated/challenges/submissions/': typeof AuthenticatedChallengesSubmissionsIndexRoute
   '/_authenticated/content/categories/': typeof AuthenticatedContentCategoriesIndexRoute
   '/_authenticated/content/featured/': typeof AuthenticatedContentFeaturedIndexRoute
   '/_authenticated/content/resources/': typeof AuthenticatedContentResourcesIndexRoute
@@ -612,6 +672,7 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/display'
     | '/settings/notifications'
+    | '/challenges/'
     | '/events/'
     | '/help-center/'
     | '/jobs-marketplace/'
@@ -631,6 +692,11 @@ export interface FileRouteTypes {
     | '/mailchimp-dashboard/audience/import'
     | '/mailchimp-dashboard/audience/settings'
     | '/mailchimp-dashboard/audience/tags'
+    | '/challenges/about-hero/'
+    | '/challenges/applications/'
+    | '/challenges/awards/'
+    | '/challenges/evaluations/'
+    | '/challenges/submissions/'
     | '/content/categories/'
     | '/content/featured/'
     | '/content/resources/'
@@ -669,6 +735,7 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/display'
     | '/settings/notifications'
+    | '/challenges'
     | '/events'
     | '/help-center'
     | '/jobs-marketplace'
@@ -688,6 +755,11 @@ export interface FileRouteTypes {
     | '/mailchimp-dashboard/audience/import'
     | '/mailchimp-dashboard/audience/settings'
     | '/mailchimp-dashboard/audience/tags'
+    | '/challenges/about-hero'
+    | '/challenges/applications'
+    | '/challenges/awards'
+    | '/challenges/evaluations'
+    | '/challenges/submissions'
     | '/content/categories'
     | '/content/featured'
     | '/content/resources'
@@ -729,6 +801,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/display'
     | '/_authenticated/settings/notifications'
+    | '/_authenticated/challenges/'
     | '/_authenticated/events/'
     | '/_authenticated/help-center/'
     | '/_authenticated/jobs-marketplace/'
@@ -748,6 +821,11 @@ export interface FileRouteTypes {
     | '/_authenticated/mailchimp-dashboard/audience/import'
     | '/_authenticated/mailchimp-dashboard/audience/settings'
     | '/_authenticated/mailchimp-dashboard/audience/tags'
+    | '/_authenticated/challenges/about-hero/'
+    | '/_authenticated/challenges/applications/'
+    | '/_authenticated/challenges/awards/'
+    | '/_authenticated/challenges/evaluations/'
+    | '/_authenticated/challenges/submissions/'
     | '/_authenticated/content/categories/'
     | '/_authenticated/content/featured/'
     | '/_authenticated/content/resources/'
@@ -884,6 +962,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AuthenticatedSettingsRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/challenges/': {
+      id: '/_authenticated/challenges/'
+      path: '/challenges'
+      fullPath: '/challenges/'
+      preLoaderRoute: typeof AuthenticatedChallengesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/community/groups': {
@@ -1066,6 +1151,41 @@ declare module '@tanstack/react-router' {
       path: '/verification-center'
       fullPath: '/verification-center/'
       preLoaderRoute: typeof AuthenticatedVerificationCenterIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/challenges/about-hero/': {
+      id: '/_authenticated/challenges/about-hero/'
+      path: '/challenges/about-hero'
+      fullPath: '/challenges/about-hero/'
+      preLoaderRoute: typeof AuthenticatedChallengesAboutHeroIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/challenges/applications/': {
+      id: '/_authenticated/challenges/applications/'
+      path: '/challenges/applications'
+      fullPath: '/challenges/applications/'
+      preLoaderRoute: typeof AuthenticatedChallengesApplicationsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/challenges/awards/': {
+      id: '/_authenticated/challenges/awards/'
+      path: '/challenges/awards'
+      fullPath: '/challenges/awards/'
+      preLoaderRoute: typeof AuthenticatedChallengesAwardsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/challenges/evaluations/': {
+      id: '/_authenticated/challenges/evaluations/'
+      path: '/challenges/evaluations'
+      fullPath: '/challenges/evaluations/'
+      preLoaderRoute: typeof AuthenticatedChallengesEvaluationsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/challenges/submissions/': {
+      id: '/_authenticated/challenges/submissions/'
+      path: '/challenges/submissions'
+      fullPath: '/challenges/submissions/'
+      preLoaderRoute: typeof AuthenticatedChallengesSubmissionsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/content/categories/': {
@@ -1274,6 +1394,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPaymentsEventsRoute: typeof AuthenticatedPaymentsEventsRoute
   AuthenticatedPaymentsProductsRoute: typeof AuthenticatedPaymentsProductsRoute
   AuthenticatedPaymentsVideosRoute: typeof AuthenticatedPaymentsVideosRoute
+  AuthenticatedChallengesIndexRoute: typeof AuthenticatedChallengesIndexRoute
   AuthenticatedEventsIndexRoute: typeof AuthenticatedEventsIndexRoute
   AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
   AuthenticatedJobsMarketplaceIndexRoute: typeof AuthenticatedJobsMarketplaceIndexRoute
@@ -1285,6 +1406,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedContentResourcesNewResourceRoute: typeof AuthenticatedContentResourcesNewResourceRoute
   AuthenticatedEventsEventIdEditRoute: typeof AuthenticatedEventsEventIdEditRoute
   AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute: typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute
+  AuthenticatedChallengesAboutHeroIndexRoute: typeof AuthenticatedChallengesAboutHeroIndexRoute
+  AuthenticatedChallengesApplicationsIndexRoute: typeof AuthenticatedChallengesApplicationsIndexRoute
+  AuthenticatedChallengesAwardsIndexRoute: typeof AuthenticatedChallengesAwardsIndexRoute
+  AuthenticatedChallengesEvaluationsIndexRoute: typeof AuthenticatedChallengesEvaluationsIndexRoute
+  AuthenticatedChallengesSubmissionsIndexRoute: typeof AuthenticatedChallengesSubmissionsIndexRoute
   AuthenticatedContentCategoriesIndexRoute: typeof AuthenticatedContentCategoriesIndexRoute
   AuthenticatedContentFeaturedIndexRoute: typeof AuthenticatedContentFeaturedIndexRoute
   AuthenticatedContentResourcesIndexRoute: typeof AuthenticatedContentResourcesIndexRoute
@@ -1310,6 +1436,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPaymentsEventsRoute: AuthenticatedPaymentsEventsRoute,
   AuthenticatedPaymentsProductsRoute: AuthenticatedPaymentsProductsRoute,
   AuthenticatedPaymentsVideosRoute: AuthenticatedPaymentsVideosRoute,
+  AuthenticatedChallengesIndexRoute: AuthenticatedChallengesIndexRoute,
   AuthenticatedEventsIndexRoute: AuthenticatedEventsIndexRoute,
   AuthenticatedHelpCenterIndexRoute: AuthenticatedHelpCenterIndexRoute,
   AuthenticatedJobsMarketplaceIndexRoute:
@@ -1325,6 +1452,16 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEventsEventIdEditRoute: AuthenticatedEventsEventIdEditRoute,
   AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute:
     AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute,
+  AuthenticatedChallengesAboutHeroIndexRoute:
+    AuthenticatedChallengesAboutHeroIndexRoute,
+  AuthenticatedChallengesApplicationsIndexRoute:
+    AuthenticatedChallengesApplicationsIndexRoute,
+  AuthenticatedChallengesAwardsIndexRoute:
+    AuthenticatedChallengesAwardsIndexRoute,
+  AuthenticatedChallengesEvaluationsIndexRoute:
+    AuthenticatedChallengesEvaluationsIndexRoute,
+  AuthenticatedChallengesSubmissionsIndexRoute:
+    AuthenticatedChallengesSubmissionsIndexRoute,
   AuthenticatedContentCategoriesIndexRoute:
     AuthenticatedContentCategoriesIndexRoute,
   AuthenticatedContentFeaturedIndexRoute:
