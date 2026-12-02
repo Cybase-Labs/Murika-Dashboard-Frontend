@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --port 4000",
     "dev:clean": "rm -rf node_modules/.vite .vite dist && vite --host 0.0.0.0 --port 4000 --force",
-    "build": "NODE_OPTIONS='--max-old-space-size=2560' && tsc -b && vite build",
+    "build": "NODE_OPTIONS='--max-old-space-size=2560' tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "format:check": "prettier --check .",
