@@ -39,6 +39,10 @@ import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
+import {
+  SUBMISSION_STATUS_PILLS,
+  StatusFilterPills,
+} from './components/status-filter-pills'
 
 interface Submission {
   id: string
@@ -190,21 +194,14 @@ export function SubmissionsPage() {
                     ))}
                   </SelectContent>
                 </Select>
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className='h-10 w-full rounded-xl sm:w-[180px]'>
-                    <SelectValue placeholder='Filter by status' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Status</SelectItem>
-                    <SelectItem value='DRAFT'>Draft</SelectItem>
-                    <SelectItem value='SUBMITTED'>Submitted</SelectItem>
-                    <SelectItem value='UNDER_REVIEW'>Under Review</SelectItem>
-                    <SelectItem value='EVALUATED'>Evaluated</SelectItem>
-                    <SelectItem value='AWARDED'>Awarded</SelectItem>
-                    <SelectItem value='NOT_AWARDED'>Not Awarded</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
+            </div>
+            <div className='mt-3'>
+              <StatusFilterPills
+                options={SUBMISSION_STATUS_PILLS}
+                value={statusFilter}
+                onChange={setStatusFilter}
+              />
             </div>
           </CardHeader>
           <CardContent className='pt-4'>

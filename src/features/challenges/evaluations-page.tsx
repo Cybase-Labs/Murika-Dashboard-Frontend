@@ -37,6 +37,10 @@ import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
+import {
+  CHALLENGE_STATUS_PILLS,
+  StatusFilterPills,
+} from './components/status-filter-pills'
 
 interface Evaluation {
   id: string
@@ -63,6 +67,7 @@ interface Evaluation {
 
 export function EvaluationsPage() {
   const [challengeFilter, setChallengeFilter] = useState<string>('all')
+  const [statusFilter, setStatusFilter] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedEvaluation, setSelectedEvaluation] =
     useState<Evaluation | null>(null)
@@ -72,10 +77,11 @@ export function EvaluationsPage() {
     isLoading,
     error: evaluationsError,
   } = useQuery({
-    queryKey: ['evaluations', challengeFilter],
+    queryKey: ['evaluations', challengeFilter, statusFilter],
     queryFn: async () => {
       const params: any = {}
       if (challengeFilter !== 'all') params.challenge_id = challengeFilter
+      if (statusFilter !== 'all') params.challenge_status = statusFilter
       const response = await apiClient.get(`/v1/challenges/evaluations`, {
         params,
       })
@@ -146,6 +152,13 @@ export function EvaluationsPage() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div className='mt-3'>
+              <StatusFilterPills
+                options={CHALLENGE_STATUS_PILLS}
+                value={statusFilter}
+                onChange={setStatusFilter}
+              />
             </div>
           </CardHeader>
           <CardContent className='pt-4'>

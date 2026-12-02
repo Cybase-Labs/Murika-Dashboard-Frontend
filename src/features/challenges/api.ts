@@ -1,5 +1,16 @@
 import { apiClient } from '@/api/client'
 
+export interface ProfessionalCategory {
+  id: string
+  category_name: string
+  category_slug: string
+  description: string | null
+  category_color: string | null
+  display_order: number
+  category_status: string
+  is_active: boolean
+}
+
 export interface Challenge {
   id: string
   slug: string
@@ -168,6 +179,12 @@ export const challengesApi = {
   getStatistics: async (id: string) => {
     const response = await apiClient.get(`/v1/challenges/statistics/${id}`)
     return response.data
+  },
+
+  // Categories from portfolio module
+  getCategories: async (): Promise<ProfessionalCategory[]> => {
+    const response = await apiClient.get(`/v1/categories`)
+    return response.data.data || []
   },
 
   // Admin endpoints

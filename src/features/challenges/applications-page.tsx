@@ -40,6 +40,10 @@ import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
+import {
+  APPLICATION_STATUS_PILLS,
+  StatusFilterPills,
+} from './components/status-filter-pills'
 
 export function ApplicationsPage() {
   const queryClient = useQueryClient()
@@ -172,20 +176,14 @@ export function ApplicationsPage() {
                     ))}
                   </SelectContent>
                 </Select>
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className='h-10 w-full rounded-xl sm:w-[180px]'>
-                    <SelectValue placeholder='Filter by status' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Status</SelectItem>
-                    <SelectItem value='PENDING'>Pending</SelectItem>
-                    <SelectItem value='UNDER_REVIEW'>Under Review</SelectItem>
-                    <SelectItem value='APPROVED'>Approved</SelectItem>
-                    <SelectItem value='REJECTED'>Rejected</SelectItem>
-                    <SelectItem value='WITHDRAWN'>Withdrawn</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
+            </div>
+            <div className='mt-3'>
+              <StatusFilterPills
+                options={APPLICATION_STATUS_PILLS}
+                value={statusFilter}
+                onChange={setStatusFilter}
+              />
             </div>
           </CardHeader>
           <CardContent className='pt-4'>
