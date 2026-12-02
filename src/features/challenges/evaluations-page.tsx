@@ -19,13 +19,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
   Table,
   TableBody,
   TableCell,
@@ -37,6 +30,18 @@ import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
+import {
+  CHALLENGE_STATUS_PILLS,
+  ChallengeFilterBar,
+  matchesChallengeFilters,
+} from './components/status-filter-pills'
+
+interface ChallengeSummary {
+  id: string
+  title: string
+  status: string
+  is_featured: boolean
+}
 
 interface Evaluation {
   id: string
@@ -63,6 +68,8 @@ interface Evaluation {
 
 export function EvaluationsPage() {
   const [challengeFilter, setChallengeFilter] = useState<string>('all')
+  const [challengeStatusFilter, setChallengeStatusFilter] = useState<string>('all')
+  const [featuredFilter, setFeaturedFilter] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedEvaluation, setSelectedEvaluation] =
     useState<Evaluation | null>(null)
@@ -86,21 +93,27 @@ export function EvaluationsPage() {
   const { data: challenges } = useQuery({
     queryKey: ['challenges'],
     queryFn: async () => {
-      const response = await apiClient.get(`/v1/challenges`)
+      const response = await apiClient.get<ChallengeSummary[]>(`/v1/challenges`)
       return response.data
     },
   })
 
   const filteredEvaluations = evaluations?.filter((eval_: Evaluation) => {
-    if (!searchQuery) return true
-    const query = searchQuery.toLowerCase()
-    return (
-      eval_.submission?.title.toLowerCase().includes(query) ||
-      eval_.submission?.application?.applicant_full_name
-        .toLowerCase()
-        .includes(query) ||
-      eval_.submission?.challenge?.title.toLowerCase().includes(query)
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase()
+      const matchesSearch =
+        eval_.submission?.title.toLowerCase().includes(query) ||
+        eval_.submission?.application?.applicant_full_name
+          .toLowerCase()
+          .includes(query) ||
+        eval_.submission?.challenge?.title.toLowerCase().includes(query)
+      if (!matchesSearch) return false
+    }
+    if (challengeStatusFilter === 'all' && !featuredFilter) return true
+    const challenge = challenges?.find(
+      (c) => c.id === eval_.submission?.challenge?.id
     )
+    return matchesChallengeFilters(challenge, challengeStatusFilter, featuredFilter)
   })
 
   return (
@@ -122,30 +135,24 @@ export function EvaluationsPage() {
                   View and manage evaluations across all challenges
                 </CardDescription>
               </div>
-              <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
-                <Input
-                  placeholder='Search by submission, applicant, or challenge...'
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className='h-10 w-full rounded-xl sm:w-[280px]'
-                />
-                <Select
-                  value={challengeFilter}
-                  onValueChange={setChallengeFilter}
-                >
-                  <SelectTrigger className='h-10 w-full rounded-xl sm:w-[200px]'>
-                    <SelectValue placeholder='Filter by challenge' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Challenges</SelectItem>
-                    {challenges?.map((challenge: any) => (
-                      <SelectItem key={challenge.id} value={challenge.id}>
-                        {challenge.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <ChallengeFilterBar
+                challenges={challenges}
+                challengeId={challengeFilter}
+                onChallengeIdChange={setChallengeFilter}
+                status={challengeStatusFilter}
+                onStatusChange={setChallengeStatusFilter}
+                statusOptions={CHALLENGE_STATUS_PILLS}
+                featured={featuredFilter}
+                onFeaturedChange={setFeaturedFilter}
+                search={
+                  <Input
+                    placeholder='Search by submission, applicant, or challenge...'
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className='h-10 w-full rounded-xl sm:w-[280px]'
+                  />
+                }
+              />
             </div>
           </CardHeader>
           <CardContent className='pt-4'>

@@ -40,11 +40,20 @@ import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
+import {
+  APPLICATION_STATUS_PILLS,
+  CHALLENGE_STATUS_PILLS,
+  ChallengeFilterBar,
+  StatusFilterPills,
+  matchesChallengeFilters,
+} from './components/status-filter-pills'
 
 export function ApplicationsPage() {
   const queryClient = useQueryClient()
   const [challengeFilter, setChallengeFilter] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [challengeStatusFilter, setChallengeStatusFilter] = useState<string>('all')
+  const [featuredFilter, setFeaturedFilter] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedApplication, setSelectedApplication] =
     useState<ChallengeApplication | null>(null)
@@ -106,6 +115,12 @@ export function ApplicationsPage() {
   })
 
   const filteredApplications = applications?.filter((app) => {
+    if (challengeStatusFilter !== 'all' || featuredFilter) {
+      const challenge = challenges?.find((c) => c.id === app.challenge_id)
+      if (!matchesChallengeFilters(challenge, challengeStatusFilter, featuredFilter)) {
+        return false
+      }
+    }
     if (!searchQuery) return true
     const query = searchQuery.toLowerCase()
     return (
@@ -149,42 +164,30 @@ export function ApplicationsPage() {
                   View and manage applications across all challenges
                 </CardDescription>
               </div>
-              <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
-                <Input
-                  placeholder='Search by name, email, username, or reference...'
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className='h-10 w-full rounded-xl sm:w-[280px]'
+              <div className='flex w-full flex-col gap-3 lg:w-auto lg:max-w-2xl'>
+                <ChallengeFilterBar
+                  challenges={challenges}
+                  challengeId={challengeFilter}
+                  onChallengeIdChange={setChallengeFilter}
+                  status={challengeStatusFilter}
+                  onStatusChange={setChallengeStatusFilter}
+                  statusOptions={CHALLENGE_STATUS_PILLS}
+                  featured={featuredFilter}
+                  onFeaturedChange={setFeaturedFilter}
+                  search={
+                    <Input
+                      placeholder='Search by name, email, username, or reference...'
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className='h-10 w-full rounded-xl sm:w-[280px]'
+                    />
+                  }
                 />
-                <Select
-                  value={challengeFilter}
-                  onValueChange={setChallengeFilter}
-                >
-                  <SelectTrigger className='h-10 w-full rounded-xl sm:w-[200px]'>
-                    <SelectValue placeholder='Filter by challenge' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Challenges</SelectItem>
-                    {challenges?.map((challenge) => (
-                      <SelectItem key={challenge.id} value={challenge.id}>
-                        {challenge.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className='h-10 w-full rounded-xl sm:w-[180px]'>
-                    <SelectValue placeholder='Filter by status' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Status</SelectItem>
-                    <SelectItem value='PENDING'>Pending</SelectItem>
-                    <SelectItem value='UNDER_REVIEW'>Under Review</SelectItem>
-                    <SelectItem value='APPROVED'>Approved</SelectItem>
-                    <SelectItem value='REJECTED'>Rejected</SelectItem>
-                    <SelectItem value='WITHDRAWN'>Withdrawn</SelectItem>
-                  </SelectContent>
-                </Select>
+                <StatusFilterPills
+                  options={APPLICATION_STATUS_PILLS}
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                />
               </div>
             </div>
           </CardHeader>

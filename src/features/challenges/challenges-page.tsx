@@ -43,22 +43,38 @@ import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
+import {
+  CHALLENGE_STATUS_PILLS,
+  StatusFilterPills,
+} from './components/status-filter-pills'
 
 export function ChallengesPage() {
   const queryClient = useQueryClient()
   const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [featuredFilter, setFeaturedFilter] = useState(false)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [selectedChallenge, setSelectedChallenge] = useState<Challenge | null>(
+    null
+  )
+  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false)
 
   const {
     data: challenges,
     isLoading,
     error: challengesError,
   } = useQuery({
-    queryKey: ['challenges', statusFilter],
+    queryKey: ['challenges', statusFilter, featuredFilter],
     queryFn: () =>
       challengesApi.getAll({
         status: statusFilter === 'all' ? undefined : statusFilter,
+        is_featured: featuredFilter || undefined,
       }),
+  })
+  const hasActiveFilters = statusFilter !== 'all' || featuredFilter
+
+  const { data: categories } = useQuery({
+    queryKey: ['professional-categories'],
+    queryFn: () => challengesApi.getCategories(),
   })
 
   const createMutation = useMutation({
@@ -183,18 +199,14 @@ export function ChallengesPage() {
                   View and manage all challenges
                 </CardDescription>
               </div>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className='h-10 w-full rounded-xl sm:w-[180px]'>
-                  <SelectValue placeholder='Filter by status' />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All Status</SelectItem>
-                  <SelectItem value='DRAFT'>Draft</SelectItem>
-                  <SelectItem value='PUBLISHED'>Published</SelectItem>
-                  <SelectItem value='CLOSED'>Closed</SelectItem>
-                  <SelectItem value='ARCHIVED'>Archived</SelectItem>
-                </SelectContent>
-              </Select>
+              <StatusFilterPills
+                options={CHALLENGE_STATUS_PILLS}
+                value={statusFilter}
+                onChange={setStatusFilter}
+                showFeatured
+                featured={featuredFilter}
+                onFeaturedChange={setFeaturedFilter}
+              />
             </div>
           </CardHeader>
           <CardContent className='pt-4'>
@@ -218,6 +230,9 @@ export function ChallengesPage() {
                       Categories
                     </TableHead>
                     <TableHead className='bg-background group-hover/row:bg-muted'>
+                      Briefs
+                    </TableHead>
+                    <TableHead className='bg-background group-hover/row:bg-muted'>
                       Featured
                     </TableHead>
                     <TableHead className='bg-background group-hover/row:bg-muted'>
@@ -238,7 +253,9 @@ export function ChallengesPage() {
                         colSpan={7}
                         className='h-24 text-center text-muted-foreground'
                       >
-                        No challenges found
+                        {hasActiveFilters
+                          ? 'No challenges match the selected filters'
+                          : 'No challenges found'}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -277,7 +294,29 @@ export function ChallengesPage() {
                           )}
                         </TableCell>
                         <TableCell className='bg-background group-hover/row:bg-muted'>
-                          {challenge.categories?.length || 0}
+                          <div className='flex flex-wrap gap-1'>
+                            {challenge.categories?.map((cat) => {
+                              const category = categories?.find(
+                                (c) => c.id === cat.professional_category_id
+                              )
+                              return category ? (
+                                <Badge
+                                  key={cat.id}
+                                  variant='outline'
+                                  className='text-xs'
+                                >
+                                  {category.category_name}
+                                </Badge>
+                              ) : null
+                            })}
+                            {!challenge.categories?.length && 'None'}
+                          </div>
+                        </TableCell>
+                        <TableCell className='bg-background group-hover/row:bg-muted'>
+                          {challenge.categories?.reduce(
+                            (sum, cat) => sum + (cat.briefs?.length || 0),
+                            0
+                          ) || 0}
                         </TableCell>
                         <TableCell className='bg-background group-hover/row:bg-muted'>
                           {challenge.is_featured ? (
@@ -312,18 +351,33 @@ export function ChallengesPage() {
                                 Close
                               </Button>
                             )}
+                            {challenge.status !== 'DRAFT' && (
+                              <Button
+                                size='sm'
+                                variant='outline'
+                                className='h-8 rounded-lg'
+                                onClick={() =>
+                                  featureMutation.mutate({
+                                    id: challenge.id,
+                                    isFeatured: !challenge.is_featured,
+                                  })
+                                }
+                              >
+                                {challenge.is_featured
+                                  ? 'Unfeature'
+                                  : 'Feature'}
+                              </Button>
+                            )}
                             <Button
                               size='sm'
                               variant='outline'
                               className='h-8 rounded-lg'
-                              onClick={() =>
-                                featureMutation.mutate({
-                                  id: challenge.id,
-                                  isFeatured: !challenge.is_featured,
-                                })
-                              }
+                              onClick={() => {
+                                setSelectedChallenge(challenge)
+                                setIsCategoriesOpen(true)
+                              }}
                             >
-                              {challenge.is_featured ? 'Unfeature' : 'Feature'}
+                              Manage Categories
                             </Button>
                             {challenge.status !== 'PUBLISHED' && (
                               <Button
@@ -347,6 +401,21 @@ export function ChallengesPage() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {selectedChallenge && (
+        <ChallengeCategoriesDialog
+          challenge={selectedChallenge}
+          categories={categories || []}
+          isOpen={isCategoriesOpen}
+          onClose={() => {
+            setIsCategoriesOpen(false)
+            setSelectedChallenge(null)
+          }}
+          onUpdate={() => {
+            queryClient.invalidateQueries({ queryKey: ['challenges'] })
+          }}
+        />
       )}
     </ChallengesPageShell>
   )
@@ -601,5 +670,237 @@ function ChallengeForm({
         </Button>
       </div>
     </form>
+  )
+}
+
+function ChallengeCategoriesDialog({
+  challenge,
+  categories,
+  isOpen,
+  onClose,
+  onUpdate,
+}: {
+  challenge: Challenge
+  categories: Array<{ id: string; category_name: string }>
+  isOpen: boolean
+  onClose: () => void
+  onUpdate: () => void
+}) {
+  const [selectedCategoryId, setSelectedCategoryId] = useState('')
+  const [newBriefTitle, setNewBriefTitle] = useState('')
+  const [newBriefDescription, setNewBriefDescription] = useState('')
+
+  const addCategoryMutation = useMutation({
+    mutationFn: (professionalCategoryId: string) =>
+      challengesApi.addCategory(challenge.id, professionalCategoryId),
+    onSuccess: () => {
+      toast.success('Category added')
+      setSelectedCategoryId('')
+      onUpdate()
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Failed to add category')
+    },
+  })
+
+  const removeCategoryMutation = useMutation({
+    mutationFn: (categoryId: string) =>
+      challengesApi.removeCategory(challenge.id, categoryId),
+    onSuccess: () => {
+      toast.success('Category removed')
+      onUpdate()
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Failed to remove category')
+    },
+  })
+
+  const createBriefMutation = useMutation({
+    mutationFn: ({
+      categoryId,
+      title,
+      description,
+    }: {
+      categoryId: string
+      title: string
+      description: string
+    }) => challengesApi.createBrief(categoryId, { title, description }),
+    onSuccess: () => {
+      toast.success('Brief added')
+      setNewBriefTitle('')
+      setNewBriefDescription('')
+      onUpdate()
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Failed to add brief')
+    },
+  })
+
+  const deleteBriefMutation = useMutation({
+    mutationFn: challengesApi.deleteBrief,
+    onSuccess: () => {
+      toast.success('Brief deleted')
+      onUpdate()
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Failed to delete brief')
+    },
+  })
+
+  const getCategoryName = (professionalCategoryId: string) => {
+    return (
+      categories.find((c) => c.id === professionalCategoryId)?.category_name ||
+      'Unknown'
+    )
+  }
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-4xl'>
+        <DialogHeader>
+          <DialogTitle>Manage Categories - {challenge.title}</DialogTitle>
+          <DialogDescription>
+            Add categories and briefs for this challenge
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className='space-y-6'>
+          {/* Add Category */}
+          <div className='space-y-2'>
+            <Label>Add Category</Label>
+            <div className='flex gap-2'>
+              <Select
+                value={selectedCategoryId}
+                onValueChange={setSelectedCategoryId}
+              >
+                <SelectTrigger className='flex-1'>
+                  <SelectValue placeholder='Select a category' />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories
+                    .filter(
+                      (cat) =>
+                        !challenge.categories?.some(
+                          (c) => c.professional_category_id === cat.id
+                        )
+                    )
+                    .map((category) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.category_name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+              <Button
+                onClick={() =>
+                  selectedCategoryId &&
+                  addCategoryMutation.mutate(selectedCategoryId)
+                }
+                disabled={!selectedCategoryId || addCategoryMutation.isPending}
+              >
+                {addCategoryMutation.isPending ? 'Adding...' : 'Add'}
+              </Button>
+            </div>
+          </div>
+
+          {/* Current Categories */}
+          <div className='space-y-4'>
+            <Label>
+              Current Categories ({challenge.categories?.length || 0})
+            </Label>
+            {challenge.categories?.map((category) => (
+              <div
+                key={category.id}
+                className='space-y-3 rounded-lg border p-4'
+              >
+                <div className='flex items-center justify-between'>
+                  <div className='font-medium'>
+                    {getCategoryName(category.professional_category_id)}
+                  </div>
+                  <Button
+                    size='sm'
+                    variant='destructive'
+                    onClick={() => removeCategoryMutation.mutate(category.id)}
+                    disabled={removeCategoryMutation.isPending}
+                  >
+                    Remove
+                  </Button>
+                </div>
+
+                {/* Briefs */}
+                <div className='space-y-2 pl-4'>
+                  <div className='text-sm font-medium text-muted-foreground'>
+                    Briefs ({category.briefs?.length || 0})
+                  </div>
+                  {category.briefs?.map((brief) => (
+                    <div
+                      key={brief.id}
+                      className='flex items-center justify-between rounded bg-muted/50 p-2'
+                    >
+                      <div className='text-sm'>
+                        <div className='font-medium'>{brief.title}</div>
+                        <div className='text-xs text-muted-foreground'>
+                          {brief.description}
+                        </div>
+                      </div>
+                      <Button
+                        size='sm'
+                        variant='ghost'
+                        onClick={() => deleteBriefMutation.mutate(brief.id)}
+                        disabled={deleteBriefMutation.isPending}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  ))}
+
+                  {/* Add Brief */}
+                  <div className='space-y-2 pt-2'>
+                    <Input
+                      placeholder='Brief title'
+                      value={newBriefTitle}
+                      onChange={(e) => setNewBriefTitle(e.target.value)}
+                    />
+                    <Textarea
+                      placeholder='Brief description'
+                      value={newBriefDescription}
+                      onChange={(e) => setNewBriefDescription(e.target.value)}
+                      rows={2}
+                    />
+                    <Button
+                      size='sm'
+                      onClick={() =>
+                        newBriefTitle &&
+                        newBriefDescription &&
+                        createBriefMutation.mutate({
+                          categoryId: category.id,
+                          title: newBriefTitle,
+                          description: newBriefDescription,
+                        })
+                      }
+                      disabled={
+                        !newBriefTitle ||
+                        !newBriefDescription ||
+                        createBriefMutation.isPending
+                      }
+                    >
+                      {createBriefMutation.isPending
+                        ? 'Adding...'
+                        : 'Add Brief'}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {!challenge.categories?.length && (
+              <div className='py-8 text-center text-muted-foreground'>
+                No categories added yet. Add a category above to get started.
+              </div>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }
