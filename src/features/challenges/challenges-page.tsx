@@ -1,5 +1,13 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  Archive,
+  FolderCog,
+  Lock,
+  Send,
+  Star,
+  StarOff,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { uploadFile } from '@/api/files'
 import { EFileType } from '@/api/types/files'
@@ -38,20 +46,20 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
-import { challengesApi, Challenge } from './api'
+import { challengesApi, getApiErrorMessage, type Challenge } from './api'
 import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
-import {
-  CHALLENGE_STATUS_PILLS,
-  StatusFilterPills,
-} from './components/status-filter-pills'
+import { CHALLENGE_STATUS_OPTIONS } from './components/challenge-filter-options'
+import { ChallengeFilters } from './components/challenge-filters'
+import { RowActionsMenu, type RowAction } from './components/row-actions-menu'
 
 export function ChallengesPage() {
   const queryClient = useQueryClient()
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [featuredFilter, setFeaturedFilter] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [selectedChallenge, setSelectedChallenge] = useState<Challenge | null>(
     null
@@ -77,6 +85,16 @@ export function ChallengesPage() {
     queryFn: () => challengesApi.getCategories(),
   })
 
+  const filteredChallenges = challenges?.filter((challenge) => {
+    if (!searchQuery) return true
+    const query = searchQuery.toLowerCase()
+    return (
+      challenge.title.toLowerCase().includes(query) ||
+      challenge.slug.toLowerCase().includes(query) ||
+      challenge.type.toLowerCase().includes(query)
+    )
+  })
+
   const createMutation = useMutation({
     mutationFn: challengesApi.create,
     onSuccess: () => {
@@ -84,8 +102,8 @@ export function ChallengesPage() {
       setIsCreateOpen(false)
       toast.success('Challenge created successfully')
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to create challenge')
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to create challenge'))
     },
   })
 
@@ -95,9 +113,9 @@ export function ChallengesPage() {
       queryClient.invalidateQueries({ queryKey: ['challenges'] })
       toast.success('Challenge published successfully')
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(
-        error.response?.data?.message || 'Failed to publish challenge'
+        getApiErrorMessage(error, 'Failed to publish challenge')
       )
     },
   })
@@ -108,8 +126,8 @@ export function ChallengesPage() {
       queryClient.invalidateQueries({ queryKey: ['challenges'] })
       toast.success('Challenge closed successfully')
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to close challenge')
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to close challenge'))
     },
   })
 
@@ -119,9 +137,9 @@ export function ChallengesPage() {
       queryClient.invalidateQueries({ queryKey: ['challenges'] })
       toast.success('Challenge archived successfully')
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(
-        error.response?.data?.message || 'Failed to archive challenge'
+        getApiErrorMessage(error, 'Failed to archive challenge')
       )
     },
   })
@@ -133,9 +151,9 @@ export function ChallengesPage() {
       queryClient.invalidateQueries({ queryKey: ['challenges'] })
       toast.success('Challenge featured status updated')
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(
-        error.response?.data?.message || 'Failed to update featured status'
+        getApiErrorMessage(error, 'Failed to update featured status')
       )
     },
   })
@@ -156,6 +174,56 @@ export function ChallengesPage() {
   const formatPrize = (amount: number | null, currency: string | null) => {
     if (!amount) return 'TBD'
     return `${Number(amount).toLocaleString()} ${currency || 'RWF'}`
+  }
+
+  const getRowActions = (challenge: Challenge): RowAction[] => {
+    const actions: RowAction[] = []
+
+    if (challenge.status === 'DRAFT') {
+      actions.push({
+        label: 'Publish',
+        icon: Send,
+        onSelect: () => publishMutation.mutate(challenge.id),
+      })
+    }
+    if (challenge.status === 'PUBLISHED') {
+      actions.push({
+        label: 'Close',
+        icon: Lock,
+        onSelect: () => closeMutation.mutate(challenge.id),
+      })
+    }
+    if (challenge.status !== 'DRAFT') {
+      actions.push({
+        label: challenge.is_featured ? 'Unfeature' : 'Feature',
+        icon: challenge.is_featured ? StarOff : Star,
+        onSelect: () =>
+          featureMutation.mutate({
+            id: challenge.id,
+            isFeatured: !challenge.is_featured,
+          }),
+      })
+    }
+
+    actions.push({
+      label: 'Manage Categories',
+      icon: FolderCog,
+      onSelect: () => {
+        setSelectedChallenge(challenge)
+        setIsCategoriesOpen(true)
+      },
+    })
+
+    if (challenge.status !== 'PUBLISHED') {
+      actions.push({
+        label: 'Archive',
+        icon: Archive,
+        variant: 'destructive',
+        onSelect: () => archiveMutation.mutate(challenge.id),
+      })
+    }
+
+    return actions
   }
 
   return (
@@ -199,14 +267,23 @@ export function ChallengesPage() {
                   View and manage all challenges
                 </CardDescription>
               </div>
-              <StatusFilterPills
-                options={CHALLENGE_STATUS_PILLS}
-                value={statusFilter}
-                onChange={setStatusFilter}
-                showFeatured
-                featured={featuredFilter}
-                onFeaturedChange={setFeaturedFilter}
-              />
+              <div className='w-full lg:w-auto lg:max-w-2xl'>
+                <ChallengeFilters
+                  status={statusFilter}
+                  onStatusChange={setStatusFilter}
+                  statusOptions={CHALLENGE_STATUS_OPTIONS}
+                  featured={featuredFilter}
+                  onFeaturedChange={setFeaturedFilter}
+                  search={
+                    <Input
+                      placeholder='Search challenges by title, slug, or type...'
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className='h-10 w-full rounded-xl'
+                    />
+                  }
+                />
+              </div>
             </div>
           </CardHeader>
           <CardContent className='pt-4'>
@@ -243,14 +320,14 @@ export function ChallengesPage() {
                 <TableBody>
                   {isLoading ? (
                     <TableRow>
-                      <TableCell colSpan={7} className='h-24 text-center'>
+                      <TableCell colSpan={8} className='h-24 text-center'>
                         Loading...
                       </TableCell>
                     </TableRow>
-                  ) : !challenges?.length ? (
+                  ) : !filteredChallenges?.length ? (
                     <TableRow>
                       <TableCell
-                        colSpan={7}
+                        colSpan={8}
                         className='h-24 text-center text-muted-foreground'
                       >
                         {hasActiveFilters
@@ -259,7 +336,7 @@ export function ChallengesPage() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    challenges.map((challenge) => (
+                    filteredChallenges.map((challenge) => (
                       <TableRow key={challenge.id} className='group/row'>
                         <TableCell className='bg-background group-hover/row:bg-muted'>
                           <div className='flex items-center gap-3'>
@@ -326,72 +403,7 @@ export function ChallengesPage() {
                           )}
                         </TableCell>
                         <TableCell className='bg-background group-hover/row:bg-muted'>
-                          <div className='flex flex-wrap gap-2'>
-                            {challenge.status === 'DRAFT' && (
-                              <Button
-                                size='sm'
-                                variant='outline'
-                                className='h-8 rounded-lg'
-                                onClick={() =>
-                                  publishMutation.mutate(challenge.id)
-                                }
-                              >
-                                Publish
-                              </Button>
-                            )}
-                            {challenge.status === 'PUBLISHED' && (
-                              <Button
-                                size='sm'
-                                variant='outline'
-                                className='h-8 rounded-lg'
-                                onClick={() =>
-                                  closeMutation.mutate(challenge.id)
-                                }
-                              >
-                                Close
-                              </Button>
-                            )}
-                            {challenge.status !== 'DRAFT' && (
-                              <Button
-                                size='sm'
-                                variant='outline'
-                                className='h-8 rounded-lg'
-                                onClick={() =>
-                                  featureMutation.mutate({
-                                    id: challenge.id,
-                                    isFeatured: !challenge.is_featured,
-                                  })
-                                }
-                              >
-                                {challenge.is_featured
-                                  ? 'Unfeature'
-                                  : 'Feature'}
-                              </Button>
-                            )}
-                            <Button
-                              size='sm'
-                              variant='outline'
-                              className='h-8 rounded-lg'
-                              onClick={() => {
-                                setSelectedChallenge(challenge)
-                                setIsCategoriesOpen(true)
-                              }}
-                            >
-                              Manage Categories
-                            </Button>
-                            {challenge.status !== 'PUBLISHED' && (
-                              <Button
-                                size='sm'
-                                variant='destructive'
-                                className='h-8 rounded-lg'
-                                onClick={() =>
-                                  archiveMutation.mutate(challenge.id)
-                                }
-                              >
-                                Archive
-                              </Button>
-                            )}
-                          </div>
+                          <RowActionsMenu actions={getRowActions(challenge)} />
                         </TableCell>
                       </TableRow>
                     ))
@@ -460,9 +472,8 @@ function ChallengeForm({
 
       setFormData((prev) => ({ ...prev, cover_image_url: uploaded.url }))
       toast.success('Image uploaded successfully')
-    } catch (error: any) {
-      console.error('Error uploading image:', error)
-      toast.error(error.response?.data?.message || 'Failed to upload image')
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to upload image'))
     } finally {
       setUploadingImage(false)
     }
@@ -511,7 +522,7 @@ function ChallengeForm({
           <Select
             value={formData.type}
             onValueChange={(value) =>
-              setFormData({ ...formData, type: value as any })
+              setFormData({ ...formData, type: value })
             }
           >
             <SelectTrigger>
@@ -698,8 +709,8 @@ function ChallengeCategoriesDialog({
       setSelectedCategoryId('')
       onUpdate()
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to add category')
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to add category'))
     },
   })
 
@@ -710,8 +721,8 @@ function ChallengeCategoriesDialog({
       toast.success('Category removed')
       onUpdate()
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to remove category')
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to remove category'))
     },
   })
 
@@ -731,8 +742,8 @@ function ChallengeCategoriesDialog({
       setNewBriefDescription('')
       onUpdate()
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to add brief')
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to add brief'))
     },
   })
 
@@ -742,8 +753,8 @@ function ChallengeCategoriesDialog({
       toast.success('Brief deleted')
       onUpdate()
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to delete brief')
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to delete brief'))
     },
   })
 

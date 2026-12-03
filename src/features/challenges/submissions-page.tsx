@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Copy, Eye } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiClient } from '@/api/client'
+import { challengesApi, getApiErrorMessage } from './api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -39,13 +41,9 @@ import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
-import {
-  CHALLENGE_STATUS_PILLS,
-  ChallengeFilterBar,
-  SUBMISSION_STATUS_PILLS,
-  StatusFilterPills,
-  matchesChallengeFilters,
-} from './components/status-filter-pills'
+import { SUBMISSION_STATUS_OPTIONS } from './components/challenge-filter-options'
+import { ChallengeFilters } from './components/challenge-filters'
+import { RowActionsMenu, type RowAction } from './components/row-actions-menu'
 
 interface Submission {
   id: string
@@ -82,19 +80,10 @@ interface Submission {
   }>
 }
 
-interface ChallengeSummary {
-  id: string
-  title: string
-  status: string
-  is_featured: boolean
-}
-
 export function SubmissionsPage() {
   const queryClient = useQueryClient()
   const [challengeFilter, setChallengeFilter] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<string>('all')
-  const [challengeStatusFilter, setChallengeStatusFilter] = useState<string>('all')
-  const [featuredFilter, setFeaturedFilter] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedSubmission, setSelectedSubmission] =
     useState<Submission | null>(null)
@@ -106,7 +95,7 @@ export function SubmissionsPage() {
   } = useQuery({
     queryKey: ['submissions', challengeFilter, statusFilter],
     queryFn: async () => {
-      const params: any = {}
+      const params: Record<string, string> = {}
       if (challengeFilter !== 'all') params.challenge_id = challengeFilter
       if (statusFilter !== 'all') params.status = statusFilter
       const response = await apiClient.get(`/v1/challenges/submissions`, {
@@ -118,11 +107,28 @@ export function SubmissionsPage() {
 
   const { data: challenges } = useQuery({
     queryKey: ['challenges'],
-    queryFn: async () => {
-      const response = await apiClient.get<ChallengeSummary[]>(`/v1/challenges`)
-      return response.data
-    },
+    queryFn: () => challengesApi.getAll(),
   })
+
+  const getRowActions = (submission: Submission): RowAction[] => [
+    {
+      label: 'Review submission',
+      icon: Eye,
+      onSelect: () => setSelectedSubmission(submission),
+    },
+    {
+      label: 'Copy submission ID',
+      icon: Copy,
+      onSelect: async () => {
+        try {
+          await navigator.clipboard.writeText(submission.id)
+          toast.success('Submission ID copied')
+        } catch {
+          toast.error('Failed to copy submission ID')
+        }
+      },
+    },
+  ]
 
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) =>
@@ -133,18 +139,12 @@ export function SubmissionsPage() {
       queryClient.invalidateQueries({ queryKey: ['submissions'] })
       toast.success('Submission status updated')
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to update status')
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to update status'))
     },
   })
 
   const filteredSubmissions = submissions?.filter((sub: Submission) => {
-    if (challengeStatusFilter !== 'all' || featuredFilter) {
-      const challenge = challenges?.find((c) => c.id === sub.challenge_id)
-      if (!matchesChallengeFilters(challenge, challengeStatusFilter, featuredFilter)) {
-        return false
-      }
-    }
     if (!searchQuery) return true
     const query = searchQuery.toLowerCase()
     return (
@@ -189,29 +189,40 @@ export function SubmissionsPage() {
                   View and manage submissions across all challenges
                 </CardDescription>
               </div>
-              <div className='flex w-full flex-col gap-3 lg:w-auto lg:max-w-2xl'>
-                <ChallengeFilterBar
+              <div className='w-full lg:w-auto lg:max-w-3xl'>
+                <ChallengeFilters
                   challenges={challenges}
                   challengeId={challengeFilter}
                   onChallengeIdChange={setChallengeFilter}
-                  status={challengeStatusFilter}
-                  onStatusChange={setChallengeStatusFilter}
-                  statusOptions={CHALLENGE_STATUS_PILLS}
-                  featured={featuredFilter}
-                  onFeaturedChange={setFeaturedFilter}
                   search={
                     <Input
                       placeholder='Search by title, applicant, or challenge...'
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className='h-10 w-full rounded-xl sm:w-[280px]'
+                      className='h-10 w-full rounded-xl'
                     />
                   }
-                />
-                <StatusFilterPills
-                  options={SUBMISSION_STATUS_PILLS}
-                  value={statusFilter}
-                  onChange={setStatusFilter}
+                  extraFilters={
+                    <Select
+                      value={statusFilter}
+                      onValueChange={setStatusFilter}
+                    >
+                      <SelectTrigger
+                        aria-label='Filter by submission status'
+                        className='h-10 w-full rounded-xl sm:w-[190px]'
+                      >
+                        <SelectValue placeholder='Submission status' />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='all'>All submission statuses</SelectItem>
+                        {SUBMISSION_STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  }
                 />
               </div>
             </div>
@@ -293,14 +304,7 @@ export function SubmissionsPage() {
                           {submission.attachments?.length || 0}
                         </TableCell>
                         <TableCell className='bg-background group-hover/row:bg-muted'>
-                          <Button
-                            size='sm'
-                            variant='outline'
-                            className='h-8 rounded-lg'
-                            onClick={() => setSelectedSubmission(submission)}
-                          >
-                            Review
-                          </Button>
+                          <RowActionsMenu actions={getRowActions(submission)} />
                         </TableCell>
                       </TableRow>
                     ))
@@ -438,7 +442,9 @@ function SubmissionDetailDialog({
             <div className='mt-2 flex gap-2'>
               <Select
                 value={newStatus}
-                onValueChange={(value) => setNewStatus(value as any)}
+                onValueChange={(value) =>
+                  setNewStatus(value as Submission['status'])
+                }
               >
                 <SelectTrigger className='h-10 w-[200px] rounded-xl'>
                   <SelectValue />

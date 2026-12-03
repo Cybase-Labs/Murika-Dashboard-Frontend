@@ -1,5 +1,14 @@
 import { apiClient } from '@/api/client'
 
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  const data = (
+    error as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data
+  const message = data?.message
+  if (Array.isArray(message)) return message.join(', ')
+  return typeof message === 'string' && message.trim() ? message : fallback
+}
+
 export interface ProfessionalCategory {
   id: string
   category_name: string

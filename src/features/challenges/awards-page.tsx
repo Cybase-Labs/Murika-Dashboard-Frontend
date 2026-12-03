@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Globe, Lock } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiClient } from '@/api/client'
+import { challengesApi, getApiErrorMessage } from './api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -41,25 +43,9 @@ import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
-import {
-  CHALLENGE_STATUS_PILLS,
-  ChallengeFilterBar,
-  StatusFilterPills,
-  matchesChallengeFilters,
-  type StatusPillOption,
-} from './components/status-filter-pills'
-
-const AWARD_PUBLICATION_PILLS: StatusPillOption[] = [
-  { value: 'PUBLISHED', label: 'Published' },
-  { value: 'UNPUBLISHED', label: 'Unpublished' },
-]
-
-interface ChallengeSummary {
-  id: string
-  title: string
-  status: string
-  is_featured: boolean
-}
+import { AWARD_PUBLICATION_OPTIONS } from './components/challenge-filter-options'
+import { ChallengeFilters } from './components/challenge-filters'
+import { RowActionsMenu, type RowAction } from './components/row-actions-menu'
 
 interface Award {
   id: string
@@ -84,8 +70,6 @@ interface Award {
 export function AwardsPage() {
   const queryClient = useQueryClient()
   const [challengeFilter, setChallengeFilter] = useState<string>('all')
-  const [challengeStatusFilter, setChallengeStatusFilter] = useState<string>('all')
-  const [featuredFilter, setFeaturedFilter] = useState(false)
   const [publicationFilter, setPublicationFilter] = useState<string>('all')
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -97,7 +81,7 @@ export function AwardsPage() {
   } = useQuery({
     queryKey: ['awards', challengeFilter],
     queryFn: async () => {
-      const params: any = {}
+      const params: Record<string, string> = {}
       if (challengeFilter !== 'all') params.challenge_id = challengeFilter
       const response = await apiClient.get(`/v1/challenges/awards`, {
         params,
@@ -108,10 +92,7 @@ export function AwardsPage() {
 
   const { data: challenges } = useQuery({
     queryKey: ['challenges'],
-    queryFn: async () => {
-      const response = await apiClient.get<ChallengeSummary[]>(`/v1/challenges`)
-      return response.data
-    },
+    queryFn: () => challengesApi.getAll(),
   })
 
   const createMutation = useMutation({
@@ -122,8 +103,8 @@ export function AwardsPage() {
       setIsCreateOpen(false)
       toast.success('Award created successfully')
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to create award')
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to create award'))
     },
   })
 
@@ -136,9 +117,9 @@ export function AwardsPage() {
       queryClient.invalidateQueries({ queryKey: ['awards'] })
       toast.success('Award publication status updated')
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(
-        error.response?.data?.message || 'Failed to update publication status'
+        getApiErrorMessage(error, 'Failed to update publication status')
       )
     },
   })
@@ -147,12 +128,6 @@ export function AwardsPage() {
     if (publicationFilter !== 'all') {
       const isPublished = publicationFilter === 'PUBLISHED'
       if (award.is_published !== isPublished) return false
-    }
-    if (challengeStatusFilter !== 'all' || featuredFilter) {
-      const challenge = challenges?.find((c) => c.id === award.challenge_id)
-      if (!matchesChallengeFilters(challenge, challengeStatusFilter, featuredFilter)) {
-        return false
-      }
     }
     if (!searchQuery) return true
     const query = searchQuery.toLowerCase()
@@ -167,6 +142,18 @@ export function AwardsPage() {
     if (!amount) return 'TBD'
     return `${Number(amount).toLocaleString()} ${currency || 'RWF'}`
   }
+
+  const getRowActions = (award: Award): RowAction[] => [
+    {
+      label: award.is_published ? 'Unpublish award' : 'Publish award',
+      icon: award.is_published ? Lock : Globe,
+      onSelect: () =>
+        publishMutation.mutate({
+          id: award.id,
+          isPublished: !award.is_published,
+        }),
+    },
+  ]
 
   return (
     <ChallengesPageShell
@@ -210,29 +197,40 @@ export function AwardsPage() {
                   View and manage awards across all challenges
                 </CardDescription>
               </div>
-              <div className='flex w-full flex-col gap-3 lg:w-auto lg:max-w-2xl'>
-                <ChallengeFilterBar
+              <div className='w-full lg:w-auto lg:max-w-3xl'>
+                <ChallengeFilters
                   challenges={challenges}
                   challengeId={challengeFilter}
                   onChallengeIdChange={setChallengeFilter}
-                  status={challengeStatusFilter}
-                  onStatusChange={setChallengeStatusFilter}
-                  statusOptions={CHALLENGE_STATUS_PILLS}
-                  featured={featuredFilter}
-                  onFeaturedChange={setFeaturedFilter}
                   search={
                     <Input
                       placeholder='Search by title, description, or challenge...'
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className='h-10 w-full rounded-xl sm:w-[280px]'
+                      className='h-10 w-full rounded-xl'
                     />
                   }
-                />
-                <StatusFilterPills
-                  options={AWARD_PUBLICATION_PILLS}
-                  value={publicationFilter}
-                  onChange={setPublicationFilter}
+                  extraFilters={
+                    <Select
+                      value={publicationFilter}
+                      onValueChange={setPublicationFilter}
+                    >
+                      <SelectTrigger
+                        aria-label='Filter by publication status'
+                        className='h-10 w-full rounded-xl sm:w-[190px]'
+                      >
+                        <SelectValue placeholder='Publication status' />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='all'>All publication states</SelectItem>
+                        {AWARD_PUBLICATION_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  }
                 />
               </div>
             </div>
@@ -306,19 +304,7 @@ export function AwardsPage() {
                           {new Date(award.created_at).toLocaleDateString()}
                         </TableCell>
                         <TableCell className='bg-background group-hover/row:bg-muted'>
-                          <Button
-                            size='sm'
-                            variant='outline'
-                            className='h-8 rounded-lg'
-                            onClick={() =>
-                              publishMutation.mutate({
-                                id: award.id,
-                                isPublished: !award.is_published,
-                              })
-                            }
-                          >
-                            {award.is_published ? 'Unpublish' : 'Publish'}
-                          </Button>
+                          <RowActionsMenu actions={getRowActions(award)} />
                         </TableCell>
                       </TableRow>
                     ))
@@ -339,7 +325,7 @@ function AwardForm({
   onCancel,
   isLoading,
 }: {
-  challenges: any[]
+  challenges: Array<{ id: string; title: string }>
   onSubmit: (data: Partial<Award>) => void
   onCancel?: () => void
   isLoading: boolean
