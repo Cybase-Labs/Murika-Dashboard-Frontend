@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   BarChart3,
   CalendarDays,
@@ -6,7 +6,6 @@ import {
   ChevronRight,
   Clock3,
   Copy,
-  ExternalLink,
   Inbox,
   LayoutList,
   Mail,
@@ -15,7 +14,6 @@ import {
   Plus,
   Search,
   Trash2,
-  UsersRound,
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -76,6 +74,14 @@ const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 })
 
+const EDITED_FORMATTER = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  month: 'short',
+  day: '2-digit',
+  hour: 'numeric',
+  minute: '2-digit',
+})
+
 const MONTH_FORMATTER = new Intl.DateTimeFormat(undefined, {
   month: 'long',
   year: 'numeric',
@@ -128,9 +134,22 @@ function getCampaignMoment(campaign: Campaign) {
   return null
 }
 
-function formatDateTime(value?: string) {
+function formatEdited(value?: string) {
   const date = parseDate(value)
-  return date ? DATE_TIME_FORMATTER.format(date) : 'Date unavailable'
+  return date ? `Last edited ${EDITED_FORMATTER.format(date)} by you` : 'Recently edited'
+}
+
+function sendToSummary(campaign: Campaign) {
+  const contactCount = campaign.targeting?.contactIds?.length ?? 0
+  const tagCount = campaign.targeting?.tagIds?.length ?? 0
+
+  if (contactCount && tagCount)
+    return `${NUMBER_FORMATTER.format(contactCount)} contacts + ${NUMBER_FORMATTER.format(tagCount)} tag${tagCount === 1 ? '' : 's'}`
+  if (contactCount)
+    return `${NUMBER_FORMATTER.format(contactCount)} selected contact${contactCount === 1 ? '' : 's'}`
+  if (tagCount)
+    return `${NUMBER_FORMATTER.format(tagCount)} selected tag${tagCount === 1 ? '' : 's'}`
+  return 'All contacts'
 }
 
 function getCampaignFolder(campaign: Campaign) {
@@ -168,7 +187,7 @@ function StatusBadge({ status }: { status: CampaignStatus }) {
         'rounded-full px-2.5 py-1 font-medium',
         status === 'draft' && 'bg-muted text-muted-foreground',
         status === 'sending' &&
-          'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300',
+          'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
         status === 'scheduled' && 'border-primary/30 bg-primary/10 text-primary'
       )}
     >
@@ -192,6 +211,9 @@ function CampaignActions({
   onViewReport: (campaign: Campaign) => void
   grow?: boolean
 }) {
+  const isSent = campaign.status === 'sent'
+  const isSending = campaign.status === 'sending'
+
   return (
     <div
       className={cn('flex items-center justify-end gap-2', grow && 'w-full')}
@@ -200,100 +222,68 @@ function CampaignActions({
         type='button'
         variant='outline'
         className={cn(
-          'h-9 justify-center rounded-lg border-slate-300 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
+          'h-9 justify-center rounded-lg px-3 text-sm font-medium',
           grow && 'flex-1'
         )}
-        onClick={() =>
-          campaign.status === 'sent' ? onViewReport(campaign) : onOpen(campaign)
-        }
+        onClick={() => (isSent ? onViewReport(campaign) : onOpen(campaign))}
       >
-        {campaign.status === 'sent' ? (
-          <BarChart3 />
-        ) : campaign.status === 'sending' ? (
-          <Clock3 />
+        {isSent ? (
+          <BarChart3 aria-hidden='true' />
+        ) : isSending ? (
+          <Clock3 aria-hidden='true' />
         ) : (
-          <Pencil />
+          <Pencil aria-hidden='true' />
         )}
-        {campaign.status === 'sent'
-          ? 'View report'
-          : campaign.status === 'sending'
-            ? 'View status'
-            : 'Edit'}
+        {isSent ? 'View report' : isSending ? 'View status' : 'Edit'}
+      </Button>
+
+      <Button
+        type='button'
+        variant='outline'
+        size='icon'
+        className='size-9 rounded-lg'
+        aria-label={`Duplicate ${campaign.name}`}
+        title='Duplicate'
+        onClick={() => onDuplicate(campaign)}
+      >
+        <Copy aria-hidden='true' />
       </Button>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             type='button'
-            variant='outline'
-            className='h-9 w-9 rounded-lg border-slate-300 bg-slate-50 p-0 dark:border-slate-700 dark:bg-slate-900'
+            variant='ghost'
+            size='icon'
+            className='size-9 rounded-lg text-muted-foreground'
             aria-label={`More actions for ${campaign.name}`}
           >
-            <MoreHorizontal />
+            <MoreHorizontal aria-hidden='true' />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align='end'
-          className='w-[280px] rounded-xl border-slate-200 bg-slate-100 p-2 dark:border-slate-700 dark:bg-slate-900'
-        >
-          <div className='rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900/60'>
-            <Button
-              type='button'
-              variant='ghost'
-              className='h-9 w-full justify-between rounded-md border border-slate-300 bg-white px-2.5 text-left text-sm font-medium text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:hover:bg-slate-800'
-              onClick={() => onViewReport(campaign)}
-            >
-              <span className='flex items-center gap-2'>
-                <span className='inline-flex size-5 items-center justify-center'>
-                  <BarChart3 className='size-4' />
-                </span>
-                View report
-              </span>
-              <ExternalLink className='size-4' />
-            </Button>
-          </div>
-
-          <div className='mt-2 space-y-1 px-1 pb-1'>
+        <DropdownMenuContent align='end' className='w-56'>
+          <DropdownMenuItem onSelect={() => onViewReport(campaign)}>
+            <BarChart3 className='size-4' />
+            View report
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onOpen(campaign)}>
+            <Pencil className='size-4' />
+            {isSent ? 'Open campaign' : 'Edit campaign'}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onDuplicate(campaign)}>
+            <Copy className='size-4' />
+            Duplicate
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          {campaign.status === 'draft' && (
             <DropdownMenuItem
-              onSelect={() => onOpen(campaign)}
-              className='h-9 text-sm'
+              variant='destructive'
+              onSelect={() => onDelete(campaign)}
             >
-              <ExternalLink className='size-4' />
-              View in browser
+              <Trash2 className='size-4' />
+              Delete
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => onOpen(campaign)}
-              className='h-9 text-sm'
-            >
-              <Pencil className='size-4' />
-              Rename
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => onOpen(campaign)}
-              className='h-9 text-sm'
-            >
-              <UsersRound className='size-4' />
-              Share report with your team
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onSelect={() => onDuplicate(campaign)}
-              className='h-9 text-sm'
-            >
-              <Copy className='size-4' />
-              Duplicate
-            </DropdownMenuItem>
-            {campaign.status === 'draft' && (
-              <DropdownMenuItem
-                variant='destructive'
-                onSelect={() => onDelete(campaign)}
-                className='h-9 text-sm'
-              >
-                <Trash2 />
-                Delete
-              </DropdownMenuItem>
-            )}
-          </div>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -413,27 +403,22 @@ export function CampaignsPage({
     })
   }, [campaigns, folderFilter, search, sort, statusFilter, typeFilter])
 
-  const visibleIds = useMemo(
-    () => new Set(filteredCampaigns.map((campaign) => campaign.id)),
-    [filteredCampaigns]
+  const selectedVisibleIds = useMemo(
+    () =>
+      new Set(
+        filteredCampaigns
+          .filter((campaign) => selectedIds.has(campaign.id))
+          .map((campaign) => campaign.id)
+      ),
+    [filteredCampaigns, selectedIds]
   )
-
-  useEffect(() => {
-    setSelectedIds((current) => {
-      const next = new Set(
-        Array.from(current).filter((campaignId) => visibleIds.has(campaignId))
-      )
-
-      return next.size === current.size ? current : next
-    })
-  }, [visibleIds])
 
   const allRowsSelected =
     filteredCampaigns.length > 0 &&
-    filteredCampaigns.every((campaign) => selectedIds.has(campaign.id))
+    filteredCampaigns.every((campaign) => selectedVisibleIds.has(campaign.id))
   const someRowsSelected =
     !allRowsSelected &&
-    filteredCampaigns.some((campaign) => selectedIds.has(campaign.id))
+    filteredCampaigns.some((campaign) => selectedVisibleIds.has(campaign.id))
   const hasActiveFilters =
     search.trim().length > 0 ||
     typeFilter !== 'all' ||
@@ -753,11 +738,11 @@ export function CampaignsPage({
             role='tabpanel'
             aria-labelledby='campaign-list-tab'
           >
-            {selectedIds.size > 0 && (
+            {selectedVisibleIds.size > 0 && (
               <div className='flex flex-col gap-3 border-b bg-primary/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5'>
                 <p className='text-sm font-medium' aria-live='polite'>
-                  {selectedIds.size} campaign
-                  {selectedIds.size === 1 ? '' : 's'} selected
+                  {selectedVisibleIds.size} campaign
+                  {selectedVisibleIds.size === 1 ? '' : 's'} selected
                 </p>
                 <Button
                   type='button'
@@ -784,7 +769,7 @@ export function CampaignsPage({
                     <caption className='sr-only'>
                       Campaigns matching the current search and filters
                     </caption>
-                    <TableHeader className='bg-muted/40'>
+                    <TableHeader>
                       <TableRow className='hover:bg-transparent'>
                         <TableHead className='w-12 pl-5'>
                           <Checkbox
@@ -799,23 +784,16 @@ export function CampaignsPage({
                             onCheckedChange={toggleAllRows}
                           />
                         </TableHead>
-                        <TableHead>Campaign</TableHead>
-                        <TableHead className='w-32'>Status</TableHead>
-                        <TableHead className='hidden xl:table-cell'>
-                          Recipients
-                        </TableHead>
-                        <TableHead>Activity</TableHead>
-                        <TableHead className='hidden lg:table-cell'>
-                          Performance
-                        </TableHead>
-                        <TableHead className='w-32 pr-5 text-right'>
-                          <span className='sr-only'>Actions</span>
+                        <TableHead className='w-[34%]'>Details</TableHead>
+                        <TableHead className='w-[26%]'>Audience</TableHead>
+                        <TableHead className='w-[18%]'>Analytics</TableHead>
+                        <TableHead className='w-[22%] pr-5 text-right'>
+                          Actions
                         </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredCampaigns.map((campaign) => {
-                        const moment = getCampaignMoment(campaign)
                         const isSelected = selectedIds.has(campaign.id)
 
                         return (
@@ -823,72 +801,87 @@ export function CampaignsPage({
                             key={campaign.id}
                             data-state={isSelected ? 'selected' : undefined}
                           >
-                            <TableCell className='pl-5'>
+                            <TableCell className='align-top pl-5'>
                               <Checkbox
+                                className='mt-1'
                                 checked={isSelected}
                                 aria-label={`Select ${campaign.name}`}
                                 onCheckedChange={() => toggleRow(campaign.id)}
                               />
                             </TableCell>
-                            <TableCell className='max-w-72 py-4'>
-                              <div className='flex min-w-0 items-start gap-3'>
-                                <div className='mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground'>
-                                  <Mail className='size-4' aria-hidden='true' />
+                            <TableCell className='max-w-96 py-5 align-top'>
+                              <div className='flex min-w-0 flex-col gap-1.5'>
+                                <button
+                                  type='button'
+                                  className='block max-w-full text-left text-base leading-6 font-semibold text-primary hover:underline hover:underline-offset-4'
+                                  onClick={() => openCampaign(campaign)}
+                                >
+                                  {campaign.name}
+                                </button>
+                                <p className='flex items-center gap-2 text-sm text-muted-foreground'>
+                                  <Mail
+                                    className='size-4 shrink-0'
+                                    aria-hidden='true'
+                                  />
+                                  {TYPE_LABELS[campaign.type]}
+                                </p>
+                                <p className='text-sm text-muted-foreground'>
+                                  {formatEdited(campaign.updatedAt)}
+                                </p>
+                                <div className='pt-1'>
+                                  <StatusBadge status={campaign.status} />
                                 </div>
-                                <div className='min-w-0'>
-                                  <button
-                                    type='button'
-                                    className='block max-w-full truncate text-left font-medium hover:text-primary hover:underline hover:underline-offset-4'
-                                    onClick={() => openCampaign(campaign)}
-                                  >
-                                    {campaign.name}
-                                  </button>
-                                  <p className='mt-1 truncate text-xs text-muted-foreground'>
-                                    {campaign.subject || 'No subject yet'}
+                              </div>
+                            </TableCell>
+                            <TableCell className='py-5 align-top'>
+                              <div className='min-w-0 space-y-1'>
+                                <p className='truncate text-sm font-semibold text-primary'>
+                                  {campaign.audienceName || 'Default audience'}
+                                </p>
+                                <p className='text-sm text-foreground'>
+                                  <span className='font-semibold'>
+                                    Send to:
+                                  </span>{' '}
+                                  {sendToSummary(campaign)}
+                                </p>
+                                <p className='text-sm text-muted-foreground'>
+                                  {NUMBER_FORMATTER.format(campaign.recipients)}{' '}
+                                  recipient
+                                  {campaign.recipients === 1 ? '' : 's'}
+                                </p>
+                              </div>
+                            </TableCell>
+                            <TableCell className='py-5 align-top'>
+                              <div className='flex items-start gap-8'>
+                                <div>
+                                  <p className='text-lg leading-6 font-semibold tabular-nums'>
+                                    {RATE_FORMATTER.format(
+                                      campaign.status === 'sent'
+                                        ? campaign.openRate
+                                        : 0
+                                    )}
+                                    %
                                   </p>
-                                  <p className='mt-1 text-xs text-muted-foreground'>
-                                    {TYPE_LABELS[campaign.type]} ·{' '}
-                                    {getCampaignFolder(campaign)}
+                                  <p className='mt-1 text-sm text-muted-foreground'>
+                                    Opens
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className='text-lg leading-6 font-semibold tabular-nums'>
+                                    {RATE_FORMATTER.format(
+                                      campaign.status === 'sent'
+                                        ? campaign.clickRate
+                                        : 0
+                                    )}
+                                    %
+                                  </p>
+                                  <p className='mt-1 text-sm text-muted-foreground'>
+                                    Clicks
                                   </p>
                                 </div>
                               </div>
                             </TableCell>
-                            <TableCell>
-                              <StatusBadge status={campaign.status} />
-                            </TableCell>
-                            <TableCell className='hidden xl:table-cell'>
-                              <p className='font-medium tabular-nums'>
-                                {NUMBER_FORMATTER.format(campaign.recipients)}{' '}
-                                recipients
-                              </p>
-                            </TableCell>
-                            <TableCell>
-                              <p className='font-medium'>
-                                {moment?.label ?? 'Updated'}
-                              </p>
-                              <p className='mt-1 text-xs text-muted-foreground'>
-                                {moment
-                                  ? DATE_TIME_FORMATTER.format(moment.date)
-                                  : formatDateTime(campaign.updatedAt)}
-                              </p>
-                            </TableCell>
-                            <TableCell className='hidden lg:table-cell'>
-                              {campaign.status === 'sent' ? (
-                                <div className='space-y-1'>
-                                  <p className='font-medium'>
-                                    {RATE_FORMATTER.format(campaign.openRate)}%
-                                    opened
-                                  </p>
-                                  <p className='text-xs text-muted-foreground'>
-                                    {RATE_FORMATTER.format(campaign.clickRate)}%
-                                    clicked
-                                  </p>
-                                </div>
-                              ) : (
-                                <span className='text-muted-foreground'>—</span>
-                              )}
-                            </TableCell>
-                            <TableCell className='pr-5'>
+                            <TableCell className='py-5 pr-5 align-top'>
                               <CampaignActions
                                 campaign={campaign}
                                 onOpen={onEdit}
@@ -920,7 +913,6 @@ export function CampaignsPage({
                     <span className='text-sm font-medium'>Select all</span>
                   </div>
                   {filteredCampaigns.map((campaign) => {
-                    const moment = getCampaignMoment(campaign)
                     const isSelected = selectedIds.has(campaign.id)
 
                     return (
@@ -942,15 +934,19 @@ export function CampaignsPage({
                             <div className='flex items-start justify-between gap-3'>
                               <button
                                 type='button'
-                                className='min-w-0 truncate text-left font-semibold hover:text-primary'
+                                className='min-w-0 text-left font-semibold text-primary hover:underline'
                                 onClick={() => openCampaign(campaign)}
                               >
                                 {campaign.name}
                               </button>
                               <StatusBadge status={campaign.status} />
                             </div>
-                            <p className='mt-1 truncate text-sm text-muted-foreground'>
-                              {campaign.subject || 'No subject yet'}
+                            <p className='mt-1 flex items-center gap-2 text-sm text-muted-foreground'>
+                              <Mail className='size-4' aria-hidden='true' />
+                              {TYPE_LABELS[campaign.type]}
+                            </p>
+                            <p className='mt-1 text-sm text-muted-foreground'>
+                              {formatEdited(campaign.updatedAt)}
                             </p>
                           </div>
                         </div>
@@ -958,20 +954,44 @@ export function CampaignsPage({
                         <dl className='grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-muted/40 p-3 text-sm'>
                           <div className='col-span-2'>
                             <dt className='text-xs text-muted-foreground'>
-                              Recipients
+                              Audience
                             </dt>
-                            <dd className='mt-1 font-medium'>
-                              {NUMBER_FORMATTER.format(campaign.recipients)}
+                            <dd className='mt-1 font-semibold text-primary'>
+                              {campaign.audienceName || 'Default audience'}
+                            </dd>
+                            <dd className='mt-0.5 font-medium'>
+                              Send to: {sendToSummary(campaign)}
+                            </dd>
+                            <dd className='mt-0.5 text-muted-foreground'>
+                              {NUMBER_FORMATTER.format(campaign.recipients)}{' '}
+                              recipient
+                              {campaign.recipients === 1 ? '' : 's'}
                             </dd>
                           </div>
-                          <div className='col-span-2'>
+                          <div>
                             <dt className='text-xs text-muted-foreground'>
-                              {moment?.label ?? 'Updated'}
+                              Opens
                             </dt>
-                            <dd className='mt-1 font-medium'>
-                              {moment
-                                ? DATE_TIME_FORMATTER.format(moment.date)
-                                : formatDateTime(campaign.updatedAt)}
+                            <dd className='mt-1 font-semibold tabular-nums'>
+                              {RATE_FORMATTER.format(
+                                campaign.status === 'sent'
+                                  ? campaign.openRate
+                                  : 0
+                              )}
+                              %
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className='text-xs text-muted-foreground'>
+                              Clicks
+                            </dt>
+                            <dd className='mt-1 font-semibold tabular-nums'>
+                              {RATE_FORMATTER.format(
+                                campaign.status === 'sent'
+                                  ? campaign.clickRate
+                                  : 0
+                              )}
+                              %
                             </dd>
                           </div>
                         </dl>
@@ -1116,7 +1136,7 @@ export function CampaignsPage({
                                       campaign.status === 'scheduled' &&
                                         'border-primary/30 bg-primary/10 text-primary',
                                       campaign.status === 'sending' &&
-                                        'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300',
+                                        'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
                                       campaign.status === 'draft' &&
                                         'border-border bg-muted text-foreground'
                                     )}

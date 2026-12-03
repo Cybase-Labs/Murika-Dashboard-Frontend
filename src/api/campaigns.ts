@@ -6,6 +6,9 @@ import type {
   CampaignChecklistDTO,
   CampaignChecklistItemDTO,
   CampaignDTO,
+  CampaignRecipientActivityDTO,
+  CampaignRecipientActivityFilter,
+  CampaignRecipientActivityPageDTO,
   CampaignRecipientDTO,
   CampaignRecipientPreviewDTO,
   CampaignReportDTO,
@@ -646,8 +649,7 @@ function normalizeRecipient(value: unknown): CampaignRecipientDTO | null {
 
 export function normalizeRecipientPreview(
   value: unknown
-): CampaignRecipientPreviewDTO {
-  const payload = unwrapMarketingPayload(value)
+): CampaignRecipientPreviewDTO {  const payload = unwrapMarketingPayload(value)
   const record = isRecord(payload) ? payload : {}
   const recipientValues = Array.isArray(payload)
     ? payload
@@ -679,6 +681,35 @@ export function normalizeRecipientPreview(
         'totalMatched',
         'total_matched'
       ) ?? recipients.length,
+  }
+}
+
+function normalizeRecipientActivity(
+  value: unknown
+): CampaignRecipientActivityDTO | null {
+  if (!isRecord(value)) return null
+  const recipientId = readString(value, 'recipientId', 'recipient_id', 'id')
+  const email = readString(value, 'email')
+  if (!recipientId && !email) return null
+
+  const status = readString(value, 'status')?.toUpperCase()
+  return {
+    ...value,
+    recipientId: recipientId ?? '',
+    email: email ?? '',
+    firstName: readString(value, 'firstName', 'first_name') ?? null,
+    lastName: readString(value, 'lastName', 'last_name') ?? null,
+    ...(status ? { status } : {}),
+    opens: readNumber(value, 'opens', 'openCount', 'open_count') ?? 0,
+    clicks: readNumber(value, 'clicks', 'clickCount', 'click_count') ?? 0,
+    unsubscribes:
+      readNumber(value, 'unsubscribes', 'unsubscribeCount') ?? 0,
+    lastOpenedAt:
+      readString(value, 'lastOpenedAt', 'last_opened_at') ?? null,
+    lastClickedAt:
+      readString(value, 'lastClickedAt', 'last_clicked_at') ?? null,
+    unsubscribedAt:
+      readString(value, 'unsubscribedAt', 'unsubscribed_at') ?? null,
   }
 }
 
@@ -811,6 +842,13 @@ function normalizeReportNumbers(
       'recipientCount',
       'recipient_count',
       'recipients',
+      'selectedRecipients',
+      'selected_recipients',
+      'sendableRecipients',
+      'sendable_recipients',
+      'finalEligibleRecipients',
+      'final_eligible_recipients',
+      'selected',
     ],
     queued: ['queued', 'queuedCount', 'queued_count'],
     sent: ['sent', 'sentCount', 'sent_count', 'accepted'],
@@ -829,11 +867,11 @@ function normalizeReportNumbers(
       'opened_count',
       'openCount',
       'open_count',
-      'opens',
       'uniqueOpens',
       'unique_opens',
       'uniqueOpened',
       'unique_opened',
+      'opens',
     ],
     clicked: [
       'clicked',
@@ -841,9 +879,9 @@ function normalizeReportNumbers(
       'clicked_count',
       'clickCount',
       'click_count',
-      'clicks',
       'uniqueClicks',
       'unique_clicks',
+      'clicks',
     ],
     unsubscribed: [
       'unsubscribed',
@@ -852,7 +890,12 @@ function normalizeReportNumbers(
       'unsubscribe_count',
     ],
     openRate: ['openRate', 'open_rate'],
-    clickRate: ['clickRate', 'click_rate'],
+    clickRate: [
+      'clickRate',
+      'click_rate',
+      'clickThroughRate',
+      'click_through_rate',
+    ],
   } as const
 
   return Object.fromEntries(
@@ -1095,6 +1138,52 @@ export async function listCampaignRecipients(
     `${CAMPAIGNS_URL}/${id}/recipients`
   )
   return normalizeRecipientPreview(response.data).recipients
+}
+
+export async function listCampaignRecipientActivity(
+  id: string,
+  options: {
+    activity?: CampaignRecipientActivityFilter
+    page?: number
+    limit?: number
+  } = {}
+): Promise<CampaignRecipientActivityPageDTO> {
+  const page = Math.max(1, Math.floor(options.page ?? 1))
+  const limit = Math.min(200, Math.max(1, Math.floor(options.limit ?? 200)))
+  const response = await apiClient.get<unknown>(
+    `${CAMPAIGNS_URL}/${id}/analytics/activity`,
+    {
+      params: {
+        ...(options.activity && options.activity !== 'ALL'
+          ? { activity: options.activity }
+          : {}),
+        page,
+        limit,
+      },
+    }
+  )
+  const items = unwrapMarketingList(response.data, ['data', 'items'])
+    .map(normalizeRecipientActivity)
+    .filter(
+      (item): item is CampaignRecipientActivityDTO => item !== null
+    )
+  const root = isRecord(response.data) ? response.data : {}
+  const nested = isRecord(root.data) ? root.data : {}
+  const meta = { ...root, ...nested }
+  const total =
+    readNumber(meta, 'total', 'total_items', 'totalItems', 'count') ??
+    items.length
+  const pages =
+    readNumber(meta, 'totalPages', 'total_pages', 'pages') ??
+    Math.max(1, Math.ceil(total / limit))
+
+  return {
+    items,
+    total,
+    page: readNumber(meta, 'page') ?? page,
+    limit: readNumber(meta, 'limit') ?? limit,
+    pages: Math.max(1, pages),
+  }
 }
 
 export async function getCampaignReport(
