@@ -1,5 +1,25 @@
 import { apiClient } from '@/api/client'
 
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  const data = (
+    error as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data
+  const message = data?.message
+  if (Array.isArray(message)) return message.join(', ')
+  return typeof message === 'string' && message.trim() ? message : fallback
+}
+
+export interface ProfessionalCategory {
+  id: string
+  category_name: string
+  category_slug: string
+  description: string | null
+  category_color: string | null
+  display_order: number
+  category_status: string
+  is_active: boolean
+}
+
 export interface Challenge {
   id: string
   slug: string
@@ -140,12 +160,14 @@ export interface ChallengeAward {
 
 export interface AboutHeroConfiguration {
   id: string
-  hero_type: 'ABOUT' | 'CHALLENGE'
+  hero_type: 'HOME' | 'ABOUT' | 'CHALLENGE'
   selected_challenge_id: string | null
   updated_by: string | null
   created_at: string
   updated_at: string
 }
+
+export type HeroSection = 'HOME' | 'ABOUT'
 
 // Challenges API
 export const challengesApi = {
@@ -168,6 +190,12 @@ export const challengesApi = {
   getStatistics: async (id: string) => {
     const response = await apiClient.get(`/v1/challenges/statistics/${id}`)
     return response.data
+  },
+
+  // Categories from portfolio module
+  getCategories: async (): Promise<ProfessionalCategory[]> => {
+    const response = await apiClient.get(`/v1/categories`)
+    return response.data.data || []
   },
 
   // Admin endpoints
@@ -345,21 +373,28 @@ export const applicationsApi = {
   },
 }
 
-// About Hero Configuration API
-export const aboutHeroApi = {
-  getConfiguration: async (): Promise<AboutHeroConfiguration> => {
+// Hero Configuration API (Home / About pages)
+export type HeroType = AboutHeroConfiguration['hero_type']
+
+export interface HeroApi {
+  getConfiguration: () => Promise<AboutHeroConfiguration>
+  updateConfiguration: (
+    heroType: HeroType,
+    selectedChallengeId?: string
+  ) => Promise<AboutHeroConfiguration>
+}
+
+export const createHeroApi = (section: HeroSection): HeroApi => ({
+  getConfiguration: async () => {
     const response = await apiClient.get(
-      `/v1/challenges/about-hero/configuration`
+      `/v1/challenges/${section.toLowerCase()}-hero/configuration`
     )
     return response.data
   },
 
-  updateConfiguration: async (
-    heroType: 'ABOUT' | 'CHALLENGE',
-    selectedChallengeId?: string
-  ): Promise<AboutHeroConfiguration> => {
+  updateConfiguration: async (heroType, selectedChallengeId) => {
     const response = await apiClient.put(
-      `/v1/challenges/about-hero/configuration`,
+      `/v1/challenges/${section.toLowerCase()}-hero/configuration`,
       {
         hero_type: heroType,
         selected_challenge_id: selectedChallengeId,
@@ -367,4 +402,7 @@ export const aboutHeroApi = {
     )
     return response.data
   },
-}
+})
+
+export const aboutHeroApi = createHeroApi('ABOUT')
+export const homeHeroApi = createHeroApi('HOME')

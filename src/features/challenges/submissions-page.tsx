@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Copy, Eye } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiClient } from '@/api/client'
+import { challengesApi, getApiErrorMessage } from './api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -39,6 +41,9 @@ import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
+import { SUBMISSION_STATUS_OPTIONS } from './components/challenge-filter-options'
+import { ChallengeFilters } from './components/challenge-filters'
+import { RowActionsMenu, type RowAction } from './components/row-actions-menu'
 
 interface Submission {
   id: string
@@ -90,7 +95,7 @@ export function SubmissionsPage() {
   } = useQuery({
     queryKey: ['submissions', challengeFilter, statusFilter],
     queryFn: async () => {
-      const params: any = {}
+      const params: Record<string, string> = {}
       if (challengeFilter !== 'all') params.challenge_id = challengeFilter
       if (statusFilter !== 'all') params.status = statusFilter
       const response = await apiClient.get(`/v1/challenges/submissions`, {
@@ -102,11 +107,28 @@ export function SubmissionsPage() {
 
   const { data: challenges } = useQuery({
     queryKey: ['challenges'],
-    queryFn: async () => {
-      const response = await apiClient.get(`/v1/challenges`)
-      return response.data
-    },
+    queryFn: () => challengesApi.getAll(),
   })
+
+  const getRowActions = (submission: Submission): RowAction[] => [
+    {
+      label: 'Review submission',
+      icon: Eye,
+      onSelect: () => setSelectedSubmission(submission),
+    },
+    {
+      label: 'Copy submission ID',
+      icon: Copy,
+      onSelect: async () => {
+        try {
+          await navigator.clipboard.writeText(submission.id)
+          toast.success('Submission ID copied')
+        } catch {
+          toast.error('Failed to copy submission ID')
+        }
+      },
+    },
+  ]
 
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) =>
@@ -117,8 +139,8 @@ export function SubmissionsPage() {
       queryClient.invalidateQueries({ queryKey: ['submissions'] })
       toast.success('Submission status updated')
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to update status')
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to update status'))
     },
   })
 
@@ -167,43 +189,41 @@ export function SubmissionsPage() {
                   View and manage submissions across all challenges
                 </CardDescription>
               </div>
-              <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
-                <Input
-                  placeholder='Search by title, applicant, or challenge...'
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className='h-10 w-full rounded-xl sm:w-[280px]'
+              <div className='w-full lg:w-auto lg:max-w-3xl'>
+                <ChallengeFilters
+                  challenges={challenges}
+                  challengeId={challengeFilter}
+                  onChallengeIdChange={setChallengeFilter}
+                  search={
+                    <Input
+                      placeholder='Search by title, applicant, or challenge...'
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className='h-10 w-full rounded-xl'
+                    />
+                  }
+                  extraFilters={
+                    <Select
+                      value={statusFilter}
+                      onValueChange={setStatusFilter}
+                    >
+                      <SelectTrigger
+                        aria-label='Filter by submission status'
+                        className='h-10 w-full rounded-xl sm:w-[190px]'
+                      >
+                        <SelectValue placeholder='Submission status' />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='all'>All submission statuses</SelectItem>
+                        {SUBMISSION_STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  }
                 />
-                <Select
-                  value={challengeFilter}
-                  onValueChange={setChallengeFilter}
-                >
-                  <SelectTrigger className='h-10 w-full rounded-xl sm:w-[200px]'>
-                    <SelectValue placeholder='Filter by challenge' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Challenges</SelectItem>
-                    {challenges?.map((challenge: any) => (
-                      <SelectItem key={challenge.id} value={challenge.id}>
-                        {challenge.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className='h-10 w-full rounded-xl sm:w-[180px]'>
-                    <SelectValue placeholder='Filter by status' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Status</SelectItem>
-                    <SelectItem value='DRAFT'>Draft</SelectItem>
-                    <SelectItem value='SUBMITTED'>Submitted</SelectItem>
-                    <SelectItem value='UNDER_REVIEW'>Under Review</SelectItem>
-                    <SelectItem value='EVALUATED'>Evaluated</SelectItem>
-                    <SelectItem value='AWARDED'>Awarded</SelectItem>
-                    <SelectItem value='NOT_AWARDED'>Not Awarded</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
             </div>
           </CardHeader>
@@ -284,14 +304,7 @@ export function SubmissionsPage() {
                           {submission.attachments?.length || 0}
                         </TableCell>
                         <TableCell className='bg-background group-hover/row:bg-muted'>
-                          <Button
-                            size='sm'
-                            variant='outline'
-                            className='h-8 rounded-lg'
-                            onClick={() => setSelectedSubmission(submission)}
-                          >
-                            Review
-                          </Button>
+                          <RowActionsMenu actions={getRowActions(submission)} />
                         </TableCell>
                       </TableRow>
                     ))
@@ -429,7 +442,9 @@ function SubmissionDetailDialog({
             <div className='mt-2 flex gap-2'>
               <Select
                 value={newStatus}
-                onValueChange={(value) => setNewStatus(value as any)}
+                onValueChange={(value) =>
+                  setNewStatus(value as Submission['status'])
+                }
               >
                 <SelectTrigger className='h-10 w-[200px] rounded-xl'>
                   <SelectValue />

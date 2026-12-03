@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Copy, Eye } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -35,11 +36,19 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
-import { applicationsApi, challengesApi, ChallengeApplication } from './api'
+import {
+  applicationsApi,
+  challengesApi,
+  getApiErrorMessage,
+  type ChallengeApplication,
+} from './api'
 import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
+import { APPLICATION_STATUS_OPTIONS } from './components/challenge-filter-options'
+import { ChallengeFilters } from './components/challenge-filters'
+import { RowActionsMenu, type RowAction } from './components/row-actions-menu'
 
 export function ApplicationsPage() {
   const queryClient = useQueryClient()
@@ -67,6 +76,51 @@ export function ApplicationsPage() {
     queryFn: () => challengesApi.getAll(),
   })
 
+  const { data: categories } = useQuery({
+    queryKey: ['professional-categories'],
+    queryFn: () => challengesApi.getCategories(),
+  })
+
+  const getCategoryName = (application: ChallengeApplication) => {
+    if (!application.challenge_category) return 'General'
+    const category =
+      categories?.find(
+        (c) => c.id === application.challenge_category?.professional_category_id
+      ) ||
+      application.challenge?.categories?.find(
+        (c) =>
+          c.professional_category_id ===
+          application.challenge_category?.professional_category_id
+      )
+    return category
+      ? 'category_name' in category
+        ? category.category_name
+        : 'Unknown category'
+      : 'Unknown category'
+  }
+
+  const handleCopyReference = async (reference: string) => {
+    try {
+      await navigator.clipboard.writeText(reference)
+      toast.success('Reference copied')
+    } catch {
+      toast.error('Failed to copy reference')
+    }
+  }
+
+  const getRowActions = (application: ChallengeApplication): RowAction[] => [
+    {
+      label: 'Review application',
+      icon: Eye,
+      onSelect: () => setSelectedApplication(application),
+    },
+    {
+      label: 'Copy reference',
+      icon: Copy,
+      onSelect: () => handleCopyReference(application.reference_number),
+    },
+  ]
+
   const updateStatusMutation = useMutation({
     mutationFn: ({
       id,
@@ -81,8 +135,8 @@ export function ApplicationsPage() {
       queryClient.invalidateQueries({ queryKey: ['applications'] })
       toast.success('Application status updated')
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to update status')
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to update status'))
     },
   })
 
@@ -100,8 +154,8 @@ export function ApplicationsPage() {
       queryClient.invalidateQueries({ queryKey: ['applications'] })
       toast.success('Note added')
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to add note')
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to add note'))
     },
   })
 
@@ -149,42 +203,41 @@ export function ApplicationsPage() {
                   View and manage applications across all challenges
                 </CardDescription>
               </div>
-              <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
-                <Input
-                  placeholder='Search by name, email, username, or reference...'
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className='h-10 w-full rounded-xl sm:w-[280px]'
+              <div className='w-full lg:w-auto lg:max-w-3xl'>
+                <ChallengeFilters
+                  challenges={challenges}
+                  challengeId={challengeFilter}
+                  onChallengeIdChange={setChallengeFilter}
+                  search={
+                    <Input
+                      placeholder='Search by name, email, username, or reference...'
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className='h-10 w-full rounded-xl'
+                    />
+                  }
+                  extraFilters={
+                    <Select
+                      value={statusFilter}
+                      onValueChange={setStatusFilter}
+                    >
+                      <SelectTrigger
+                        aria-label='Filter by application status'
+                        className='h-10 w-full rounded-xl sm:w-[190px]'
+                      >
+                        <SelectValue placeholder='Application status' />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='all'>All application statuses</SelectItem>
+                        {APPLICATION_STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  }
                 />
-                <Select
-                  value={challengeFilter}
-                  onValueChange={setChallengeFilter}
-                >
-                  <SelectTrigger className='h-10 w-full rounded-xl sm:w-[200px]'>
-                    <SelectValue placeholder='Filter by challenge' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Challenges</SelectItem>
-                    {challenges?.map((challenge) => (
-                      <SelectItem key={challenge.id} value={challenge.id}>
-                        {challenge.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className='h-10 w-full rounded-xl sm:w-[180px]'>
-                    <SelectValue placeholder='Filter by status' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Status</SelectItem>
-                    <SelectItem value='PENDING'>Pending</SelectItem>
-                    <SelectItem value='UNDER_REVIEW'>Under Review</SelectItem>
-                    <SelectItem value='APPROVED'>Approved</SelectItem>
-                    <SelectItem value='REJECTED'>Rejected</SelectItem>
-                    <SelectItem value='WITHDRAWN'>Withdrawn</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
             </div>
           </CardHeader>
@@ -255,9 +308,7 @@ export function ApplicationsPage() {
                           {application.challenge?.title}
                         </TableCell>
                         <TableCell className='bg-background group-hover/row:bg-muted'>
-                          {application.challenge_category
-                            ? 'Selected'
-                            : 'General'}
+                          {getCategoryName(application)}
                         </TableCell>
                         <TableCell className='bg-background group-hover/row:bg-muted'>
                           {getStatusBadge(application.status)}
@@ -281,14 +332,7 @@ export function ApplicationsPage() {
                           ).toLocaleDateString()}
                         </TableCell>
                         <TableCell className='bg-background group-hover/row:bg-muted'>
-                          <Button
-                            size='sm'
-                            variant='outline'
-                            className='h-8 rounded-lg'
-                            onClick={() => setSelectedApplication(application)}
-                          >
-                            Review
-                          </Button>
+                          <RowActionsMenu actions={getRowActions(application)} />
                         </TableCell>
                       </TableRow>
                     ))
@@ -489,7 +533,9 @@ function ApplicationDetailDialog({
             <div className='mt-2 flex gap-2'>
               <Select
                 value={newStatus}
-                onValueChange={(value) => setNewStatus(value as any)}
+                onValueChange={(value) =>
+                  setNewStatus(value as ChallengeApplication['status'])
+                }
               >
                 <SelectTrigger className='h-10 w-[200px] rounded-xl'>
                   <SelectValue />

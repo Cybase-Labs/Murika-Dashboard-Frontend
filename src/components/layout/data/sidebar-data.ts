@@ -163,6 +163,11 @@ export const sidebarData: SidebarData = {
               icon: TrophyIcon,
             },
             {
+              title: 'Home Hero Config',
+              url: '/challenges/home-hero',
+              icon: Palette,
+            },
+            {
               title: 'About Hero Config',
               url: '/challenges/about-hero',
               icon: Palette,

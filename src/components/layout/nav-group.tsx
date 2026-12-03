@@ -136,6 +136,7 @@ function SidebarMenuCollapsible({
                 key={subItem.title}
                 item={subItem}
                 href={href}
+                siblings={item.items.map((sibling) => sibling.url)}
                 onNavigate={() => setOpenMobile(false)}
               />
             ))}
@@ -149,16 +150,21 @@ function SidebarMenuCollapsible({
 function SidebarMenuSubEntry({
   item,
   href,
+  siblings,
   onNavigate,
 }: {
   item: NavItem
   href: string
+  siblings?: Array<string | undefined>
   onNavigate: () => void
 }) {
   if (!item.items) {
     return (
       <SidebarMenuSubItem>
-        <SidebarMenuSubButton asChild isActive={checkIsActive(href, item)}>
+        <SidebarMenuSubButton
+          asChild
+          isActive={checkIsActive(href, item, false, true, siblings)}
+        >
           <Link to={item.url} onClick={onNavigate}>
             {item.icon && (
               <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />
@@ -177,6 +183,7 @@ function SidebarMenuSubEntry({
     <SidebarNestedCollapsibleEntry
       item={item}
       href={href}
+      siblings={siblings}
       onNavigate={onNavigate}
     />
   )
@@ -185,13 +192,18 @@ function SidebarMenuSubEntry({
 function SidebarNestedCollapsibleEntry({
   item,
   href,
+  siblings,
   onNavigate,
 }: {
   item: NavCollapsible
   href: string
+  siblings?: Array<string | undefined>
   onNavigate: () => void
 }) {
-  const hasActiveChild = item.items.some((child) => checkIsActive(href, child))
+  const childUrls = item.items.map((child) => child.url)
+  const hasActiveChild = item.items.some((child) =>
+    checkIsActive(href, child, false, true, childUrls)
+  )
   const [manualOpen, setManualOpen] = useState<{
     href: string
     open: boolean
@@ -279,7 +291,7 @@ function SidebarNestedCollapsibleEntry({
           <div className='relative flex items-center'>
             <SidebarMenuSubButton
               asChild
-              isActive={checkIsActive(href, item, false, false)}
+              isActive={checkIsActive(href, item, false, false, siblings)}
               className='pe-10'
             >
               <Link to={item.url} onClick={onNavigate}>
@@ -304,7 +316,10 @@ function SidebarNestedCollapsibleEntry({
           </div>
         ) : (
           <CollapsibleTrigger asChild>
-            <SidebarMenuSubButton asChild isActive={checkIsActive(href, item)}>
+            <SidebarMenuSubButton
+              asChild
+              isActive={checkIsActive(href, item, false, true, siblings)}
+            >
               <button type='button'>
                 {item.icon && (
                   <item.icon className='h-4.5! w-4.5! shrink-0 text-sidebar-foreground' />
@@ -325,6 +340,7 @@ function SidebarNestedCollapsibleEntry({
                 key={child.title}
                 item={child}
                 href={href}
+                siblings={childUrls}
                 onNavigate={onNavigate}
               />
             ))}
@@ -362,7 +378,12 @@ function SidebarMenuCollapsedDropdown({
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           {item.items.map((sub) => (
-            <CollapsedDropdownEntry key={sub.title} item={sub} href={href} />
+            <CollapsedDropdownEntry
+              key={sub.title}
+              item={sub}
+              href={href}
+              siblings={item.items.map((sibling) => sibling.url)}
+            />
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -373,16 +394,22 @@ function SidebarMenuCollapsedDropdown({
 function CollapsedDropdownEntry({
   item,
   href,
+  siblings,
 }: {
   item: NavItem
   href: string
+  siblings?: Array<string | undefined>
 }) {
   if (!item.items) {
     return (
       <DropdownMenuItem asChild>
         <Link
           to={item.url}
-          className={`${checkIsActive(href, item) ? 'bg-secondary' : ''}`}
+          className={`${
+            checkIsActive(href, item, false, true, siblings)
+              ? 'bg-secondary'
+              : ''
+          }`}
         >
           {item.icon && <item.icon className='h-5! w-5!' />}
           <span className='max-w-52 text-wrap'>{item.title}</span>
@@ -406,7 +433,12 @@ function CollapsedDropdownEntry({
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
         {item.items.map((child) => (
-          <CollapsedDropdownEntry key={child.title} item={child} href={href} />
+          <CollapsedDropdownEntry
+            key={child.title}
+            item={child}
+            href={href}
+            siblings={item.items.map((sibling) => sibling.url)}
+          />
         ))}
       </DropdownMenuSubContent>
     </DropdownMenuSub>
@@ -417,7 +449,8 @@ function checkIsActive(
   href: string,
   item: NavItem,
   mainNav = false,
-  includeChildren = true
+  includeChildren = true,
+  siblings: Array<string | undefined> = []
 ): boolean {
   const currentPath = href.split('?')[0]
   const itemPath = item.url?.split('?')[0]
@@ -441,12 +474,28 @@ function checkIsActive(
     currentPath === itemPath &&
     (currentSearch.get('tab') ?? 'home') === 'campaigns' &&
     (currentSearch.get('page') ?? 'overview') !== 'templates'
+  // A server-side/query-level nav entry can be a prefix of its siblings
+  // (e.g. /challenges and /challenges/applications). Only treat it as a
+  // prefix match when no more specific sibling route exists.
+  const hasDeeperSiblingRoute =
+    !!itemPath &&
+    siblings.some((url) => {
+      const siblingPath = url?.split('?')[0]
+      return (
+        !!siblingPath &&
+        siblingPath !== itemPath &&
+        siblingPath.startsWith(itemPath + '/')
+      )
+    })
 
   return (
     href === item.url || // /endpint?search=param
     isCampaignsWorkspaceLink || // keep Campaigns active across its workflow, except Templates
     (currentPath === itemPath && queryMatches) || // endpoint and any query-specific nav state
-    (itemPath !== '/payments' && href.startsWith(item.url + '/')) || // /endpoint/sub
+    (!hasDeeperSiblingRoute &&
+      itemPath !== '/payments' &&
+      !!item.url &&
+      href.startsWith(item.url + '/')) || // /endpoint/sub
     (includeChildren &&
       !!item?.items?.some((child) => checkIsActive(href, child))) || // if child nav is active
     (mainNav &&
