@@ -43,13 +43,12 @@ type TemplateLibraryProps = {
   onGetTemplate: (id: string) => Promise<EmailTemplate | null>
   onSendTemplateTest?: (
     template: Omit<EmailTemplate, 'id'>,
-    email: string
+    emails: string[]
   ) => Promise<void>
   onBack: () => void
   loading?: boolean
   error?: boolean
   mutating?: boolean
-  testing?: boolean
 }
 
 function TemplateCard({
@@ -151,7 +150,6 @@ export function TemplateLibrary({
   loading = false,
   error = false,
   mutating = false,
-  testing = false,
 }: TemplateLibraryProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [previewTemplate, setPreviewTemplate] = useState<EmailTemplate | null>(
@@ -240,7 +238,6 @@ export function TemplateLibrary({
       <TemplateBuilder
         template={editorTemplate}
         saving={mutating}
-        testing={testing}
         onCancel={() => {
           if (editingCampaignDesign) {
             onBack()
