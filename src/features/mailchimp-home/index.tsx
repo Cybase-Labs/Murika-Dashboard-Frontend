@@ -1224,20 +1224,26 @@ export function MailchimpHome() {
   const testMutation = useMutation({
     mutationFn: async ({
       campaign,
-      email,
+      emails,
     }: {
       campaign: Campaign
-      email: string
+      emails: string[]
     }) => {
       await updateCampaignApi(campaign.id, toUpdateCampaignDto(campaign))
-      return sendCampaignTest(campaign.id, { email })
+      for (const email of emails) {
+        await sendCampaignTest(campaign.id, { email })
+      }
     },
     onSuccess: async (_result, variables) => {
       clearCampaignOverride(variables.campaign.id)
       await queryClient.invalidateQueries({
         queryKey: campaignDetailQueryKey(variables.campaign.id),
       })
-      toast.success(`Test email sent to ${variables.email}`)
+      toast.success(
+        variables.emails.length === 1
+          ? `Test email sent to ${variables.emails[0]}`
+          : `Test email sent to ${variables.emails.length} recipients`
+      )
     },
     onError: () => toast.error('Test email could not be sent'),
   })
@@ -1709,10 +1715,10 @@ export function MailchimpHome() {
                   kind: 'schedule',
                 })
               }
-              onSendTest={(email) =>
-                testMutation.mutate({
+              onSendTest={(emails) =>
+                testMutation.mutateAsync({
                   campaign: getCurrentCampaign(selectedCampaign),
-                  email,
+                  emails,
                 })
               }
               onChooseTemplate={() =>
@@ -1748,14 +1754,13 @@ export function MailchimpHome() {
                 deleteTemplateMutation.isPending ||
                 saveMutation.isPending
               }
-              testing={testMutation.isPending}
               onUseTemplate={selectedCampaign ? applyTemplate : undefined}
               onSendTemplateTest={
                 selectedCampaign
-                  ? async (template, email) => {
+                  ? async (template, emails) => {
                       const campaign = getCurrentCampaign(selectedCampaign)
                       await testMutation.mutateAsync({
-                        email,
+                        emails,
                         campaign: {
                           ...campaign,
                           subject: campaign.subject.trim() || template.name,

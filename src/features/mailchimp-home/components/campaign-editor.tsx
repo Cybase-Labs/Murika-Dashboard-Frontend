@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useQueries } from '@tanstack/react-query'
 import {
   ArrowLeft,
   CalendarClock,
@@ -22,7 +23,7 @@ import {
   Settings2,
   UsersRound,
 } from 'lucide-react'
-import type { AudienceTag } from '@/api/contact-list'
+import { contactListApi, type AudienceTag } from '@/api/contact-list'
 import type { MarketingContactDTO } from '@/api/types/campaigns'
 import { cn } from '@/lib/utils'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -44,7 +45,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -52,6 +52,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { Campaign, CampaignAudience } from '../types'
 import { TemplateDocumentPreview } from './template-builder'
+import { TestEmailForm } from './test-email-form'
 
 type CampaignEditorProps = {
   campaign: Campaign
@@ -74,7 +75,7 @@ type CampaignEditorProps = {
   onSave: () => void
   onSend: () => void
   onSchedule: () => void
-  onSendTest: (email: string) => void
+  onSendTest: (emails: string[]) => Promise<void>
   onChooseTemplate: () => void
   onBack: () => void
   onOpenSettings: () => void
@@ -295,7 +296,6 @@ export function CampaignEditor({
 }: CampaignEditorProps) {
   const [openSection, setOpenSection] = useState<EditorSectionKey | null>(null)
   const [testDialogOpen, setTestDialogOpen] = useState(false)
-  const [testEmail, setTestEmail] = useState('')
   const [campaignNameDraft, setCampaignNameDraft] = useState({
     campaignId: campaign.id,
     value: campaign.name,
@@ -330,6 +330,62 @@ export function CampaignEditor({
   const selectedContactIds = campaign.targeting?.contactIds ?? []
   const selectedTagIds = campaign.targeting?.tagIds ?? []
   const excludedTagIds = campaign.targeting?.excludeTagIds ?? []
+
+  const tagContactQueries = useQueries({
+    queries: [...selectedTagIds, ...excludedTagIds].map((tagId) => ({
+      queryKey: ['contact-list', 'tag', tagId, 'contacts'],
+      queryFn: ({ signal }) => contactListApi.tagContacts(tagId, signal),
+    })),
+  })
+  const includedTagQueries = tagContactQueries.slice(0, selectedTagIds.length)
+  const excludedTagQueries = tagContactQueries.slice(selectedTagIds.length)
+  const recipientsLoading = tagContactQueries.some((query) => query.isLoading)
+  const recipientsError = tagContactQueries.some((query) => query.isError)
+  const recipientEntries = (() => {
+    const excludedEmails = new Set(
+      excludedTagQueries
+        .flatMap((query) => query.data ?? [])
+        .map((contact) => contact.email.trim().toLowerCase())
+        .filter(Boolean)
+    )
+    const entries = new Map<string, { name: string; email: string }>()
+    const addRecipient = (name: string, email: string) => {
+      const key = email.trim().toLowerCase()
+      if (!key || excludedEmails.has(key) || entries.has(key)) return
+      entries.set(key, {
+        name: name.trim() || email.trim(),
+        email: email.trim(),
+      })
+    }
+    selectedContactIds.forEach((id) => {
+      const contact = contacts.find((item) => item.id === id)
+      if (!contact?.email) return
+      const name =
+        contact.fullName ||
+        [contact.firstName, contact.lastName].filter(Boolean).join(' ')
+      addRecipient(name || '', contact.email)
+    })
+    includedTagQueries.forEach((query) => {
+      ;(query.data ?? []).forEach((contact) => {
+        addRecipient(
+          [contact.first, contact.last].filter(Boolean).join(' '),
+          contact.email
+        )
+      })
+    })
+    return [...entries.values()].sort((a, b) => a.name.localeCompare(b.name))
+  })()
+  const unresolvedSelectedCount = selectedContactIds.reduce(
+    (count, id) =>
+      contacts.some((contact) => contact.id === id) ? count : count + 1,
+    0
+  )
+  const recipientCount = recipientEntries.length + unresolvedSelectedCount
+  const hasAudienceSelection =
+    selectedContactIds.length > 0 || selectedTagIds.length > 0
+  const recipientCountLabel = `${recipientCount.toLocaleString()} recipient${
+    recipientCount === 1 ? '' : 's'
+  }`
   const selectedContact =
     selectedContactIds.length === 1
       ? contacts.find((contact) => contact.id === selectedContactIds[0])
@@ -669,7 +725,9 @@ export function CampaignEditor({
                   icon={<UsersRound className='size-4' />}
                   summary={
                     audienceComplete
-                      ? displayedAudienceName
+                      ? recipientsLoading
+                        ? displayedAudienceName
+                        : `${displayedAudienceName} · ${recipientCountLabel}`
                       : 'Choose recipients'
                   }
                 >
@@ -693,10 +751,21 @@ export function CampaignEditor({
                           }}
                           className='flex h-10 w-full items-center justify-between rounded-md border border-slate-300 bg-white px-3 text-left text-sm font-medium text-slate-700 shadow-none transition-colors focus:ring-2 focus:ring-slate-400/40 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100'
                         >
-                          <span>{displayedAudienceName}</span>
+                          <span className='flex min-w-0 items-center gap-2'>
+                            <span className='truncate'>
+                              {displayedAudienceName}
+                            </span>
+                            {hasAudienceSelection && (
+                              <span className='shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300'>
+                                {recipientsLoading
+                                  ? 'Loading…'
+                                  : recipientCountLabel}
+                              </span>
+                            )}
+                          </span>
                           <ChevronDown
                             className={cn(
-                              'size-4 text-slate-500 transition-transform',
+                              'size-4 shrink-0 text-slate-500 transition-transform',
                               sendToDropdownOpen && 'rotate-180'
                             )}
                             aria-hidden='true'
@@ -1083,6 +1152,88 @@ export function CampaignEditor({
                         )}
                       </div>
                     </div>
+
+                    {hasAudienceSelection && (
+                      <div className='overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700'>
+                        <div className='flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/60 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/40'>
+                          <span className='flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200'>
+                            <UsersRound
+                              className='size-4 text-slate-400'
+                              aria-hidden='true'
+                            />
+                            Recipients
+                          </span>
+                          {recipientsLoading ? (
+                            <span className='text-xs text-slate-500'>
+                              Loading…
+                            </span>
+                          ) : recipientsError ? (
+                            <span className='text-xs text-red-600 dark:text-red-400'>
+                              Unable to load contacts
+                            </span>
+                          ) : (
+                            <span className='rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300'>
+                              {recipientCountLabel}
+                            </span>
+                          )}
+                        </div>
+                        <div className='max-h-64 overflow-auto'>
+                          {recipientsLoading ? (
+                            <p
+                              role='status'
+                              className='px-4 py-4 text-sm text-slate-500 dark:text-slate-400'
+                            >
+                              Loading recipients…
+                            </p>
+                          ) : recipientEntries.length > 0 ||
+                            unresolvedSelectedCount > 0 ? (
+                            <ul className='divide-y divide-slate-100 dark:divide-slate-800'>
+                              {recipientEntries.map((recipient) => (
+                                <li
+                                  key={recipient.email}
+                                  className='flex items-center gap-3 px-4 py-2.5'
+                                >
+                                  <span className='flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300'>
+                                    {recipient.name.slice(0, 1).toUpperCase()}
+                                  </span>
+                                  <span className='min-w-0 flex-1'>
+                                    <span className='block truncate text-sm font-medium text-slate-700 dark:text-slate-200'>
+                                      {recipient.name}
+                                    </span>
+                                    {recipient.name.toLowerCase() !==
+                                      recipient.email.toLowerCase() && (
+                                      <span className='block truncate text-xs text-slate-400'>
+                                        {recipient.email}
+                                      </span>
+                                    )}
+                                  </span>
+                                </li>
+                              ))}
+                              {unresolvedSelectedCount > 0 && (
+                                <li className='flex items-center gap-3 px-4 py-2.5 text-sm text-slate-500 dark:text-slate-400'>
+                                  <span className='flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300'>
+                                    +{unresolvedSelectedCount}
+                                  </span>
+                                  <span>
+                                    {unresolvedSelectedCount === 1
+                                      ? 'Selected contact not on this page'
+                                      : 'Selected contacts not on this page'}
+                                  </span>
+                                </li>
+                              )}
+                            </ul>
+                          ) : (
+                            <p className='px-4 py-4 text-sm text-slate-500 dark:text-slate-400'>
+                              {recipientsError
+                                ? 'Recipients could not be loaded. Try again in a moment.'
+                                : selectedTagIds.length > 0
+                                  ? 'The selected tags have no contacts yet.'
+                                  : 'No recipients in the current selection.'}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </EditorSection>
 
@@ -1566,42 +1717,15 @@ export function CampaignEditor({
           <DialogHeader>
             <DialogTitle>Send a test email</DialogTitle>
             <DialogDescription>
-              Save the latest campaign content and send a preview to one email
-              address.
+              Save the latest campaign content and send previews to the
+              addresses below.
             </DialogDescription>
           </DialogHeader>
-          <div className='space-y-2'>
-            <Label htmlFor='campaign-test-email'>Email address</Label>
-            <Input
-              id='campaign-test-email'
-              type='email'
-              value={testEmail}
-              onChange={(event) => setTestEmail(event.target.value)}
-              placeholder='you@example.com'
-              autoFocus
-            />
-          </div>
-          <DialogFooter>
-            <Button
-              type='button'
-              variant='outline'
-              onClick={() => setTestDialogOpen(false)}
-              disabled={testing}
-            >
-              Cancel
-            </Button>
-            <Button
-              type='button'
-              disabled={testing || !isValidEmail(testEmail)}
-              onClick={() => {
-                onSendTest(testEmail.trim())
-                setTestDialogOpen(false)
-              }}
-            >
-              {testing && <LoaderCircle className='animate-spin' />}
-              Send test
-            </Button>
-          </DialogFooter>
+          <TestEmailForm
+            emailTitle={campaign.subject || campaign.name}
+            onSend={onSendTest}
+            onClose={() => setTestDialogOpen(false)}
+          />
         </DialogContent>
       </Dialog>
     </div>

@@ -52,16 +52,16 @@ import type {
   EmailTemplateBlock,
   EmailTextStyle,
 } from '../types'
+import { TestEmailForm } from './test-email-form'
 
 type TemplateDraft = Omit<EmailTemplate, 'id'>
 
 type TemplateBuilderProps = {
   template?: EmailTemplate | null
   saving?: boolean
-  testing?: boolean
   onCancel: () => void
   onSave: (template: TemplateDraft) => Promise<void>
-  onSendTest?: (template: TemplateDraft, email: string) => Promise<void>
+  onSendTest?: (template: TemplateDraft, emails: string[]) => Promise<void>
 }
 
 const blockOptions = [
@@ -81,10 +81,6 @@ function safeLink(value: string) {
   } catch {
     return '#'
   }
-}
-
-function isEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
 }
 
 function textStyleCss(style: EmailTextStyle): CSSProperties {
@@ -264,7 +260,6 @@ export function TemplateDocumentPreview({
 export function TemplateBuilder({
   template,
   saving = false,
-  testing = false,
   onCancel,
   onSave,
   onSendTest,
@@ -281,7 +276,6 @@ export function TemplateBuilder({
   const [uploadingId, setUploadingId] = useState<string | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
   const [testOpen, setTestOpen] = useState(false)
-  const [testEmail, setTestEmail] = useState('')
   const resizeRef = useRef<{
     blockId: string
     startX: number
@@ -475,16 +469,6 @@ export function TemplateBuilder({
   async function saveTemplate() {
     if (!validateDraft()) return
     await onSave(buildDraft())
-  }
-
-  async function sendTest() {
-    if (!validateDraft() || !isEmail(testEmail)) return
-    if (!onSendTest) {
-      toast.error('Open the template from a campaign to send a test email')
-      return
-    }
-    await onSendTest(buildDraft(), testEmail.trim())
-    setTestOpen(false)
   }
 
   function removeBlock(id: string) {
@@ -1169,7 +1153,7 @@ export function TemplateBuilder({
                   Send a test email
                 </h2>
                 <p className='mt-1 text-sm text-muted-foreground'>
-                  Send the current email design to one address.
+                  Send the current email design to one or more addresses.
                 </p>
               </div>
               <Button
@@ -1182,44 +1166,25 @@ export function TemplateBuilder({
                 <span className='sr-only'>Close</span>
               </Button>
             </div>
-            <div className='mt-5 space-y-1.5'>
-              <Label htmlFor='template-test-email'>Email address</Label>
-              <Input
-                id='template-test-email'
-                type='email'
-                value={testEmail}
-                autoFocus
-                onChange={(event) => setTestEmail(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && isEmail(testEmail)) {
-                    void sendTest()
-                  }
-                }}
-                disabled={!onSendTest}
+            <div className='mt-5'>
+              <TestEmailForm
+                emailTitle={name.trim()}
+                onSend={
+                  onSendTest
+                    ? async (emails) => {
+                        if (!validateDraft()) return
+                        await onSendTest(buildDraft(), emails)
+                        setTestOpen(false)
+                      }
+                    : undefined
+                }
+                onClose={() => setTestOpen(false)}
+                disabledMessage={
+                  onSendTest
+                    ? undefined
+                    : 'Open this template from a campaign to send it. The Murika API currently provides test sending for campaigns only.'
+                }
               />
-              {!onSendTest && (
-                <p className='text-sm text-muted-foreground'>
-                  Open this template from a campaign to send it. The Murika API
-                  currently provides test sending for campaigns only.
-                </p>
-              )}
-            </div>
-            <div className='mt-6 flex justify-end gap-2'>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setTestOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type='button'
-                disabled={testing || !onSendTest || !isEmail(testEmail)}
-                onClick={() => void sendTest()}
-              >
-                {testing && <LoaderCircle className='animate-spin' />}
-                Send test
-              </Button>
             </div>
           </div>
         </div>
