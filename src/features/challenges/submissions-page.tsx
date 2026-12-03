@@ -2,8 +2,12 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Copy, Eye } from 'lucide-react'
 import { toast } from 'sonner'
-import { apiClient } from '@/api/client'
-import { challengesApi, getApiErrorMessage } from './api'
+import {
+  challengesApi,
+  getApiErrorMessage,
+  submissionsApi,
+  type SubmissionWithDetails,
+} from './api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -45,40 +49,7 @@ import { SUBMISSION_STATUS_OPTIONS } from './components/challenge-filter-options
 import { ChallengeFilters } from './components/challenge-filters'
 import { RowActionsMenu, type RowAction } from './components/row-actions-menu'
 
-interface Submission {
-  id: string
-  challenge_id: string
-  application_id: string
-  user_id: string
-  title: string
-  description: string | null
-  status:
-    | 'DRAFT'
-    | 'SUBMITTED'
-    | 'UNDER_REVIEW'
-    | 'EVALUATED'
-    | 'AWARDED'
-    | 'NOT_AWARDED'
-  created_at: string
-  updated_at: string
-  submitted_at: string | null
-  challenge: {
-    id: string
-    title: string
-  }
-  application: {
-    id: string
-    applicant_full_name: string
-    applicant_email: string
-  }
-  attachments: Array<{
-    id: string
-    file_name: string
-    file_url: string | null
-    file_type: string
-    file_size: number | null
-  }>
-}
+type Submission = SubmissionWithDetails
 
 export function SubmissionsPage() {
   const queryClient = useQueryClient()
@@ -94,15 +65,11 @@ export function SubmissionsPage() {
     error: submissionsError,
   } = useQuery({
     queryKey: ['submissions', challengeFilter, statusFilter],
-    queryFn: async () => {
-      const params: Record<string, string> = {}
-      if (challengeFilter !== 'all') params.challenge_id = challengeFilter
-      if (statusFilter !== 'all') params.status = statusFilter
-      const response = await apiClient.get(`/v1/challenges/submissions`, {
-        params,
-      })
-      return response.data
-    },
+    queryFn: () =>
+      submissionsApi.getAll({
+        challenge_id: challengeFilter === 'all' ? undefined : challengeFilter,
+        status: statusFilter === 'all' ? undefined : statusFilter,
+      }),
   })
 
   const { data: challenges } = useQuery({
@@ -132,9 +99,7 @@ export function SubmissionsPage() {
 
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) =>
-      apiClient.put(`/v1/challenges/submissions/${id}/status`, {
-        status,
-      }),
+      submissionsApi.updateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['submissions'] })
       toast.success('Submission status updated')
@@ -428,6 +393,31 @@ function SubmissionDetailDialog({
                         View
                       </a>
                     )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Status History */}
+          {submission.status_history && submission.status_history.length > 0 && (
+            <div>
+              <Label className='text-sm font-medium text-muted-foreground'>
+                Status History
+              </Label>
+              <div className='mt-2 space-y-2'>
+                {submission.status_history.map((history) => (
+                  <div
+                    key={history.id}
+                    className='border-l-2 border-border pl-3 text-sm'
+                  >
+                    <div className='font-medium'>
+                      {history.previous_status} → {history.new_status}
+                    </div>
+                    <div className='text-muted-foreground'>
+                      {new Date(history.created_at).toLocaleString()}
+                      {history.reason && ` • ${history.reason}`}
+                    </div>
                   </div>
                 ))}
               </div>

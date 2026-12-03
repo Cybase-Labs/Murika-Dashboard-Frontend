@@ -2,8 +2,12 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Globe, Lock } from 'lucide-react'
 import { toast } from 'sonner'
-import { apiClient } from '@/api/client'
-import { challengesApi, getApiErrorMessage } from './api'
+import {
+  awardsApi,
+  challengesApi,
+  getApiErrorMessage,
+  type AwardWithDetails,
+} from './api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -47,25 +51,7 @@ import { AWARD_PUBLICATION_OPTIONS } from './components/challenge-filter-options
 import { ChallengeFilters } from './components/challenge-filters'
 import { RowActionsMenu, type RowAction } from './components/row-actions-menu'
 
-interface Award {
-  id: string
-  challenge_id: string
-  recipient_user_id: string | null
-  submission_id: string | null
-  title: string
-  description: string | null
-  prize_amount: number | null
-  prize_currency: string | null
-  display_order: number
-  is_published: boolean
-  created_at: string
-  updated_at: string
-  published_at: string | null
-  challenge: {
-    id: string
-    title: string
-  }
-}
+type Award = AwardWithDetails
 
 export function AwardsPage() {
   const queryClient = useQueryClient()
@@ -80,14 +66,10 @@ export function AwardsPage() {
     error: awardsError,
   } = useQuery({
     queryKey: ['awards', challengeFilter],
-    queryFn: async () => {
-      const params: Record<string, string> = {}
-      if (challengeFilter !== 'all') params.challenge_id = challengeFilter
-      const response = await apiClient.get(`/v1/challenges/awards`, {
-        params,
-      })
-      return response.data
-    },
+    queryFn: () =>
+      awardsApi.getAll({
+        challenge_id: challengeFilter === 'all' ? undefined : challengeFilter,
+      }),
   })
 
   const { data: challenges } = useQuery({
@@ -96,8 +78,7 @@ export function AwardsPage() {
   })
 
   const createMutation = useMutation({
-    mutationFn: (data: Partial<Award>) =>
-      apiClient.post(`/v1/challenges/awards`, data),
+    mutationFn: (data: Partial<Award>) => awardsApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['awards'] })
       setIsCreateOpen(false)
@@ -110,9 +91,7 @@ export function AwardsPage() {
 
   const publishMutation = useMutation({
     mutationFn: ({ id, isPublished }: { id: string; isPublished: boolean }) =>
-      apiClient.put(`/v1/challenges/awards/${id}/publish`, {
-        is_published: isPublished,
-      }),
+      awardsApi.updatePublication(id, isPublished),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['awards'] })
       toast.success('Award publication status updated')

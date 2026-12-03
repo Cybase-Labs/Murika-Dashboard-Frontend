@@ -67,6 +67,27 @@ export function clipTextEllipsis(text: string, maxLength: number) {
   return text.slice(0, maxLength) + '...'
 }
 
+const PUBLIC_PROFILE_TYPE_PATHS: Record<string, string> = {
+  CREATIVE_ARTIST: 'creative',
+  CREATIVE_SUPPORTER: 'creative-supporter',
+  CLIENT: 'client',
+  CREATIVE_HUB: 'hub',
+}
+
+export function getPublicProfileUrl(
+  username?: string | null,
+  userType?: string | null,
+  locale = 'en'
+) {
+  if (!username) return ''
+  const profilePath =
+    PUBLIC_PROFILE_TYPE_PATHS[(userType || '').toUpperCase()] || 'creative'
+  const appUrl = (
+    import.meta.env.VITE_PUBLIC_API_APP_URL || 'https://murika.rw'
+  ).replace(/\/+$/, '')
+  return `${appUrl}/${locale}/${profilePath}/${encodeURIComponent(username)}`
+}
+
 export function formatEnumValue(value: string) {
   if(!value) return ''
   return value
