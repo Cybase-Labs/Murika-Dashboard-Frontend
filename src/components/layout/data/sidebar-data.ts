@@ -167,12 +167,6 @@ export const sidebarData: SidebarData = {
               url: '/challenges/home-hero',
               icon: Palette,
             },
-            // About Hero Config disabled for now — only the Home hero section is used
-            // {
-            //   title: 'About Hero Config',
-            //   url: '/challenges/about-hero',
-            //   icon: Palette,
-            // },
           ],
         },
         {

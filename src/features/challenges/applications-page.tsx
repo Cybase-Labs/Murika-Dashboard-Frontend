@@ -87,21 +87,18 @@ export function ApplicationsPage() {
   })
 
   const getCategoryName = (application: ChallengeApplication) => {
-    if (!application.challenge_category) return 'General'
-    const category =
-      categories?.find(
-        (c) => c.id === application.challenge_category?.professional_category_id
-      ) ||
+    const challengeCategory = application.challenge_category
+    if (!challengeCategory) return 'General'
+
+    const professionalCategoryId = challengeCategory.professional_category_id
+    return (
+      challengeCategory.professional_category?.category_name ||
+      categories?.find((c) => c.id === professionalCategoryId)?.category_name ||
       application.challenge?.categories?.find(
-        (c) =>
-          c.professional_category_id ===
-          application.challenge_category?.professional_category_id
-      )
-    return category
-      ? 'category_name' in category
-        ? category.category_name
-        : 'Unknown category'
-      : 'Unknown category'
+        (c) => c.professional_category_id === professionalCategoryId
+      )?.professional_category?.category_name ||
+      'Unknown category'
+    )
   }
 
   const handleCopyReference = async (reference: string) => {

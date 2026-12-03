@@ -62,7 +62,6 @@ import { Route as AuthenticatedChallengesHomeHeroIndexRouteImport } from './rout
 import { Route as AuthenticatedChallengesEvaluationsIndexRouteImport } from './routes/_authenticated/challenges/evaluations/index'
 import { Route as AuthenticatedChallengesAwardsIndexRouteImport } from './routes/_authenticated/challenges/awards/index'
 import { Route as AuthenticatedChallengesApplicationsIndexRouteImport } from './routes/_authenticated/challenges/applications/index'
-import { Route as AuthenticatedChallengesAboutHeroIndexRouteImport } from './routes/_authenticated/challenges/about-hero/index'
 import { Route as AuthenticatedMailchimpDashboardAudienceTagsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/tags'
 import { Route as AuthenticatedMailchimpDashboardAudienceSettingsRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/settings'
 import { Route as AuthenticatedMailchimpDashboardAudienceImportRouteImport } from './routes/_authenticated/mailchimp-dashboard/audience/import'
@@ -377,12 +376,6 @@ const AuthenticatedChallengesApplicationsIndexRoute =
     path: '/challenges/applications/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedChallengesAboutHeroIndexRoute =
-  AuthenticatedChallengesAboutHeroIndexRouteImport.update({
-    id: '/challenges/about-hero/',
-    path: '/challenges/about-hero/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedMailchimpDashboardAudienceTagsRoute =
   AuthenticatedMailchimpDashboardAudienceTagsRouteImport.update({
     id: '/audience/tags',
@@ -502,7 +495,6 @@ export interface FileRoutesByFullPath {
   '/mailchimp-dashboard/audience/import': typeof AuthenticatedMailchimpDashboardAudienceImportRoute
   '/mailchimp-dashboard/audience/settings': typeof AuthenticatedMailchimpDashboardAudienceSettingsRoute
   '/mailchimp-dashboard/audience/tags': typeof AuthenticatedMailchimpDashboardAudienceTagsRoute
-  '/challenges/about-hero': typeof AuthenticatedChallengesAboutHeroIndexRoute
   '/challenges/applications': typeof AuthenticatedChallengesApplicationsIndexRoute
   '/challenges/awards': typeof AuthenticatedChallengesAwardsIndexRoute
   '/challenges/evaluations': typeof AuthenticatedChallengesEvaluationsIndexRoute
@@ -566,7 +558,6 @@ export interface FileRoutesByTo {
   '/mailchimp-dashboard/audience/import': typeof AuthenticatedMailchimpDashboardAudienceImportRoute
   '/mailchimp-dashboard/audience/settings': typeof AuthenticatedMailchimpDashboardAudienceSettingsRoute
   '/mailchimp-dashboard/audience/tags': typeof AuthenticatedMailchimpDashboardAudienceTagsRoute
-  '/challenges/about-hero': typeof AuthenticatedChallengesAboutHeroIndexRoute
   '/challenges/applications': typeof AuthenticatedChallengesApplicationsIndexRoute
   '/challenges/awards': typeof AuthenticatedChallengesAwardsIndexRoute
   '/challenges/evaluations': typeof AuthenticatedChallengesEvaluationsIndexRoute
@@ -634,7 +625,6 @@ export interface FileRoutesById {
   '/_authenticated/mailchimp-dashboard/audience/import': typeof AuthenticatedMailchimpDashboardAudienceImportRoute
   '/_authenticated/mailchimp-dashboard/audience/settings': typeof AuthenticatedMailchimpDashboardAudienceSettingsRoute
   '/_authenticated/mailchimp-dashboard/audience/tags': typeof AuthenticatedMailchimpDashboardAudienceTagsRoute
-  '/_authenticated/challenges/about-hero/': typeof AuthenticatedChallengesAboutHeroIndexRoute
   '/_authenticated/challenges/applications/': typeof AuthenticatedChallengesApplicationsIndexRoute
   '/_authenticated/challenges/awards/': typeof AuthenticatedChallengesAwardsIndexRoute
   '/_authenticated/challenges/evaluations/': typeof AuthenticatedChallengesEvaluationsIndexRoute
@@ -702,7 +692,6 @@ export interface FileRouteTypes {
     | '/mailchimp-dashboard/audience/import'
     | '/mailchimp-dashboard/audience/settings'
     | '/mailchimp-dashboard/audience/tags'
-    | '/challenges/about-hero'
     | '/challenges/applications'
     | '/challenges/awards'
     | '/challenges/evaluations'
@@ -766,7 +755,6 @@ export interface FileRouteTypes {
     | '/mailchimp-dashboard/audience/import'
     | '/mailchimp-dashboard/audience/settings'
     | '/mailchimp-dashboard/audience/tags'
-    | '/challenges/about-hero'
     | '/challenges/applications'
     | '/challenges/awards'
     | '/challenges/evaluations'
@@ -833,7 +821,6 @@ export interface FileRouteTypes {
     | '/_authenticated/mailchimp-dashboard/audience/import'
     | '/_authenticated/mailchimp-dashboard/audience/settings'
     | '/_authenticated/mailchimp-dashboard/audience/tags'
-    | '/_authenticated/challenges/about-hero/'
     | '/_authenticated/challenges/applications/'
     | '/_authenticated/challenges/awards/'
     | '/_authenticated/challenges/evaluations/'
@@ -1236,13 +1223,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedChallengesApplicationsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/challenges/about-hero/': {
-      id: '/_authenticated/challenges/about-hero/'
-      path: '/challenges/about-hero'
-      fullPath: '/challenges/about-hero'
-      preLoaderRoute: typeof AuthenticatedChallengesAboutHeroIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/mailchimp-dashboard/audience/tags': {
       id: '/_authenticated/mailchimp-dashboard/audience/tags'
       path: '/audience/tags'
@@ -1426,7 +1406,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedContentResourcesNewResourceRoute: typeof AuthenticatedContentResourcesNewResourceRoute
   AuthenticatedEventsEventIdEditRoute: typeof AuthenticatedEventsEventIdEditRoute
   AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute: typeof AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute
-  AuthenticatedChallengesAboutHeroIndexRoute: typeof AuthenticatedChallengesAboutHeroIndexRoute
   AuthenticatedChallengesApplicationsIndexRoute: typeof AuthenticatedChallengesApplicationsIndexRoute
   AuthenticatedChallengesAwardsIndexRoute: typeof AuthenticatedChallengesAwardsIndexRoute
   AuthenticatedChallengesEvaluationsIndexRoute: typeof AuthenticatedChallengesEvaluationsIndexRoute
@@ -1473,8 +1452,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEventsEventIdEditRoute: AuthenticatedEventsEventIdEditRoute,
   AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute:
     AuthenticatedJobsMarketplaceOpportunityIdApplicationsRoute,
-  AuthenticatedChallengesAboutHeroIndexRoute:
-    AuthenticatedChallengesAboutHeroIndexRoute,
   AuthenticatedChallengesApplicationsIndexRoute:
     AuthenticatedChallengesApplicationsIndexRoute,
   AuthenticatedChallengesAwardsIndexRoute:
