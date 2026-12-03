@@ -106,6 +106,12 @@ export interface CampaignDTO extends Record<string, unknown> {
   templateId?: string | null
   tracking?: CampaignTrackingDTO | null
   recipientCount?: number
+  analytics?: {
+    recipients?: number
+    sent?: number
+    delivered?: number
+    failed?: number
+  }
   createdAt?: string
   updatedAt?: string
   scheduledAt?: string | null
@@ -180,6 +186,39 @@ export interface CampaignRecipientPreviewDTO extends Record<string, unknown> {
   targetingExcluded?: number
   unverifiedEmailExcluded?: number
 }
+
+/** Row returned by GET /marketing/campaigns/:id/analytics/activity. */
+export interface CampaignRecipientActivityDTO extends Record<string, unknown> {
+  recipientId: string
+  email: string
+  firstName?: string | null
+  lastName?: string | null
+  status?: CampaignRecipientStatus
+  opens?: number
+  clicks?: number
+  unsubscribes?: number
+  lastOpenedAt?: string | null
+  lastClickedAt?: string | null
+  unsubscribedAt?: string | null
+}
+
+export interface CampaignRecipientActivityPageDTO {
+  items: CampaignRecipientActivityDTO[]
+  total: number
+  page: number
+  limit: number
+  pages: number
+}
+
+export type CampaignRecipientActivityFilter =
+  | 'ALL'
+  | 'OPENED'
+  | 'CLICKED'
+  | 'UNSUBSCRIBED'
+  | 'NOT_OPENED'
+  | 'NOT_CLICKED'
+  | 'BOUNCED'
+  | 'FAILED'
 
 export interface CampaignChecklistItemDTO extends Record<string, unknown> {
   key: string
