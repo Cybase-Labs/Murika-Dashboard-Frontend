@@ -82,26 +82,42 @@ export type EmailTemplate = {
   plainText: string
 }
 
+export type EmailTextStyle = {
+  fontFamily?: string
+  fontSize?: number
+  color?: string
+  highlight?: string
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  strikethrough?: boolean
+}
+
+export type EmailImageSizeMode = 'original' | 'fill' | 'scale'
+
 export type EmailTemplateBlock =
-  | {
+  | ({
       id: string
       type: 'heading'
       content: string
       level: 1 | 2 | 3
       align: 'left' | 'center' | 'right'
-    }
-  | {
+    } & EmailTextStyle)
+  | ({
       id: string
       type: 'paragraph'
       content: string
       align: 'left' | 'center' | 'right'
-    }
+    } & EmailTextStyle)
   | {
       id: string
       type: 'image'
       src: string
       alt: string
       href: string
+      width?: number
+      sizeMode?: EmailImageSizeMode
+      openInNewTab?: boolean
     }
   | {
       id: string
@@ -119,12 +135,12 @@ export type EmailTemplateBlock =
       type: 'spacer'
       height: number
     }
-  | {
+  | ({
       id: string
       type: 'footer'
       content: string
       align: 'left' | 'center' | 'right'
-    }
+    } & EmailTextStyle)
 
 export type CampaignDraftInput = Pick<
   Campaign,
