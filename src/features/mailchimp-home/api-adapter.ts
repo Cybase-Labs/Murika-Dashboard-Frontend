@@ -184,18 +184,26 @@ export function toCampaign(
     campaign.plainText ??
     readString(editorJson, 'body', 'plainText', 'plain_text') ??
     (campaign.html ? stripHtml(campaign.html) : '')
+  const analyticsRecipients = campaign.analytics?.recipients
   const reportedRecipients =
     campaign.recipientCount ??
-    readNumber(
-      report,
-      'totalRecipients',
-      'finalSendable',
-      'final_sendable',
-      'totalMatched',
-      'total_matched',
-      'delivered',
-      'recipients'
-    )
+    (analyticsRecipients && analyticsRecipients > 0
+      ? analyticsRecipients
+      : readNumber(
+          report,
+          'sendableRecipients',
+          'sendable_recipients',
+          'selectedRecipients',
+          'selected_recipients',
+          'finalEligibleRecipients',
+          'totalRecipients',
+          'finalSendable',
+          'final_sendable',
+          'totalMatched',
+          'total_matched',
+          'delivered',
+          'recipients'
+        ))
   const explicitlySelectedRecipients =
     campaign.targeting?.contactIds?.length ?? 0
   const hasFilteredTargeting = Boolean(
