@@ -158,6 +158,59 @@ export interface ChallengeAward {
   published_at: string | null
 }
 
+export interface SubmissionStatusHistoryEntry {
+  id: string
+  previous_status: string
+  new_status: string
+  changed_by: string | null
+  reason: string | null
+  created_at: string
+}
+
+export interface ChallengeSubmissionDetails {
+  challenge?: { id: string; title: string } | null
+  application?: {
+    id: string
+    applicant_full_name: string
+    applicant_email: string
+    applicant_username?: string | null
+  } | null
+  attachments?: ChallengeSubmission['attachments']
+  evaluations?: ChallengeSubmission['evaluations']
+  status_history?: SubmissionStatusHistoryEntry[]
+}
+
+export type SubmissionWithDetails = ChallengeSubmission &
+  ChallengeSubmissionDetails
+
+export interface SubmissionEvaluation {
+  id: string
+  submission_id: string
+  judge_id: string
+  scores: Record<string, number> | null
+  total_score: number | null
+  comments: string | null
+  internal_notes: string | null
+  created_at: string
+  updated_at: string
+  submission?: {
+    id: string
+    title: string
+    challenge?: { id: string; title: string } | null
+    application?: {
+      id: string
+      applicant_full_name: string
+      applicant_email?: string
+    } | null
+  } | null
+}
+
+export interface ChallengeAwardDetails {
+  challenge?: { id: string; title: string } | null
+}
+
+export type AwardWithDetails = ChallengeAward & ChallengeAwardDetails
+
 export interface AboutHeroConfiguration {
   id: string
   hero_type: 'HOME' | 'ABOUT' | 'CHALLENGE'
@@ -367,6 +420,104 @@ export const applicationsApi = {
       {
         note,
         is_internal: isInternal,
+      }
+    )
+    return response.data
+  },
+}
+
+// Submissions API
+export const submissionsApi = {
+  getAll: async (params?: {
+    challenge_id?: string
+    status?: string
+    application_id?: string
+    user_id?: string
+  }): Promise<SubmissionWithDetails[]> => {
+    const response = await apiClient.get(`/v1/challenges/submissions/all`, {
+      params,
+    })
+    return response.data
+  },
+
+  getById: async (id: string): Promise<SubmissionWithDetails> => {
+    const response = await apiClient.get(`/v1/challenges/submissions/${id}`)
+    return response.data
+  },
+
+  updateStatus: async (
+    id: string,
+    status: string,
+    reason?: string
+  ): Promise<SubmissionWithDetails> => {
+    const response = await apiClient.put(
+      `/v1/challenges/submissions/${id}/status`,
+      {
+        status,
+        reason,
+      }
+    )
+    return response.data
+  },
+}
+
+// Evaluations API
+export const evaluationsApi = {
+  getAll: async (params?: {
+    challenge_id?: string
+    submission_id?: string
+    judge_id?: string
+  }): Promise<SubmissionEvaluation[]> => {
+    const response = await apiClient.get(`/v1/challenges/evaluations/all`, {
+      params,
+    })
+    return response.data
+  },
+
+  getById: async (id: string): Promise<SubmissionEvaluation> => {
+    const response = await apiClient.get(`/v1/challenges/evaluations/${id}`)
+    return response.data
+  },
+}
+
+// Awards API
+export const awardsApi = {
+  getAll: async (params?: {
+    challenge_id?: string
+    is_published?: boolean
+  }): Promise<AwardWithDetails[]> => {
+    const response = await apiClient.get(`/v1/challenges/awards/all`, {
+      params,
+    })
+    return response.data
+  },
+
+  getById: async (id: string): Promise<AwardWithDetails> => {
+    const response = await apiClient.get(`/v1/challenges/awards/${id}`)
+    return response.data
+  },
+
+  create: async (data: Partial<ChallengeAward>): Promise<ChallengeAward> => {
+    const response = await apiClient.post(`/v1/challenges/awards`, data)
+    return response.data
+  },
+
+  update: async (
+    id: string,
+    data: Partial<ChallengeAward>
+  ): Promise<ChallengeAward> => {
+    const response = await apiClient.put(`/v1/challenges/awards/${id}`, data)
+    return response.data
+  },
+
+  updatePublication: async (
+    id: string,
+    isPublished: boolean
+  ): Promise<ChallengeAward> => {
+    const response = await apiClient.put(
+      `/v1/challenges/awards/${id}/publish`,
+      {
+        is_published: isPublished,
       }
     )
     return response.data

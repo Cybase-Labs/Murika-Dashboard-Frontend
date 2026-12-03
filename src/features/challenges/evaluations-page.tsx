@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Eye } from 'lucide-react'
-import { apiClient } from '@/api/client'
-import { challengesApi } from './api'
+import {
+  challengesApi,
+  evaluationsApi,
+  type SubmissionEvaluation,
+} from './api'
 import {
   Card,
   CardContent,
@@ -34,28 +37,7 @@ import {
 import { ChallengeFilters } from './components/challenge-filters'
 import { RowActionsMenu } from './components/row-actions-menu'
 
-interface Evaluation {
-  id: string
-  submission_id: string
-  judge_id: string
-  scores: Record<string, number> | null
-  total_score: number | null
-  comments: string | null
-  internal_notes: string | null
-  created_at: string
-  submission: {
-    id: string
-    title: string
-    challenge: {
-      id: string
-      title: string
-    }
-    application: {
-      id: string
-      applicant_full_name: string
-    }
-  }
-}
+type Evaluation = SubmissionEvaluation
 
 export function EvaluationsPage() {
   const [challengeFilter, setChallengeFilter] = useState<string>('all')
@@ -69,14 +51,10 @@ export function EvaluationsPage() {
     error: evaluationsError,
   } = useQuery({
     queryKey: ['evaluations', challengeFilter],
-    queryFn: async () => {
-      const params: Record<string, string> = {}
-      if (challengeFilter !== 'all') params.challenge_id = challengeFilter
-      const response = await apiClient.get(`/v1/challenges/evaluations`, {
-        params,
-      })
-      return response.data
-    },
+    queryFn: () =>
+      evaluationsApi.getAll({
+        challenge_id: challengeFilter === 'all' ? undefined : challengeFilter,
+      }),
   })
 
   const { data: challenges } = useQuery({
