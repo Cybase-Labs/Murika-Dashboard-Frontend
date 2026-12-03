@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Copy, Eye } from 'lucide-react'
+import { Copy, ExternalLink, Eye, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
+import { filesBaseURL } from '@/api/client'
+import { getPublicProfileByUsername } from '@/api/portfolio'
+import type { ProfileDTO } from '@/api/types/portfolio'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -49,6 +53,7 @@ import {
 import { APPLICATION_STATUS_OPTIONS } from './components/challenge-filter-options'
 import { ChallengeFilters } from './components/challenge-filters'
 import { RowActionsMenu, type RowAction } from './components/row-actions-menu'
+import { formatEnumValue, getPublicProfileUrl } from '@/lib/utils'
 
 export function ApplicationsPage() {
   const queryClient = useQueryClient()
@@ -108,11 +113,38 @@ export function ApplicationsPage() {
     }
   }
 
+  const handleViewPublicProfile = async (
+    application: ChallengeApplication
+  ) => {
+    const username = application.applicant_username
+    if (!username) return
+
+    let userType: string | undefined
+    try {
+      const response = await getPublicProfileByUsername(username)
+      userType = response.data?.user_type
+    } catch {
+      // Fall back to the default profile path if the profile lookup fails
+    }
+
+    window.open(
+      getPublicProfileUrl(username, userType),
+      '_blank',
+      'noopener,noreferrer'
+    )
+  }
+
   const getRowActions = (application: ChallengeApplication): RowAction[] => [
     {
       label: 'Review application',
       icon: Eye,
       onSelect: () => setSelectedApplication(application),
+    },
+    {
+      label: 'View public profile',
+      icon: ExternalLink,
+      disabled: !application.applicant_username,
+      onSelect: () => handleViewPublicProfile(application),
     },
     {
       label: 'Copy reference',
@@ -443,6 +475,9 @@ function ApplicationDetailDialog({
             </div>
           </div>
 
+          {/* Public Profile */}
+          <ApplicantProfileSection username={application.applicant_username} />
+
           {/* Challenge Information */}
           <div>
             <Label className='text-sm font-medium text-muted-foreground'>
@@ -597,5 +632,126 @@ function ApplicationDetailDialog({
         </div>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function ApplicantProfileSection({
+  username,
+}: {
+  username: string | null
+}) {
+  const profileQuery = useQuery({
+    queryKey: ['public-profile', username],
+    queryFn: () => getPublicProfileByUsername(username as string),
+    enabled: Boolean(username),
+  })
+
+  if (!username) return null
+
+  const profile = profileQuery.data?.data as ProfileDTO | undefined
+  const profileUrl = getPublicProfileUrl(username, profile?.user_type)
+
+  const titles = (profile?.professional_titles ?? [])
+    .map((title) => title.title_name)
+    .filter(Boolean)
+  const skills = (
+    (profile?.creative_skills as Array<{ skill_name?: string }> | undefined) ??
+    []
+  )
+    .map((skill) => skill.skill_name)
+    .filter(Boolean)
+  const categories = (
+    (profile?.professional_categories as
+      | Array<{ category_name?: string }>
+      | undefined) ?? []
+  )
+    .map((category) => category.category_name)
+    .filter(Boolean)
+  const highlights = [...titles, ...categories, ...skills]
+
+  return (
+    <div className='rounded-xl border border-border/70 bg-muted/30 p-4'>
+      <div className='flex items-center justify-between gap-3'>
+        <Label className='text-sm font-medium text-muted-foreground'>
+          Public Profile
+        </Label>
+        {profileUrl ? (
+          <a
+            href={profileUrl}
+            target='_blank'
+            rel='noreferrer'
+            className='inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline'
+          >
+            Open public profile <ExternalLink className='h-3 w-3' />
+          </a>
+        ) : null}
+      </div>
+
+      {profileQuery.isLoading ? (
+        <p className='mt-3 text-sm text-muted-foreground'>
+          Loading profile…
+        </p>
+      ) : profileQuery.isError || !profile ? (
+        <p className='mt-3 text-sm text-muted-foreground'>
+          Public profile details are unavailable.
+        </p>
+      ) : (
+        <div className='mt-3 space-y-3'>
+          <div className='flex items-center gap-3'>
+            <Avatar className='h-12 w-12 rounded-lg'>
+              {profile.profile_image_file_id ? (
+                <AvatarImage
+                  src={`${filesBaseURL}/v1/files/stream/id/${profile.profile_image_file_id}`}
+                  alt={profile.official_name}
+                  className='object-cover'
+                />
+              ) : null}
+              <AvatarFallback className='rounded-lg'>
+                <UserRound className='h-6 w-6 text-muted-foreground' />
+              </AvatarFallback>
+            </Avatar>
+            <div className='min-w-0'>
+              <p className='truncate font-medium'>
+                {profile.official_name || profile.stage_name || username}
+              </p>
+              <p className='text-xs text-muted-foreground'>
+                @{profile.username || username}
+              </p>
+            </div>
+            <div className='ml-auto flex flex-wrap justify-end gap-1.5'>
+              {profile.user_type ? (
+                <Badge variant='outline'>
+                  {formatEnumValue(profile.user_type)}
+                </Badge>
+              ) : null}
+              {profile.is_verified ? <Badge>Verified</Badge> : null}
+            </div>
+          </div>
+
+          {profile.short_bio ? (
+            <p className='text-sm text-muted-foreground'>{profile.short_bio}</p>
+          ) : null}
+
+          {highlights.length ? (
+            <div className='flex flex-wrap gap-1.5'>
+              {highlights.map((label) => (
+                <Badge
+                  key={label}
+                  variant='secondary'
+                  className='font-normal'
+                >
+                  {label}
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+
+          <p className='text-xs text-muted-foreground'>
+            Profile completeness: {profile.profile_completeness_score}%
+            {profile.location ? ` • ${String(profile.location)}` : ''}
+          </p>
+        </div>
+      )}
+    </div>
   )
 }
