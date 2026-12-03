@@ -213,14 +213,14 @@ export type AwardWithDetails = ChallengeAward & ChallengeAwardDetails
 
 export interface AboutHeroConfiguration {
   id: string
-  hero_type: 'HOME' | 'ABOUT' | 'CHALLENGE'
+  hero_type: 'HOME' | 'CHALLENGE'
   selected_challenge_id: string | null
   updated_by: string | null
   created_at: string
   updated_at: string
 }
 
-export type HeroSection = 'HOME' | 'ABOUT'
+export type HeroSection = 'HOME'
 
 // Challenges API
 export const challengesApi = {
@@ -555,5 +555,4 @@ export const createHeroApi = (section: HeroSection): HeroApi => ({
   },
 })
 
-export const aboutHeroApi = createHeroApi('ABOUT')
 export const homeHeroApi = createHeroApi('HOME')
