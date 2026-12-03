@@ -1,4 +1,5 @@
 import { apiClient } from '@/api/client'
+import { getCreativeCategoriesList } from '@/api/portfolio'
 
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   const data = (
@@ -15,9 +16,33 @@ export interface ProfessionalCategory {
   category_slug: string
   description: string | null
   category_color: string | null
+  category_attachment_url?: string | null
+  category_attachment_id?: string | null
+  icon_file_url?: string | null
   display_order: number
   category_status: string
   is_active: boolean
+}
+
+export interface ChallengeCategoryBase {
+  id: string
+  professional_category_id: string
+  display_order: number
+  professional_category?: ProfessionalCategory | null
+}
+
+export interface ChallengeCategory extends ChallengeCategoryBase {
+  briefs: Array<{
+    id: string
+    title: string
+    description: string
+    display_order: number
+    attachments: Array<{
+      id: string
+      file_name: string
+      file_url: string | null
+    }>
+  }>
 }
 
 export interface Challenge {
@@ -46,22 +71,7 @@ export interface Challenge {
   updated_at: string
   published_at: string | null
   closed_at: string | null
-  categories: Array<{
-    id: string
-    professional_category_id: string
-    display_order: number
-    briefs: Array<{
-      id: string
-      title: string
-      description: string
-      display_order: number
-      attachments: Array<{
-        id: string
-        file_name: string
-        file_url: string | null
-      }>
-    }>
-  }>
+  categories: ChallengeCategory[]
 }
 
 export interface ChallengeApplication {
@@ -84,11 +94,7 @@ export interface ChallengeApplication {
   created_at: string
   updated_at: string
   challenge: Challenge
-  challenge_category: {
-    id: string
-    professional_category_id: string
-    display_order: number
-  } | null
+  challenge_category: ChallengeCategoryBase | null
   status_history: Array<{
     id: string
     previous_status: string
@@ -245,10 +251,10 @@ export const challengesApi = {
     return response.data
   },
 
-  // Categories from portfolio module
+  // Creative categories from the shared content categories API
   getCategories: async (): Promise<ProfessionalCategory[]> => {
-    const response = await apiClient.get(`/v1/categories`)
-    return response.data.data || []
+    const response = await getCreativeCategoriesList()
+    return response.data || []
   },
 
   // Admin endpoints

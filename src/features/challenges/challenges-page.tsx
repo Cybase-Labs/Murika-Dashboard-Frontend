@@ -46,7 +46,12 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
-import { challengesApi, getApiErrorMessage, type Challenge } from './api'
+import {
+  challengesApi,
+  getApiErrorMessage,
+  type Challenge,
+  type ProfessionalCategory,
+} from './api'
 import {
   ChallengesErrorState,
   ChallengesPageShell,
@@ -174,6 +179,19 @@ export function ChallengesPage() {
   const formatPrize = (amount: number | null, currency: string | null) => {
     if (!amount) return 'TBD'
     return `${Number(amount).toLocaleString()} ${currency || 'RWF'}`
+  }
+
+  const getChallengeCategoryName = (
+    challengeCategory: Challenge['categories'][number]
+  ) => {
+    return (
+      challengeCategory.professional_category?.category_name ||
+      categories?.find(
+        (category) =>
+          category.id === challengeCategory.professional_category_id
+      )?.category_name ||
+      'Unknown category'
+    )
   }
 
   const getRowActions = (challenge: Challenge): RowAction[] => {
@@ -372,20 +390,20 @@ export function ChallengesPage() {
                         </TableCell>
                         <TableCell className='bg-background group-hover/row:bg-muted'>
                           <div className='flex flex-wrap gap-1'>
-                            {challenge.categories?.map((cat) => {
-                              const category = categories?.find(
-                                (c) => c.id === cat.professional_category_id
+                            {[...(challenge.categories || [])]
+                              .sort(
+                                (a, b) =>
+                                  (a.display_order || 0) - (b.display_order || 0)
                               )
-                              return category ? (
+                              .map((cat) => (
                                 <Badge
                                   key={cat.id}
                                   variant='outline'
                                   className='text-xs'
                                 >
-                                  {category.category_name}
+                                  {getChallengeCategoryName(cat)}
                                 </Badge>
-                              ) : null
-                            })}
+                              ))}
                             {!challenge.categories?.length && 'None'}
                           </div>
                         </TableCell>
@@ -692,7 +710,7 @@ function ChallengeCategoriesDialog({
   onUpdate,
 }: {
   challenge: Challenge
-  categories: Array<{ id: string; category_name: string }>
+  categories: ProfessionalCategory[]
   isOpen: boolean
   onClose: () => void
   onUpdate: () => void
@@ -759,7 +777,11 @@ function ChallengeCategoriesDialog({
   })
 
   const getCategoryName = (professionalCategoryId: string) => {
+    const challengeCategory = challenge.categories?.find(
+      (category) => category.professional_category_id === professionalCategoryId
+    )
     return (
+      challengeCategory?.professional_category?.category_name ||
       categories.find((c) => c.id === professionalCategoryId)?.category_name ||
       'Unknown'
     )
@@ -791,6 +813,8 @@ function ChallengeCategoriesDialog({
                   {categories
                     .filter(
                       (cat) =>
+                        cat.category_status === 'ACTIVE' &&
+                        cat.is_active !== false &&
                         !challenge.categories?.some(
                           (c) => c.professional_category_id === cat.id
                         )
