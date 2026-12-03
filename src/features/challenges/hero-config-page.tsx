@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -20,9 +20,10 @@ import {
 } from '@/components/ui/select'
 import {
   challengesApi,
-  HeroApi,
-  HeroSection,
-  HeroType,
+  getApiErrorMessage,
+  type HeroApi,
+  type HeroSection,
+  type HeroType,
 } from './api'
 import {
   ChallengesErrorState,
@@ -46,8 +47,10 @@ export function HeroConfigPage({
 }: HeroConfigPageProps) {
   const queryClient = useQueryClient()
   const queryKey = [`${section.toLowerCase()}-hero-config`]
-  const [heroType, setHeroType] = useState<HeroType>(section)
-  const [selectedChallengeId, setSelectedChallengeId] = useState<string>('')
+  const [draft, setDraft] = useState<{
+    heroType: HeroType
+    selectedChallengeId: string
+  } | null>(null)
 
   const {
     data: configuration,
@@ -58,17 +61,19 @@ export function HeroConfigPage({
     queryFn: api.getConfiguration,
   })
 
+  const heroType = draft?.heroType ?? configuration?.hero_type ?? section
+  const selectedChallengeId =
+    draft?.selectedChallengeId ?? configuration?.selected_challenge_id ?? ''
+
+  const setHeroType = (type: HeroType) =>
+    setDraft({ heroType: type, selectedChallengeId })
+  const setSelectedChallengeId = (id: string) =>
+    setDraft({ heroType, selectedChallengeId: id })
+
   const { data: challenges, isLoading: challengesLoading } = useQuery({
     queryKey: ['challenges-published'],
     queryFn: () => challengesApi.getPublished(),
   })
-
-  useEffect(() => {
-    if (configuration) {
-      setHeroType(configuration.hero_type)
-      setSelectedChallengeId(configuration.selected_challenge_id || '')
-    }
-  }, [configuration])
 
   const updateMutation = useMutation({
     mutationFn: ({
@@ -82,10 +87,8 @@ export function HeroConfigPage({
       queryClient.invalidateQueries({ queryKey })
       toast.success(`${title} updated`)
     },
-    onError: (error: any) => {
-      toast.error(
-        error.response?.data?.message || 'Failed to update configuration'
-      )
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to update configuration'))
     },
   })
 

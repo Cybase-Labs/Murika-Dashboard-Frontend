@@ -222,7 +222,7 @@ export function TemplateBuilder({
   const [folder, setFolder] = useState(template?.folder ?? 'Templates')
   const [description, setDescription] = useState(template?.description ?? '')
   const [blocks, setBlocks] = useState<EmailTemplateBlock[]>(
-    template?.blocks ?? []
+    () => template?.blocks ?? [createTemplateBlock('footer')]
   )
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null)
   const [preview, setPreview] = useState(false)
@@ -376,12 +376,13 @@ export function TemplateBuilder({
     setTestOpen(false)
   }
 
+  function removeBlock(id: string) {
+    setBlocks((current) => current.filter((block) => block.id !== id))
+    setSelectedBlockId((current) => (current === id ? null : current))
+  }
+
   function removeSelectedBlock() {
-    if (!selectedBlock) return
-    setBlocks((current) =>
-      current.filter((block) => block.id !== selectedBlock.id)
-    )
-    setSelectedBlockId(null)
+    if (selectedBlock) removeBlock(selectedBlock.id)
   }
 
   const editor = (
@@ -526,12 +527,30 @@ export function TemplateBuilder({
                 )}
 
                 {selectedBlock.type === 'footer' && (
-                  <AlignmentField
-                    value={selectedBlock.align}
-                    onChange={(align) =>
-                      updateBlock(selectedBlock.id, { align })
-                    }
-                  />
+                  <>
+                    <div className='space-y-1.5'>
+                      <Label htmlFor={`footer-content-${selectedBlock.id}`}>
+                        Footer content
+                      </Label>
+                      <Textarea
+                        id={`footer-content-${selectedBlock.id}`}
+                        value={selectedBlock.content}
+                        placeholder='Add company details, contact information, or unsubscribe text'
+                        onChange={(event) =>
+                          updateBlock(selectedBlock.id, {
+                            content: event.target.value,
+                          })
+                        }
+                        className='min-h-36 resize-y'
+                      />
+                    </div>
+                    <AlignmentField
+                      value={selectedBlock.align}
+                      onChange={(align) =>
+                        updateBlock(selectedBlock.id, { align })
+                      }
+                    />
+                  </>
                 )}
 
                 {selectedBlock.type === 'image' && (
@@ -686,22 +705,45 @@ export function TemplateBuilder({
                         'hover:border-slate-200'
                     )}
                   >
-                    <button
-                      type='button'
-                      draggable
-                      className='absolute top-2 right-2 z-10 grid size-7 cursor-grab place-items-center rounded bg-white opacity-0 shadow-sm group-hover:opacity-100 active:cursor-grabbing'
-                      aria-label='Drag to reorder block'
-                      onDragStart={(event) => {
-                        event.dataTransfer.effectAllowed = 'move'
-                        event.dataTransfer.setData(
-                          'application/x-murika-template-existing',
-                          block.id
-                        )
-                      }}
-                      onDragEnd={() => setDropIndex(null)}
+                    <div
+                      className={cn(
+                        'absolute top-2 right-2 z-10 flex items-center rounded-md border bg-white p-0.5 text-slate-700 shadow-sm transition-opacity',
+                        selectedBlockId === block.id
+                          ? 'opacity-100'
+                          : 'opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100'
+                      )}
                     >
-                      <GripVertical className='size-4' />
-                    </button>
+                      <button
+                        type='button'
+                        draggable
+                        className='grid size-7 cursor-grab place-items-center rounded hover:bg-slate-100 active:cursor-grabbing'
+                        aria-label={`Drag ${block.type} section to reorder`}
+                        title='Drag to reorder'
+                        onClick={(event) => event.stopPropagation()}
+                        onDragStart={(event) => {
+                          event.dataTransfer.effectAllowed = 'move'
+                          event.dataTransfer.setData(
+                            'application/x-murika-template-existing',
+                            block.id
+                          )
+                        }}
+                        onDragEnd={() => setDropIndex(null)}
+                      >
+                        <GripVertical className='size-4' />
+                      </button>
+                      <button
+                        type='button'
+                        className='grid size-7 place-items-center rounded text-red-600 hover:bg-red-50'
+                        aria-label={`Delete ${block.type} section`}
+                        title='Delete section'
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          removeBlock(block.id)
+                        }}
+                      >
+                        <Trash2 className='size-4' />
+                      </button>
+                    </div>
 
                     {block.type === 'heading' && (
                       <input

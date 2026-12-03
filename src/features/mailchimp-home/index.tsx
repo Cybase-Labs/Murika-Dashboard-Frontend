@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import {
   ArrowUpRight,
@@ -37,9 +42,10 @@ import {
   duplicateCampaign,
   getCampaign,
   getCampaignAnalytics,
+  getCampaignReport,
   getTemplate,
   listCampaigns,
-  listContacts,
+  listContactsPage,
   listTemplates,
   previewCampaignRecipients,
   scheduleCampaign,
@@ -283,6 +289,37 @@ function campaignCreatedDate(campaign: Campaign): Date | null {
 function recipientCount(campaign: Campaign): number {
   const n = Number(campaign.recipients ?? 0)
   return Number.isFinite(n) ? Math.max(0, n) : 0
+}
+
+function percentageFromReport(
+  reportedRate: number | undefined,
+  events: number | undefined,
+  delivered: number
+) {
+  if (typeof events === 'number' && delivered > 0)
+    return Math.max(0, (events / delivered) * 100)
+  if (typeof reportedRate !== 'number' || !Number.isFinite(reportedRate))
+    return 0
+  return reportedRate > 0 && reportedRate <= 1
+    ? reportedRate * 100
+    : reportedRate
+}
+
+function bestDeliveryTotal(
+  report: {
+    delivered?: number
+    sent?: number
+    totalRecipients?: number
+  },
+  fallback: number
+) {
+  return Math.max(
+    0,
+    report.delivered ?? 0,
+    report.sent ?? 0,
+    report.totalRecipients ?? 0,
+    fallback
+  )
 }
 
 function getAudienceId(campaign: Campaign): string | null {
@@ -926,6 +963,7 @@ export function MailchimpHome() {
     null
   )
   const [settingsDraft, setSettingsDraft] = useState<Campaign | null>(null)
+  const [contactPage, setContactPage] = useState(1)
   const [campaignOverrides, setCampaignOverrides] = useState<
     Record<string, Partial<Campaign>>
   >({})
@@ -958,8 +996,8 @@ export function MailchimpHome() {
   })
   const defaultAudienceId = audiencesQuery.data?.[0]?.id
   const contactsQuery = useQuery({
-    queryKey: [...CONTACTS_QUERY_KEY, defaultAudienceId],
-    queryFn: () => listContacts(defaultAudienceId),
+    queryKey: [...CONTACTS_QUERY_KEY, defaultAudienceId, contactPage],
+    queryFn: () => listContactsPage(defaultAudienceId, contactPage, 50),
     enabled: campaignWorkspaceActive && !!defaultAudienceId,
     staleTime: 0,
     refetchOnMount: 'always',
@@ -997,14 +1035,51 @@ export function MailchimpHome() {
       ),
     [audiences, campaignsQuery.data]
   )
-  const campaigns = useMemo(
-    () =>
-      serverCampaigns.map((campaign) => ({
-        ...campaign,
-        ...campaignOverrides[campaign.id],
-      })),
-    [campaignOverrides, serverCampaigns]
+  const sentCampaigns = useMemo(
+    () => serverCampaigns.filter((campaign) => campaign.status === 'sent'),
+    [serverCampaigns]
   )
+  const campaignReportQueries = useQueries({
+    queries: sentCampaigns.map((campaign) => ({
+      queryKey: ['marketing', 'campaign-report', campaign.id],
+      queryFn: () => getCampaignReport(campaign.id),
+      // Email events may arrive shortly after the send job completes. Keep the
+      // list current without making every render request the backend again.
+      staleTime: 15_000,
+      refetchInterval: 30_000,
+      refetchOnWindowFocus: true,
+    })),
+  })
+  const campaignReports = new Map(
+    sentCampaigns.flatMap((campaign, index) => {
+      const report = campaignReportQueries[index]?.data
+      return report ? [[campaign.id, report] as const] : []
+    })
+  )
+  const campaigns = serverCampaigns.map((campaign) => {
+    const report = campaignReports.get(campaign.id)
+    const delivered = report
+      ? bestDeliveryTotal(report, campaign.recipients)
+      : 0
+    const openRate = report
+      ? percentageFromReport(report.openRate, report.opened, delivered)
+      : campaign.openRate
+    const clickRate = report
+      ? percentageFromReport(report.clickRate, report.clicked, delivered)
+      : campaign.clickRate
+
+    return {
+      ...campaign,
+      ...(report?.totalRecipients !== undefined
+        ? {
+            recipients: Math.max(campaign.recipients, report.totalRecipients),
+          }
+        : {}),
+      openRate,
+      clickRate,
+      ...campaignOverrides[campaign.id],
+    }
+  })
   const selectedServerCampaign = useMemo(() => {
     if (!search.campaignId) return null
     if (campaignDetailQuery.data)
@@ -1582,7 +1657,11 @@ export function MailchimpHome() {
             <CampaignEditor
               campaign={selectedCampaign}
               audiences={audiences}
-              contacts={contactsQuery.data ?? []}
+              contacts={contactsQuery.data?.items ?? []}
+              contactPage={contactsQuery.data?.page ?? contactPage}
+              contactPages={contactsQuery.data?.pages ?? 1}
+              contactTotal={contactsQuery.data?.total ?? 0}
+              onContactPageChange={setContactPage}
               tags={campaignTagsQuery.data ?? []}
               loadingAudiences={audiencesQuery.isLoading}
               loadingContacts={contactsQuery.isLoading}

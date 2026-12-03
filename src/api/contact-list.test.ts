@@ -536,6 +536,33 @@ assert.deepEqual(
     changed: '',
   }
 )
+assert.deepEqual(
+  contactFromApi({
+    contact: { id: 'nested-profile' },
+    user: {
+      profile: {
+        email: 'nested@example.com',
+        official_name: 'MUSIMENTA Lois',
+      },
+    },
+  }),
+  {
+    id: 'nested-profile',
+    email: 'nested@example.com',
+    first: 'MUSIMENTA',
+    last: 'Lois',
+    address: '',
+    phone: '',
+    birthday: '',
+    company: '',
+    status: '',
+    tag: '',
+    source: '',
+    rating: '',
+    added: '',
+    changed: '',
+  }
+)
 apiClient.defaults.adapter = async (config) => ({
   config,
   status: 200,
@@ -543,10 +570,9 @@ apiClient.defaults.adapter = async (config) => ({
   headers: {},
   data: { data: [{ email: 'same@example.com' }], totalPages: 2 },
 })
-await assert.rejects(
-  contactListApi.contacts('audience-a', ''),
-  /overlapping pages/
-)
+const repeatedPageContacts = await contactListApi.contacts('audience-a', '')
+assert.equal(repeatedPageContacts.length, 1)
+assert.equal(repeatedPageContacts[0].email, 'same@example.com')
 assert.match(
   contactReadError({ isAxiosError: true, response: { status: 401 } }),
   /sign in/

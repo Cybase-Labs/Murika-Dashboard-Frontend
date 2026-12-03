@@ -115,7 +115,7 @@ const text = (value: unknown) =>
     : ''
 
 export function contactName(row: Record<string, unknown>) {
-  for (const key of ['name', 'fullName', 'full_name', 'displayName'])
+  for (const key of ['name', 'names', 'fullName', 'full_name', 'displayName'])
     if (text(row[key])) return text(row[key])
   const parts = [
     text(row.firstName ?? row.first_name ?? row.firstname),

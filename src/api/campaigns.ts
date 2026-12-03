@@ -17,6 +17,7 @@ import type {
   CreateTemplateDTO,
   EmailTemplateDTO,
   EmailTemplateFormat,
+  MarketingContactPageDTO,
   ScheduleCampaignDTO,
   TestCampaignDTO,
   UpdateAudienceDTO,
@@ -420,20 +421,31 @@ export function normalizeAudienceList(value: unknown): AudienceDTO[] {
 export function normalizeContact(
   value: unknown
 ): import('./types/campaigns').MarketingContactDTO | null {
-  const payload = unwrapMarketingPayload(value)
-  if (!isRecord(payload)) return null
+  const unwrapped = unwrapMarketingPayload(value)
+  if (!isRecord(unwrapped)) return null
 
-  const nested = payload.contact ?? payload.item ?? payload.data
-  if (nested !== undefined && nested !== payload)
-    return normalizeContact(nested)
+  const nested = unwrapped.contact ?? unwrapped.item ?? unwrapped.data
+  const payload =
+    nested !== unwrapped && isRecord(nested)
+      ? { ...unwrapped, ...nested }
+      : unwrapped
 
-  const profileCandidate =
-    payload.profile ??
-    payload.user ??
-    payload.creativeProfile ??
-    payload.creative_profile ??
-    payload.account
-  const profile = isRecord(profileCandidate) ? profileCandidate : null
+  const userCandidate = payload.user ?? payload.account
+  const user = isRecord(userCandidate) ? userCandidate : null
+  const nestedProfileCandidate =
+    user?.profile ?? user?.creativeProfile ?? user?.creative_profile
+  const nestedProfile = isRecord(nestedProfileCandidate)
+    ? nestedProfileCandidate
+    : null
+  const directProfileCandidate =
+    payload.profile ?? payload.creativeProfile ?? payload.creative_profile
+  const directProfile = isRecord(directProfileCandidate)
+    ? directProfileCandidate
+    : null
+  const profile =
+    user || nestedProfile || directProfile
+      ? { ...(user ?? {}), ...(nestedProfile ?? {}), ...(directProfile ?? {}) }
+      : null
 
   const id = readString(
     payload,
@@ -452,25 +464,72 @@ export function normalizeContact(
   if (!id || !email) return null
 
   const firstName =
-    readString(payload, 'firstName', 'first_name') ??
-    (profile ? readString(profile, 'firstName', 'first_name') : undefined)
-  const lastName =
-    readString(payload, 'lastName', 'last_name') ??
-    (profile ? readString(profile, 'lastName', 'last_name') : undefined)
-  const fullName =
-    readString(payload, 'fullName', 'full_name', 'name', 'names') ??
+    readString(payload, 'firstName', 'first_name', 'givenName', 'given_name') ??
     (profile
-      ? readString(profile, 'fullName', 'full_name', 'name', 'names')
+      ? readString(
+          profile,
+          'firstName',
+          'first_name',
+          'givenName',
+          'given_name'
+        )
+      : undefined)
+  const lastName =
+    readString(
+      payload,
+      'lastName',
+      'last_name',
+      'familyName',
+      'family_name',
+      'surname'
+    ) ??
+    (profile
+      ? readString(
+          profile,
+          'lastName',
+          'last_name',
+          'familyName',
+          'family_name',
+          'surname'
+        )
+      : undefined)
+  const fullName =
+    readString(
+      payload,
+      'fullName',
+      'full_name',
+      'name',
+      'names',
+      'officialName',
+      'official_name'
+    ) ??
+    (profile
+      ? readString(
+          profile,
+          'fullName',
+          'full_name',
+          'name',
+          'names',
+          'officialName',
+          'official_name',
+          'stageName',
+          'stage_name'
+        )
       : undefined) ??
     (([firstName, lastName].filter(Boolean).join(' ') || undefined) as
       string | undefined)
+  const fullNameParts = fullName?.split(/\s+/).filter(Boolean) ?? []
+  const resolvedFirstName = firstName ?? fullNameParts[0]
+  const resolvedLastName =
+    lastName ??
+    (!firstName ? fullNameParts.slice(1).join(' ') || undefined : undefined)
 
   return {
     ...payload,
     id,
     email,
-    ...(firstName ? { firstName } : {}),
-    ...(lastName ? { lastName } : {}),
+    ...(resolvedFirstName ? { firstName: resolvedFirstName } : {}),
+    ...(resolvedLastName ? { lastName: resolvedLastName } : {}),
     ...(fullName ? { fullName } : {}),
     ...(readString(
       payload,
@@ -1080,12 +1139,55 @@ export async function updateAudience(
 export async function listContacts(
   audienceId?: string
 ): Promise<import('./types/campaigns').MarketingContactDTO[]> {
+  return (await listContactsPage(audienceId)).items
+}
+
+export async function listContactsPage(
+  audienceId?: string,
+  page = 1,
+  limit = 50
+): Promise<MarketingContactPageDTO> {
+  const safePage = Math.max(1, Math.floor(page))
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)))
   const response = await apiClient.get<unknown>(CONTACTS_URL, {
     // Contacts change frequently. A unique URL avoids a cached 304 while also
     // keeping this a simple CORS request with no extra request headers.
-    params: { _t: Date.now(), ...(audienceId ? { audienceId } : {}) },
+    params: {
+      _t: Date.now(),
+      page: safePage,
+      limit: safeLimit,
+      ...(audienceId ? { audienceId } : {}),
+    },
   })
-  return normalizeContactList(response.data)
+  const items = normalizeContactList(response.data)
+  const root = isRecord(response.data) ? response.data : {}
+  const data = isRecord(root.data) ? root.data : {}
+  const meta = {
+    ...root,
+    ...data,
+    ...(isRecord(root.meta) ? root.meta : {}),
+    ...(isRecord(root.pagination) ? root.pagination : {}),
+    ...(isRecord(data.meta) ? data.meta : {}),
+    ...(isRecord(data.pagination) ? data.pagination : {}),
+  }
+  const resolvedLimit =
+    readNumber(meta, 'limit', 'pageSize', 'page_size') ?? safeLimit
+  const total =
+    readNumber(meta, 'total', 'totalCount', 'total_count') ??
+    (safePage - 1) * resolvedLimit + items.length
+  const pages =
+    readNumber(meta, 'totalPages', 'total_pages', 'pages', 'pageCount') ??
+    (items.length < resolvedLimit
+      ? safePage
+      : Math.max(safePage + 1, Math.ceil(total / resolvedLimit)))
+
+  return {
+    items,
+    page: safePage,
+    limit: resolvedLimit,
+    total,
+    pages: Math.max(1, pages),
+  }
 }
 
 export async function listTemplates(): Promise<EmailTemplateDTO[]> {

@@ -3180,6 +3180,21 @@
   color: var(--muted-foreground);
   font-size: 12px;
 }
+.mc-contact-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.mc-contact-pagination > span {
+  min-width: 150px;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+.mc-contact-pagination .mc-button {
+  min-height: 34px;
+  padding: 6px 10px;
+}
 .mc-contact-bulk-notice {
   margin: 0 !important;
   padding: 10px 12px;
@@ -3366,6 +3381,14 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 2px;
+  }
+  .mc-contact-pagination {
+    width: 100%;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+  .mc-contact-pagination > span {
+    min-width: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

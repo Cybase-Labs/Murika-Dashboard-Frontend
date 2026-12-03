@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Eye } from 'lucide-react'
 import { apiClient } from '@/api/client'
-import { Button } from '@/components/ui/button'
+import { challengesApi } from './api'
 import {
   Card,
   CardContent,
@@ -30,18 +31,8 @@ import {
   ChallengesErrorState,
   ChallengesPageShell,
 } from './components/challenges-page-shell'
-import {
-  CHALLENGE_STATUS_PILLS,
-  ChallengeFilterBar,
-  matchesChallengeFilters,
-} from './components/status-filter-pills'
-
-interface ChallengeSummary {
-  id: string
-  title: string
-  status: string
-  is_featured: boolean
-}
+import { ChallengeFilters } from './components/challenge-filters'
+import { RowActionsMenu } from './components/row-actions-menu'
 
 interface Evaluation {
   id: string
@@ -68,8 +59,6 @@ interface Evaluation {
 
 export function EvaluationsPage() {
   const [challengeFilter, setChallengeFilter] = useState<string>('all')
-  const [challengeStatusFilter, setChallengeStatusFilter] = useState<string>('all')
-  const [featuredFilter, setFeaturedFilter] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedEvaluation, setSelectedEvaluation] =
     useState<Evaluation | null>(null)
@@ -81,7 +70,7 @@ export function EvaluationsPage() {
   } = useQuery({
     queryKey: ['evaluations', challengeFilter],
     queryFn: async () => {
-      const params: any = {}
+      const params: Record<string, string> = {}
       if (challengeFilter !== 'all') params.challenge_id = challengeFilter
       const response = await apiClient.get(`/v1/challenges/evaluations`, {
         params,
@@ -92,28 +81,19 @@ export function EvaluationsPage() {
 
   const { data: challenges } = useQuery({
     queryKey: ['challenges'],
-    queryFn: async () => {
-      const response = await apiClient.get<ChallengeSummary[]>(`/v1/challenges`)
-      return response.data
-    },
+    queryFn: () => challengesApi.getAll(),
   })
 
   const filteredEvaluations = evaluations?.filter((eval_: Evaluation) => {
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase()
-      const matchesSearch =
-        eval_.submission?.title.toLowerCase().includes(query) ||
-        eval_.submission?.application?.applicant_full_name
-          .toLowerCase()
-          .includes(query) ||
-        eval_.submission?.challenge?.title.toLowerCase().includes(query)
-      if (!matchesSearch) return false
-    }
-    if (challengeStatusFilter === 'all' && !featuredFilter) return true
-    const challenge = challenges?.find(
-      (c) => c.id === eval_.submission?.challenge?.id
+    if (!searchQuery) return true
+    const query = searchQuery.toLowerCase()
+    return (
+      eval_.submission?.title.toLowerCase().includes(query) ||
+      eval_.submission?.application?.applicant_full_name
+        .toLowerCase()
+        .includes(query) ||
+      eval_.submission?.challenge?.title.toLowerCase().includes(query)
     )
-    return matchesChallengeFilters(challenge, challengeStatusFilter, featuredFilter)
   })
 
   return (
@@ -135,24 +115,21 @@ export function EvaluationsPage() {
                   View and manage evaluations across all challenges
                 </CardDescription>
               </div>
-              <ChallengeFilterBar
-                challenges={challenges}
-                challengeId={challengeFilter}
-                onChallengeIdChange={setChallengeFilter}
-                status={challengeStatusFilter}
-                onStatusChange={setChallengeStatusFilter}
-                statusOptions={CHALLENGE_STATUS_PILLS}
-                featured={featuredFilter}
-                onFeaturedChange={setFeaturedFilter}
-                search={
-                  <Input
-                    placeholder='Search by submission, applicant, or challenge...'
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className='h-10 w-full rounded-xl sm:w-[280px]'
-                  />
-                }
-              />
+              <div className='w-full lg:w-auto lg:max-w-3xl'>
+                <ChallengeFilters
+                  challenges={challenges}
+                  challengeId={challengeFilter}
+                  onChallengeIdChange={setChallengeFilter}
+                  search={
+                    <Input
+                      placeholder='Search by submission, applicant, or challenge...'
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className='h-10 w-full rounded-xl'
+                    />
+                  }
+                />
+              </div>
             </div>
           </CardHeader>
           <CardContent className='pt-4'>
@@ -226,14 +203,15 @@ export function EvaluationsPage() {
                           {new Date(evaluation.created_at).toLocaleDateString()}
                         </TableCell>
                         <TableCell className='bg-background group-hover/row:bg-muted'>
-                          <Button
-                            size='sm'
-                            variant='outline'
-                            className='h-8 rounded-lg'
-                            onClick={() => setSelectedEvaluation(evaluation)}
-                          >
-                            View
-                          </Button>
+                          <RowActionsMenu
+                            actions={[
+                              {
+                                label: 'View evaluation',
+                                icon: Eye,
+                                onSelect: () => setSelectedEvaluation(evaluation),
+                              },
+                            ]}
+                          />
                         </TableCell>
                       </TableRow>
                     ))

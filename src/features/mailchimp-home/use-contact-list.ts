@@ -41,7 +41,9 @@ export function useAudienceSelection() {
 
 export function useContactList(
   search: string,
-  archived: 'ACTIVE' | 'ARCHIVED' = 'ACTIVE'
+  archived: 'ACTIVE' | 'ARCHIVED' = 'ACTIVE',
+  page = 1,
+  limit = 50
 ) {
   const { audiences, options, audienceId, selectAudience } =
     useAudienceSelection()
@@ -57,9 +59,18 @@ export function useContactList(
       'contacts',
       debouncedSearch,
       archived,
+      page,
+      limit,
     ],
     queryFn: ({ signal }) =>
-      contactListApi.contacts(audienceId, debouncedSearch, signal, archived),
+      contactListApi.contactsPage(
+        audienceId,
+        debouncedSearch,
+        page,
+        limit,
+        signal,
+        archived
+      ),
     enabled: !!audienceId,
     retry: false,
     refetchOnMount: 'always',
