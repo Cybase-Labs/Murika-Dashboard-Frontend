@@ -4,6 +4,7 @@ import {
   Archive,
   FolderCog,
   Lock,
+  Pencil,
   Send,
   Star,
   StarOff,
@@ -70,6 +71,10 @@ export function ChallengesPage() {
     null
   )
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false)
+  const [editingChallenge, setEditingChallenge] = useState<Challenge | null>(
+    null
+  )
+  const [isEditOpen, setIsEditOpen] = useState(false)
 
   const {
     data: challenges,
@@ -121,6 +126,54 @@ export function ChallengesPage() {
     },
     onError: (error: unknown) => {
       toast.error(getApiErrorMessage(error, 'Failed to create challenge'))
+    },
+  })
+
+  const updateMutation = useMutation({
+    mutationFn: async ({
+      challenge,
+      data,
+      categoryIds,
+    }: {
+      challenge: Challenge
+      data: Partial<Challenge>
+      categoryIds: string[]
+    }) => {
+      const payload = { ...data }
+      if (challenge.status === 'PUBLISHED') {
+        delete payload.slug
+        stripUnchangedRestrictedFields(payload, challenge)
+      }
+      const updated = await challengesApi.update(challenge.id, payload)
+      const existing = challenge.categories || []
+      const existingIds = new Set(
+        existing.map((category) => category.professional_category_id)
+      )
+      const selectedIds = new Set(categoryIds)
+
+      for (const [index, categoryId] of categoryIds.entries()) {
+        if (!existingIds.has(categoryId)) {
+          await challengesApi.addCategory(challenge.id, categoryId, index)
+        }
+      }
+      for (const challengeCategory of existing) {
+        if (!selectedIds.has(challengeCategory.professional_category_id)) {
+          await challengesApi.removeCategory(
+            challenge.id,
+            challengeCategory.id
+          )
+        }
+      }
+      return updated
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['challenges'] })
+      setIsEditOpen(false)
+      setEditingChallenge(null)
+      toast.success('Challenge updated successfully')
+    },
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, 'Failed to update challenge'))
     },
   })
 
@@ -208,6 +261,15 @@ export function ChallengesPage() {
 
   const getRowActions = (challenge: Challenge): RowAction[] => {
     const actions: RowAction[] = []
+
+    actions.push({
+      label: 'Edit',
+      icon: Pencil,
+      onSelect: () => {
+        setEditingChallenge(challenge)
+        setIsEditOpen(true)
+      },
+    })
 
     if (challenge.status === 'DRAFT') {
       actions.push({
@@ -462,42 +524,177 @@ export function ChallengesPage() {
           }}
         />
       )}
+
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-3xl'>
+          <DialogHeader>
+            <DialogTitle>Edit Challenge</DialogTitle>
+            <DialogDescription>
+              Update the details and categories for this challenge
+            </DialogDescription>
+          </DialogHeader>
+          {editingChallenge && (
+            <ChallengeForm
+              key={editingChallenge.id}
+              mode='edit'
+              initialData={editingChallenge}
+              categories={categories || []}
+              onSubmit={(data, categoryIds) =>
+                updateMutation.mutate({
+                  challenge: editingChallenge,
+                  data,
+                  categoryIds,
+                })
+              }
+              isLoading={updateMutation.isPending}
+              onCancel={() => {
+                setIsEditOpen(false)
+                setEditingChallenge(null)
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </ChallengesPageShell>
   )
 }
 
+const toDateTimeLocalValue = (value?: string | null) => {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+// Fields the backend treats as critical on published challenges. Sending them
+// unchanged is fine, but the form normalizes values (e.g. dates to
+// datetime-local format), so they can look modified when they are not.
+const PUBLISHED_RESTRICTED_FIELDS = [
+  'type',
+  'prize_amount',
+  'prize_currency',
+  'application_deadline',
+  'submission_deadline',
+] as const
+
+const isSameFieldValue = (
+  field: (typeof PUBLISHED_RESTRICTED_FIELDS)[number],
+  next: unknown,
+  current: unknown
+) => {
+  if (field === 'application_deadline' || field === 'submission_deadline') {
+    return (
+      (next as string) === toDateTimeLocalValue(current as string | null)
+    )
+  }
+  if (field === 'prize_amount') {
+    return (next ?? null) === (current ?? null)
+  }
+  if (field === 'prize_currency') {
+    return (next ?? 'RWF') === (current ?? 'RWF')
+  }
+  return next === current
+}
+
+const stripUnchangedRestrictedFields = (
+  payload: Partial<Challenge>,
+  challenge: Challenge
+) => {
+  for (const field of PUBLISHED_RESTRICTED_FIELDS) {
+    if (
+      payload[field] !== undefined &&
+      isSameFieldValue(field, payload[field], challenge[field])
+    ) {
+      delete payload[field]
+    }
+  }
+}
+
 function ChallengeForm({
   categories,
+  mode = 'create',
+  initialData,
   onSubmit,
   onCancel,
   isLoading,
 }: {
   categories: ProfessionalCategory[]
+  mode?: 'create' | 'edit'
+  initialData?: Challenge
   onSubmit: (data: Partial<Challenge>, categoryIds: string[]) => void
   onCancel?: () => void
   isLoading: boolean
 }) {
-  const [formData, setFormData] = useState<Partial<Challenge>>({
-    title: '',
-    slug: '',
-    type: 'CREATIVE_COMPETITION',
-    tagline: '',
-    short_description: '',
-    description: '',
-    cover_image_url: null,
-    prize_amount: null,
-    prize_currency: 'RWF',
-    application_opening_date: '',
-    application_deadline: '',
-    submission_deadline: '',
-  })
+  const [formData, setFormData] = useState<Partial<Challenge>>(() =>
+    initialData
+      ? {
+          title: initialData.title ?? '',
+          slug: initialData.slug ?? '',
+          type: initialData.type ?? 'CREATIVE_COMPETITION',
+          tagline: initialData.tagline ?? '',
+          short_description: initialData.short_description ?? '',
+          description: initialData.description ?? '',
+          cover_image_url: initialData.cover_image_url ?? null,
+          prize_amount: initialData.prize_amount ?? null,
+          prize_currency: initialData.prize_currency ?? 'RWF',
+          objectives: initialData.objectives ?? '',
+          why_participate: initialData.why_participate ?? [],
+          how_it_works: initialData.how_it_works ?? [],
+          eligibility_requirements: initialData.eligibility_requirements ?? '',
+          application_instructions: initialData.application_instructions ?? '',
+          submission_instructions: initialData.submission_instructions ?? '',
+          application_opening_date: toDateTimeLocalValue(
+            initialData.application_opening_date
+          ),
+          application_deadline: toDateTimeLocalValue(
+            initialData.application_deadline
+          ),
+          submission_deadline: toDateTimeLocalValue(
+            initialData.submission_deadline
+          ),
+        }
+      : {
+          title: '',
+          slug: '',
+          type: 'CREATIVE_COMPETITION',
+          tagline: '',
+          short_description: '',
+          description: '',
+          cover_image_url: null,
+          prize_amount: null,
+          prize_currency: 'RWF',
+          objectives: '',
+          why_participate: [],
+          how_it_works: [],
+          eligibility_requirements: '',
+          application_instructions: '',
+          submission_instructions: '',
+          application_opening_date: '',
+          application_deadline: '',
+          submission_deadline: '',
+        }
+  )
   const [uploadingImage, setUploadingImage] = useState(false)
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(
+    () =>
+      (initialData?.categories || []).map(
+        (category) => category.professional_category_id
+      )
+  )
+  const [categorySearch, setCategorySearch] = useState('')
 
   const activeCategories = categories.filter(
     (category) =>
       category.category_status === 'ACTIVE' && category.is_active !== false
   )
+  const filteredCategories = activeCategories.filter((category) =>
+    category.category_name
+      .toLowerCase()
+      .includes(categorySearch.trim().toLowerCase())
+  )
+  const isPublishedEdit =
+    mode === 'edit' && initialData?.status === 'PUBLISHED'
 
   const toggleCategory = (categoryId: string) => {
     setSelectedCategoryIds((prev) =>
@@ -528,6 +725,21 @@ function ChallengeForm({
     }
   }
 
+  const cleanSteps = (
+    items: Array<{ title: string; description: string }> | null | undefined
+  ) =>
+    (items || [])
+      .map((item) => ({
+        title: item.title.trim(),
+        description: item.description.trim(),
+      }))
+      .filter((item) => item.title || item.description)
+
+  const cleanText = (value?: string | null) => {
+    const trimmed = (value || '').trim()
+    return trimmed || null
+  }
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
 
@@ -537,7 +749,20 @@ function ChallengeForm({
       return
     }
 
-    onSubmit(formData, selectedCategoryIds)
+    onSubmit(
+      {
+        ...formData,
+        objectives: cleanText(formData.objectives),
+        why_participate: cleanSteps(formData.why_participate),
+        how_it_works: cleanSteps(formData.how_it_works),
+        eligibility_requirements: cleanText(formData.eligibility_requirements),
+        application_instructions: cleanText(formData.application_instructions),
+        submission_instructions: cleanText(
+          formData.submission_instructions
+        ),
+      },
+      selectedCategoryIds
+    )
   }
 
   return (
@@ -560,12 +785,13 @@ function ChallengeForm({
             id='slug'
             value={formData.slug}
             onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+            disabled={isPublishedEdit}
             required
           />
         </div>
       </div>
 
-      <div className='grid grid-cols-2 gap-4'>
+      <div className='grid grid-cols-3 gap-4'>
         <div className='space-y-2'>
           <Label htmlFor='type'>Challenge Type *</Label>
           <Select
@@ -604,6 +830,17 @@ function ChallengeForm({
             }
           />
         </div>
+        <div className='space-y-2'>
+          <Label htmlFor='prize_currency'>Prize Currency</Label>
+          <Input
+            id='prize_currency'
+            value={formData.prize_currency || 'RWF'}
+            onChange={(e) =>
+              setFormData({ ...formData, prize_currency: e.target.value })
+            }
+            placeholder='RWF'
+          />
+        </div>
       </div>
 
       <div className='space-y-2'>
@@ -612,13 +849,22 @@ function ChallengeForm({
           Link this challenge to the professional categories creatives are
           grouped under. You can add briefs later from Manage Categories.
         </p>
+        <Input
+          type='text'
+          value={categorySearch}
+          onChange={(e) => setCategorySearch(e.target.value)}
+          placeholder='Search categories...'
+          className='mb-3 w-full rounded-lg border border-gray-300 bg-background px-4 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none'
+        />
         <div className='grid max-h-52 grid-cols-1 gap-2 overflow-y-auto rounded-lg border border-border p-3 sm:grid-cols-2'>
-          {activeCategories.length === 0 && (
+          {filteredCategories.length === 0 && (
             <p className='text-sm text-muted-foreground'>
-              No active professional categories found.
+              {activeCategories.length === 0
+                ? 'No active professional categories found.'
+                : 'No categories match your search.'}
             </p>
           )}
-          {activeCategories.map((category) => {
+          {filteredCategories.map((category) => {
             const checked = selectedCategoryIds.includes(category.id)
             return (
               <label
@@ -720,6 +966,76 @@ function ChallengeForm({
         />
       </div>
 
+      <div className='space-y-2'>
+        <Label htmlFor='objectives'>Objectives</Label>
+        <Textarea
+          id='objectives'
+          value={formData.objectives || ''}
+          onChange={(e) =>
+            setFormData({ ...formData, objectives: e.target.value })
+          }
+          rows={3}
+          placeholder='What this challenge aims to achieve'
+        />
+      </div>
+
+      <StepsEditor
+        label='Why Participate'
+        hint='Reasons shown to creatives on the challenge page.'
+        items={formData.why_participate || []}
+        onChange={(items) =>
+          setFormData({ ...formData, why_participate: items })
+        }
+      />
+
+      <StepsEditor
+        label='How It Works'
+        hint='Steps shown to creatives on the challenge page.'
+        items={formData.how_it_works || []}
+        onChange={(items) =>
+          setFormData({ ...formData, how_it_works: items })
+        }
+      />
+
+      <div className='space-y-2'>
+        <Label htmlFor='eligibility_requirements'>Eligibility Requirements</Label>
+        <Textarea
+          id='eligibility_requirements'
+          value={formData.eligibility_requirements || ''}
+          onChange={(e) =>
+            setFormData({ ...formData, eligibility_requirements: e.target.value })
+          }
+          rows={3}
+          placeholder='Who can take part in this challenge'
+        />
+      </div>
+
+      <div className='space-y-2'>
+        <Label htmlFor='application_instructions'>Application Instructions</Label>
+        <Textarea
+          id='application_instructions'
+          value={formData.application_instructions || ''}
+          onChange={(e) =>
+            setFormData({ ...formData, application_instructions: e.target.value })
+          }
+          rows={3}
+          placeholder='How creatives should register'
+        />
+      </div>
+
+      <div className='space-y-2'>
+        <Label htmlFor='submission_instructions'>Submission Instructions</Label>
+        <Textarea
+          id='submission_instructions'
+          value={formData.submission_instructions || ''}
+          onChange={(e) =>
+            setFormData({ ...formData, submission_instructions: e.target.value })
+          }
+          rows={3}
+          placeholder='What happens after selection and how to submit work'
+        />
+      </div>
+
       <div className='grid grid-cols-3 gap-4'>
         <div className='space-y-2'>
           <Label htmlFor='application_opening_date'>Application Opening</Label>
@@ -764,10 +1080,92 @@ function ChallengeForm({
           Cancel
         </Button>
         <Button type='submit' disabled={isLoading}>
-          {isLoading ? 'Creating...' : 'Create Challenge'}
+          {isLoading
+            ? mode === 'edit'
+              ? 'Saving...'
+              : 'Creating...'
+            : mode === 'edit'
+              ? 'Save Changes'
+              : 'Create Challenge'}
         </Button>
       </div>
     </form>
+  )
+}
+
+function StepsEditor({
+  label,
+  hint,
+  items,
+  onChange,
+}: {
+  label: string
+  hint?: string
+  items: Array<{ title: string; description: string }>
+  onChange: (items: Array<{ title: string; description: string }>) => void
+}) {
+  const updateItem = (
+    index: number,
+    field: 'title' | 'description',
+    value: string
+  ) => {
+    onChange(
+      items.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, [field]: value } : item
+      )
+    )
+  }
+
+  return (
+    <div className='space-y-2'>
+      <Label>{label}</Label>
+      {hint && <p className='text-xs text-muted-foreground'>{hint}</p>}
+      <div className='space-y-3'>
+        {items.map((item, index) => (
+          <div
+            key={index}
+            className='space-y-2 rounded-lg border border-border p-3'
+          >
+            <div className='flex items-center gap-2'>
+              <Input
+                value={item.title}
+                onChange={(e) => updateItem(index, 'title', e.target.value)}
+                placeholder='Title'
+                className='flex-1'
+              />
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                onClick={() =>
+                  onChange(items.filter((_, itemIndex) => itemIndex !== index))
+                }
+              >
+                Remove
+              </Button>
+            </div>
+            <Textarea
+              value={item.description}
+              onChange={(e) =>
+                updateItem(index, 'description', e.target.value)
+              }
+              placeholder='Description'
+              rows={2}
+            />
+          </div>
+        ))}
+      </div>
+      <Button
+        type='button'
+        variant='outline'
+        size='sm'
+        onClick={() =>
+          onChange([...items, { title: '', description: '' }])
+        }
+      >
+        Add {label}
+      </Button>
+    </div>
   )
 }
 
