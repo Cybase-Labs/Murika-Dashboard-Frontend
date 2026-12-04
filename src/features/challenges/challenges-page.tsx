@@ -142,6 +142,7 @@ export function ChallengesPage() {
       const payload = { ...data }
       if (challenge.status === 'PUBLISHED') {
         delete payload.slug
+        stripUnchangedRestrictedFields(payload, challenge)
       }
       const updated = await challengesApi.update(challenge.id, payload)
       const existing = challenge.categories || []
@@ -566,6 +567,50 @@ const toDateTimeLocalValue = (value?: string | null) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+// Fields the backend treats as critical on published challenges. Sending them
+// unchanged is fine, but the form normalizes values (e.g. dates to
+// datetime-local format), so they can look modified when they are not.
+const PUBLISHED_RESTRICTED_FIELDS = [
+  'type',
+  'prize_amount',
+  'prize_currency',
+  'application_deadline',
+  'submission_deadline',
+] as const
+
+const isSameFieldValue = (
+  field: (typeof PUBLISHED_RESTRICTED_FIELDS)[number],
+  next: unknown,
+  current: unknown
+) => {
+  if (field === 'application_deadline' || field === 'submission_deadline') {
+    return (
+      (next as string) === toDateTimeLocalValue(current as string | null)
+    )
+  }
+  if (field === 'prize_amount') {
+    return (next ?? null) === (current ?? null)
+  }
+  if (field === 'prize_currency') {
+    return (next ?? 'RWF') === (current ?? 'RWF')
+  }
+  return next === current
+}
+
+const stripUnchangedRestrictedFields = (
+  payload: Partial<Challenge>,
+  challenge: Challenge
+) => {
+  for (const field of PUBLISHED_RESTRICTED_FIELDS) {
+    if (
+      payload[field] !== undefined &&
+      isSameFieldValue(field, payload[field], challenge[field])
+    ) {
+      delete payload[field]
+    }
+  }
+}
+
 function ChallengeForm({
   categories,
   mode = 'create',
@@ -746,7 +791,7 @@ function ChallengeForm({
         </div>
       </div>
 
-      <div className='grid grid-cols-2 gap-4'>
+      <div className='grid grid-cols-3 gap-4'>
         <div className='space-y-2'>
           <Label htmlFor='type'>Challenge Type *</Label>
           <Select
@@ -783,6 +828,17 @@ function ChallengeForm({
                 prize_amount: e.target.value ? Number(e.target.value) : null,
               })
             }
+          />
+        </div>
+        <div className='space-y-2'>
+          <Label htmlFor='prize_currency'>Prize Currency</Label>
+          <Input
+            id='prize_currency'
+            value={formData.prize_currency || 'RWF'}
+            onChange={(e) =>
+              setFormData({ ...formData, prize_currency: e.target.value })
+            }
+            placeholder='RWF'
           />
         </div>
       </div>
