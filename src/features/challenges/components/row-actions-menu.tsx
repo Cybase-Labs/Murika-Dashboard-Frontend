@@ -20,9 +20,11 @@ export interface RowAction {
 export function RowActionsMenu({
   actions,
   label = 'Actions',
+  triggerLabel = 'Open actions',
 }: {
   actions: RowAction[]
   label?: string
+  triggerLabel?: string
 }) {
   return (
     <DropdownMenu>
@@ -31,7 +33,7 @@ export function RowActionsMenu({
           variant='outline'
           size='icon'
           className='h-8 w-8 rounded-lg'
-          aria-label='Open actions'
+          aria-label={triggerLabel}
         >
           <MoreHorizontal className='h-4 w-4' />
         </Button>

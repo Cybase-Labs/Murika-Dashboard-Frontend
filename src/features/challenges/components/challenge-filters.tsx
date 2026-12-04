@@ -106,7 +106,7 @@ export function ChallengeFilters({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value='all'>All</SelectItem>
+            <SelectItem value='all'>All challenges</SelectItem>
             <SelectItem value='featured'>Featured only</SelectItem>
           </SelectContent>
         </Select>
