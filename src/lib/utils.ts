@@ -82,9 +82,7 @@ export function getPublicProfileUrl(
   if (!username) return ''
   const profilePath =
     PUBLIC_PROFILE_TYPE_PATHS[(userType || '').toUpperCase()] || 'creative'
-  const appUrl = (
-    import.meta.env.VITE_PUBLIC_API_APP_URL || 'https://murika.rw'
-  ).replace(/\/+$/, '')
+  const appUrl = 'https://murika.rw'
   return `${appUrl}/${locale}/${profilePath}/${encodeURIComponent(username)}`
 }
 
