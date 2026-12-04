@@ -386,7 +386,7 @@ export function ChallengesPage() {
               <Table className='bg-card'>
                 <TableHeader>
                   <TableRow className='group/row'>
-                    <TableHead className='bg-background group-hover/row:bg-muted'>
+                    <TableHead className='w-[280px] max-w-[280px] bg-background group-hover/row:bg-muted'>
                       Title
                     </TableHead>
                     <TableHead className='bg-background group-hover/row:bg-muted'>
@@ -398,7 +398,7 @@ export function ChallengesPage() {
                     <TableHead className='bg-background group-hover/row:bg-muted'>
                       Prize
                     </TableHead>
-                    <TableHead className='bg-background group-hover/row:bg-muted'>
+                    <TableHead className='w-56 bg-background group-hover/row:bg-muted'>
                       Categories
                     </TableHead>
                     <TableHead className='bg-background group-hover/row:bg-muted'>
@@ -433,22 +433,25 @@ export function ChallengesPage() {
                   ) : (
                     filteredChallenges.map((challenge) => (
                       <TableRow key={challenge.id} className='group/row'>
-                        <TableCell className='bg-background group-hover/row:bg-muted'>
-                          <div className='flex items-center gap-3'>
+                        <TableCell className='w-[280px] max-w-[280px] bg-background group-hover/row:bg-muted'>
+                          <div className='flex min-w-0 items-center gap-3'>
                             {challenge.cover_image_url ? (
                               <img
                                 src={challenge.cover_image_url}
                                 alt={challenge.title}
-                                className='h-10 w-10 rounded-lg object-cover'
+                                className='h-10 w-10 shrink-0 rounded-lg object-cover'
                               />
                             ) : (
-                              <div className='flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-[#F6144E] to-[#FF8628]'>
+                              <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#F6144E] to-[#FF8628]'>
                                 <span className='text-xs font-bold text-white'>
                                   ✦
                                 </span>
                               </div>
                             )}
-                            <span className='font-medium'>
+                            <span
+                              className='min-w-0 truncate font-medium'
+                              title={challenge.title}
+                            >
                               {challenge.title}
                             </span>
                           </div>
@@ -465,22 +468,36 @@ export function ChallengesPage() {
                             challenge.prize_currency
                           )}
                         </TableCell>
-                        <TableCell className='bg-background group-hover/row:bg-muted'>
+                        <TableCell className='w-56 bg-background group-hover/row:bg-muted'>
                           <div className='flex flex-wrap gap-1'>
-                            {[...(challenge.categories || [])]
-                              .sort(
+                            {(() => {
+                              const sortedCategories = [
+                                ...(challenge.categories || []),
+                              ].sort(
                                 (a, b) =>
-                                  (a.display_order || 0) - (b.display_order || 0)
+                                  (a.display_order || 0) -
+                                  (b.display_order || 0)
                               )
-                              .map((cat) => (
-                                <Badge
-                                  key={cat.id}
-                                  variant='outline'
-                                  className='text-xs'
-                                >
-                                  {getChallengeCategoryName(cat)}
-                                </Badge>
-                              ))}
+                              return (
+                                <>
+                                  {sortedCategories.slice(0, 3).map((cat) => (
+                                    <Badge
+                                      key={cat.id}
+                                      variant='outline'
+                                      className='max-w-32 truncate text-xs'
+                                      title={getChallengeCategoryName(cat)}
+                                    >
+                                      {getChallengeCategoryName(cat)}
+                                    </Badge>
+                                  ))}
+                                  {sortedCategories.length > 3 && (
+                                    <Badge variant='secondary' className='text-xs'>
+                                      +{sortedCategories.length - 3}
+                                    </Badge>
+                                  )}
+                                </>
+                              )
+                            })()}
                             {!challenge.categories?.length && 'None'}
                           </div>
                         </TableCell>
@@ -854,7 +871,7 @@ function ChallengeForm({
           value={categorySearch}
           onChange={(e) => setCategorySearch(e.target.value)}
           placeholder='Search categories...'
-          className='mb-3 w-full rounded-lg border border-gray-300 bg-background px-4 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none'
+          className='mb-3 w-full rounded-lg border border-gray-300 bg-background px-4 pb-4 text-sm focus:ring-2 focus:ring-primary focus:outline-none'
         />
         <div className='grid max-h-52 grid-cols-1 gap-2 overflow-y-auto rounded-lg border border-border p-3 sm:grid-cols-2'>
           {filteredCategories.length === 0 && (
