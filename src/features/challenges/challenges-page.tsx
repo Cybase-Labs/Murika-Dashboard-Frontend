@@ -101,7 +101,19 @@ export function ChallengesPage() {
   })
 
   const createMutation = useMutation({
-    mutationFn: challengesApi.create,
+    mutationFn: async ({
+      data,
+      categoryIds,
+    }: {
+      data: Partial<Challenge>
+      categoryIds: string[]
+    }) => {
+      const challenge = await challengesApi.create(data)
+      for (const [index, categoryId] of categoryIds.entries()) {
+        await challengesApi.addCategory(challenge.id, categoryId, index)
+      }
+      return challenge
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['challenges'] })
       setIsCreateOpen(false)
@@ -263,7 +275,10 @@ export function ChallengesPage() {
               </DialogDescription>
             </DialogHeader>
             <ChallengeForm
-              onSubmit={(data) => createMutation.mutate(data)}
+              categories={categories || []}
+              onSubmit={(data, categoryIds) =>
+                createMutation.mutate({ data, categoryIds })
+              }
               isLoading={createMutation.isPending}
               onCancel={() => setIsCreateOpen(false)}
             />
@@ -452,11 +467,13 @@ export function ChallengesPage() {
 }
 
 function ChallengeForm({
+  categories,
   onSubmit,
   onCancel,
   isLoading,
 }: {
-  onSubmit: (data: Partial<Challenge>) => void
+  categories: ProfessionalCategory[]
+  onSubmit: (data: Partial<Challenge>, categoryIds: string[]) => void
   onCancel?: () => void
   isLoading: boolean
 }) {
@@ -475,6 +492,20 @@ function ChallengeForm({
     submission_deadline: '',
   })
   const [uploadingImage, setUploadingImage] = useState(false)
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
+
+  const activeCategories = categories.filter(
+    (category) =>
+      category.category_status === 'ACTIVE' && category.is_active !== false
+  )
+
+  const toggleCategory = (categoryId: string) => {
+    setSelectedCategoryIds((prev) =>
+      prev.includes(categoryId)
+        ? prev.filter((id) => id !== categoryId)
+        : [...prev, categoryId]
+    )
+  }
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -506,7 +537,7 @@ function ChallengeForm({
       return
     }
 
-    onSubmit(formData)
+    onSubmit(formData, selectedCategoryIds)
   }
 
   return (
@@ -536,7 +567,7 @@ function ChallengeForm({
 
       <div className='grid grid-cols-2 gap-4'>
         <div className='space-y-2'>
-          <Label htmlFor='type'>Type *</Label>
+          <Label htmlFor='type'>Challenge Type *</Label>
           <Select
             value={formData.type}
             onValueChange={(value) =>
@@ -573,6 +604,44 @@ function ChallengeForm({
             }
           />
         </div>
+      </div>
+
+      <div className='space-y-2'>
+        <Label>Category</Label>
+        <p className='text-xs text-muted-foreground'>
+          Link this challenge to the professional categories creatives are
+          grouped under. You can add briefs later from Manage Categories.
+        </p>
+        <div className='grid max-h-52 grid-cols-1 gap-2 overflow-y-auto rounded-lg border border-border p-3 sm:grid-cols-2'>
+          {activeCategories.length === 0 && (
+            <p className='text-sm text-muted-foreground'>
+              No active professional categories found.
+            </p>
+          )}
+          {activeCategories.map((category) => {
+            const checked = selectedCategoryIds.includes(category.id)
+            return (
+              <label
+                key={category.id}
+                className='flex cursor-pointer items-center gap-2 text-sm'
+              >
+                <input
+                  type='checkbox'
+                  checked={checked}
+                  onChange={() => toggleCategory(category.id)}
+                  className='h-4 w-4 accent-[#F6144E]'
+                />
+                {category.category_name}
+              </label>
+            )
+          })}
+        </div>
+        {selectedCategoryIds.length > 0 && (
+          <p className='text-xs text-muted-foreground'>
+            {selectedCategoryIds.length} categor
+            {selectedCategoryIds.length === 1 ? 'y' : 'ies'} selected
+          </p>
+        )}
       </div>
 
       <div className='space-y-2'>
