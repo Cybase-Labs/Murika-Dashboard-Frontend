@@ -17,10 +17,10 @@ export const Route = createRootRouteWithContext<{
         <Outlet />
         <Toaster duration={5000} />
         {import.meta.env.MODE === 'development' && (
-          <>
+          <div data-local-devtools>
             <ReactQueryDevtools buttonPosition='bottom-left' />
             <TanStackRouterDevtools position='bottom-right' />
-          </>
+          </div>
         )}
       </>
     )

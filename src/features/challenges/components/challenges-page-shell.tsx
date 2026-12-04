@@ -12,6 +12,7 @@ type ChallengesPageShellProps = {
   title: string
   description?: string
   action?: ReactNode
+  toolbar?: ReactNode
   children: ReactNode
 }
 
@@ -19,6 +20,7 @@ export function ChallengesPageShell({
   title,
   description,
   action,
+  toolbar,
   children,
 }: ChallengesPageShellProps) {
   return (
@@ -33,18 +35,21 @@ export function ChallengesPageShell({
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div className='flex flex-col gap-4 rounded-2xl border border-border/70 bg-background px-5 py-5 shadow-sm sm:flex-row sm:items-start sm:justify-between'>
-          <div>
-            <h1 className='text-xl font-semibold tracking-tight text-foreground'>
-              {title}
-            </h1>
-            {description ? (
-              <p className='mt-1 text-sm text-muted-foreground'>
-                {description}
-              </p>
-            ) : null}
+        <div className='flex flex-col gap-4 rounded-2xl border border-border/70 bg-background px-5 py-5 shadow-sm'>
+          <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
+            <div>
+              <h1 className='text-xl font-semibold tracking-tight text-foreground'>
+                {title}
+              </h1>
+              {description ? (
+                <p className='mt-1 text-sm text-muted-foreground'>
+                  {description}
+                </p>
+              ) : null}
+            </div>
+            {action}
           </div>
-          {action}
+          {toolbar}
         </div>
 
         {children}

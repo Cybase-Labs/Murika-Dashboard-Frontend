@@ -308,8 +308,8 @@ export const challengesApi = {
     challengeId: string,
     professionalCategoryId: string,
     displayOrder?: number
-  ) => {
-    const response = await apiClient.post(
+  ): Promise<ChallengeCategory> => {
+    const response = await apiClient.post<ChallengeCategory>(
       `/v1/challenges/${challengeId}/categories`,
       {
         professional_category_id: professionalCategoryId,
@@ -344,8 +344,8 @@ export const challengesApi = {
   createBrief: async (
     categoryId: string,
     data: { title: string; description: string; display_order?: number }
-  ) => {
-    const response = await apiClient.post(
+  ): Promise<ChallengeCategory['briefs'][number]> => {
+    const response = await apiClient.post<ChallengeCategory['briefs'][number]>(
       `/v1/challenges/categories/${categoryId}/briefs`,
       data
     )
