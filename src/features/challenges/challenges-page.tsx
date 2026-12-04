@@ -776,6 +776,14 @@ function ChallengeCategoriesDialog({
     },
   })
 
+  const selectedCategoryAlreadyAdded = categories.some(
+    (category) =>
+      category.id === selectedCategoryId &&
+      challenge.categories?.some(
+        (c) => c.professional_category_id === category.id
+      )
+  )
+
   const getCategoryName = (professionalCategoryId: string) => {
     const challengeCategory = challenge.categories?.find(
       (category) => category.professional_category_id === professionalCategoryId
@@ -801,6 +809,10 @@ function ChallengeCategoriesDialog({
           {/* Add Category */}
           <div className='space-y-2'>
             <Label>Add Category</Label>
+            <p className='text-xs text-muted-foreground'>
+              All active professional categories are listed — ones already added
+              to this challenge are disabled.
+            </p>
             <div className='flex gap-2'>
               <Select
                 value={selectedCategoryId}
@@ -814,16 +826,23 @@ function ChallengeCategoriesDialog({
                     .filter(
                       (cat) =>
                         cat.category_status === 'ACTIVE' &&
-                        cat.is_active !== false &&
-                        !challenge.categories?.some(
-                          (c) => c.professional_category_id === cat.id
-                        )
+                        cat.is_active !== false
                     )
-                    .map((category) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.category_name}
-                      </SelectItem>
-                    ))}
+                    .map((category) => {
+                      const alreadyAdded = challenge.categories?.some(
+                        (c) => c.professional_category_id === category.id
+                      )
+                      return (
+                        <SelectItem
+                          key={category.id}
+                          value={category.id}
+                          disabled={alreadyAdded}
+                        >
+                          {category.category_name}
+                          {alreadyAdded ? ' (added)' : ''}
+                        </SelectItem>
+                      )
+                    })}
                 </SelectContent>
               </Select>
               <Button
@@ -831,7 +850,11 @@ function ChallengeCategoriesDialog({
                   selectedCategoryId &&
                   addCategoryMutation.mutate(selectedCategoryId)
                 }
-                disabled={!selectedCategoryId || addCategoryMutation.isPending}
+                disabled={
+                  !selectedCategoryId ||
+                  selectedCategoryAlreadyAdded ||
+                  addCategoryMutation.isPending
+                }
               >
                 {addCategoryMutation.isPending ? 'Adding...' : 'Add'}
               </Button>
