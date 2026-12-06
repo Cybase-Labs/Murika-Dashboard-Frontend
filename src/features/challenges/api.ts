@@ -18,7 +18,6 @@ export interface ProfessionalCategory {
   category_color: string | null
   category_attachment_url?: string | null
   category_attachment_id?: string | null
-  icon_file_url?: string | null
   display_order: number
   category_status: string
   is_active: boolean
@@ -85,6 +84,8 @@ export interface ChallengeApplication {
   applicant_email: string
   applicant_username: string | null
   applicant_phone: string | null
+  portfolio_url?: string | null
+  social_links?: string[] | null
   eligibility_snapshot: {
     services_count: number
     social_links_count: number
@@ -308,8 +309,8 @@ export const challengesApi = {
     challengeId: string,
     professionalCategoryId: string,
     displayOrder?: number
-  ) => {
-    const response = await apiClient.post(
+  ): Promise<ChallengeCategory> => {
+    const response = await apiClient.post<ChallengeCategory>(
       `/v1/challenges/${challengeId}/categories`,
       {
         professional_category_id: professionalCategoryId,
@@ -344,8 +345,8 @@ export const challengesApi = {
   createBrief: async (
     categoryId: string,
     data: { title: string; description: string; display_order?: number }
-  ) => {
-    const response = await apiClient.post(
+  ): Promise<ChallengeCategory['briefs'][number]> => {
+    const response = await apiClient.post<ChallengeCategory['briefs'][number]>(
       `/v1/challenges/categories/${categoryId}/briefs`,
       data
     )
