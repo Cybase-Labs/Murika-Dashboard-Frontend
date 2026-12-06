@@ -1,15 +1,20 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
+  type CSSProperties,
   type ChangeEvent,
   type DragEvent,
+  type PointerEvent as ReactPointerEvent,
 } from 'react'
 import {
   ArrowLeft,
+  Bold,
   GripVertical,
   Heading,
   Image,
+  Italic,
   LoaderCircle,
   Mail,
   Minus,
@@ -17,7 +22,10 @@ import {
   PanelBottom,
   PanelTop,
   Plus,
+  RotateCcw,
+  Strikethrough,
   Trash2,
+  Underline,
   Upload,
   X,
 } from 'lucide-react'
@@ -33,22 +41,27 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import {
   createTemplateBlock,
+  FONT_FAMILIES,
   firstTemplateHeading,
   firstTemplateParagraph,
   renderTemplateHtml,
   renderTemplatePlainText,
 } from '../template-document'
-import type { EmailTemplate, EmailTemplateBlock } from '../types'
+import type {
+  EmailTemplate,
+  EmailTemplateBlock,
+  EmailTextStyle,
+} from '../types'
+import { TestEmailForm } from './test-email-form'
 
 type TemplateDraft = Omit<EmailTemplate, 'id'>
 
 type TemplateBuilderProps = {
   template?: EmailTemplate | null
   saving?: boolean
-  testing?: boolean
   onCancel: () => void
   onSave: (template: TemplateDraft) => Promise<void>
-  onSendTest?: (template: TemplateDraft, email: string) => Promise<void>
+  onSendTest?: (template: TemplateDraft, emails: string[]) => Promise<void>
 }
 
 const blockOptions = [
@@ -70,8 +83,40 @@ function safeLink(value: string) {
   }
 }
 
-function isEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+function textStyleCss(style: EmailTextStyle): CSSProperties {
+  return {
+    fontFamily: style.fontFamily,
+    fontSize: style.fontSize ? `${style.fontSize}px` : undefined,
+    color: style.color,
+    backgroundColor: style.highlight,
+    fontWeight:
+      style.bold === undefined ? undefined : style.bold ? 700 : 400,
+    fontStyle: style.italic ? 'italic' : undefined,
+    textDecoration:
+      [
+        style.underline ? 'underline' : '',
+        style.strikethrough ? 'line-through' : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined,
+  }
+}
+
+type ImageBlock = Extract<EmailTemplateBlock, { type: 'image' }>
+
+function imageSizing(block: ImageBlock) {
+  const mode = block.sizeMode ?? 'scale'
+  if (mode === 'fill')
+    return { wrapper: undefined, image: { width: '100%' } as CSSProperties }
+  if (mode === 'original')
+    return {
+      wrapper: undefined,
+      image: { width: 'auto', maxWidth: '100%' } as CSSProperties,
+    }
+  return {
+    wrapper: { width: `${block.width ?? 100}%` } as CSSProperties,
+    image: { width: '100%' } as CSSProperties,
+  }
 }
 
 function previewDocument(blocks: EmailTemplateBlock[]) {
@@ -126,7 +171,7 @@ export function TemplateDocumentPreview({
                       ? 'text-2xl'
                       : 'text-xl'
               )}
-              style={{ textAlign: block.align }}
+              style={{ textAlign: block.align, ...textStyleCss(block) }}
             >
               {block.content}
             </Tag>
@@ -141,7 +186,7 @@ export function TemplateDocumentPreview({
                 'whitespace-pre-wrap text-slate-600',
                 compact ? 'line-clamp-3 text-xs leading-4' : 'leading-7'
               )}
-              style={{ textAlign: block.align }}
+              style={{ textAlign: block.align, ...textStyleCss(block) }}
             >
               {block.content}
             </p>
@@ -149,16 +194,19 @@ export function TemplateDocumentPreview({
         }
         if (block.type === 'image') {
           if (!block.src) return null
+          const sizing = imageSizing(block)
           return (
-            <img
-              key={block.id}
-              src={block.src}
-              alt={block.alt}
-              className={cn(
-                'w-full rounded-lg object-cover',
-                compact ? 'max-h-28' : 'max-h-[480px]'
-              )}
-            />
+            <div key={block.id} className='flex justify-center'>
+              <img
+                src={block.src}
+                alt={block.alt}
+                style={sizing.wrapper ?? sizing.image}
+                className={cn(
+                  'rounded-lg object-cover',
+                  compact ? 'max-h-28' : 'max-h-[480px]'
+                )}
+              />
+            </div>
           )
         }
         if (block.type === 'button') {
@@ -190,7 +238,7 @@ export function TemplateDocumentPreview({
                 'border-t border-slate-200 pt-4 text-slate-500',
                 compact ? 'line-clamp-3 text-[10px]' : 'text-xs leading-5'
               )}
-              style={{ textAlign: block.align }}
+              style={{ textAlign: block.align, ...textStyleCss(block) }}
             >
               {block.content}
             </footer>
@@ -212,7 +260,6 @@ export function TemplateDocumentPreview({
 export function TemplateBuilder({
   template,
   saving = false,
-  testing = false,
   onCancel,
   onSave,
   onSendTest,
@@ -229,12 +276,25 @@ export function TemplateBuilder({
   const [uploadingId, setUploadingId] = useState<string | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
   const [testOpen, setTestOpen] = useState(false)
-  const [testEmail, setTestEmail] = useState('')
+  const resizeRef = useRef<{
+    blockId: string
+    startX: number
+    startWidthPx: number
+    containerWidth: number
+  } | null>(null)
 
   const selectedBlock = useMemo(
     () => blocks.find((block) => block.id === selectedBlockId) ?? null,
     [blocks, selectedBlockId]
   )
+
+  const selectedTextBlock =
+    selectedBlock &&
+    (selectedBlock.type === 'heading' ||
+      selectedBlock.type === 'paragraph' ||
+      selectedBlock.type === 'footer')
+      ? selectedBlock
+      : null
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
@@ -250,6 +310,51 @@ export function TemplateBuilder({
         block.id === id ? ({ ...block, ...patch } as EmailTemplateBlock) : block
       )
     )
+  }
+
+  function updateTextStyle(id: string, patch: EmailTextStyle) {
+    setBlocks((current) =>
+      current.map((block) =>
+        block.id === id ? ({ ...block, ...patch } as EmailTemplateBlock) : block
+      )
+    )
+  }
+
+  function startImageResize(
+    event: ReactPointerEvent<HTMLButtonElement>,
+    blockId: string
+  ) {
+    event.preventDefault()
+    event.stopPropagation()
+    const wrapper = event.currentTarget.parentElement
+    const container = wrapper?.parentElement
+    if (!wrapper || !container) return
+    resizeRef.current = {
+      blockId,
+      startX: event.clientX,
+      startWidthPx: wrapper.getBoundingClientRect().width,
+      containerWidth: container.getBoundingClientRect().width,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function moveImageResize(event: ReactPointerEvent<HTMLButtonElement>) {
+    const state = resizeRef.current
+    if (!state) return
+    event.preventDefault()
+    const widthPx = state.startWidthPx + (event.clientX - state.startX)
+    const percent = Math.round((widthPx / state.containerWidth) * 100)
+    updateBlock(state.blockId, {
+      width: Math.min(100, Math.max(10, percent)),
+    } as Partial<EmailTemplateBlock>)
+  }
+
+  function endImageResize(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (!resizeRef.current) return
+    resizeRef.current = null
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
   }
 
   function addBlock(type: EmailTemplateBlock['type'], index = blocks.length) {
@@ -364,16 +469,6 @@ export function TemplateBuilder({
   async function saveTemplate() {
     if (!validateDraft()) return
     await onSave(buildDraft())
-  }
-
-  async function sendTest() {
-    if (!validateDraft() || !isEmail(testEmail)) return
-    if (!onSendTest) {
-      toast.error('Open the template from a campaign to send a test email')
-      return
-    }
-    await onSendTest(buildDraft(), testEmail.trim())
-    setTestOpen(false)
   }
 
   function removeBlock(id: string) {
@@ -572,6 +667,109 @@ export function TemplateBuilder({
                         }
                       />
                     </label>
+                    {selectedBlock.src && (
+                      <>
+                        <div className='space-y-2'>
+                          <Label>Size</Label>
+                          <div className='grid grid-cols-3 gap-1 rounded-lg bg-muted p-1'>
+                            {(['original', 'fill', 'scale'] as const).map(
+                              (mode) => {
+                                const active =
+                                  (selectedBlock.sizeMode ?? 'scale') === mode
+                                return (
+                                  <button
+                                    key={mode}
+                                    type='button'
+                                    aria-pressed={active}
+                                    onClick={() =>
+                                      updateBlock(selectedBlock.id, {
+                                        sizeMode: mode,
+                                      } as Partial<EmailTemplateBlock>)
+                                    }
+                                    className={cn(
+                                      'rounded-md px-2 py-1.5 text-xs font-medium capitalize transition-colors',
+                                      active
+                                        ? 'bg-background shadow-sm'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                    )}
+                                  >
+                                    {mode}
+                                  </button>
+                                )
+                              }
+                            )}
+                          </div>
+                          {(selectedBlock.sizeMode ?? 'scale') ===
+                            'scale' && (
+                            <div className='space-y-1.5 pt-1'>
+                              <div className='flex items-center justify-between'>
+                                <Label htmlFor='image-width'>Scale</Label>
+                                <span className='text-xs text-muted-foreground'>
+                                  {selectedBlock.width ?? 100}%
+                                </span>
+                              </div>
+                              <input
+                                id='image-width'
+                                type='range'
+                                min={10}
+                                max={100}
+                                step={5}
+                                value={selectedBlock.width ?? 100}
+                                onChange={(event) =>
+                                  updateBlock(selectedBlock.id, {
+                                    width: Number(event.target.value),
+                                  } as Partial<EmailTemplateBlock>)
+                                }
+                                className='w-full accent-black'
+                              />
+                            </div>
+                          )}
+                        </div>
+                        <div className='space-y-2'>
+                          <Label htmlFor='image-link'>Link URL</Label>
+                          <Input
+                            id='image-link'
+                            type='url'
+                            placeholder='https://example.com'
+                            value={selectedBlock.href}
+                            onChange={(event) =>
+                              updateBlock(selectedBlock.id, {
+                                href: event.target.value,
+                              })
+                            }
+                          />
+                          <label className='flex items-center gap-2 text-xs text-muted-foreground'>
+                            <input
+                              type='checkbox'
+                              checked={selectedBlock.openInNewTab !== false}
+                              onChange={(event) =>
+                                updateBlock(selectedBlock.id, {
+                                  openInNewTab: event.target.checked,
+                                })
+                              }
+                              className='accent-black'
+                            />
+                            Open link in new tab
+                          </label>
+                          {selectedBlock.href && (
+                            <Button
+                              type='button'
+                              variant='outline'
+                              size='sm'
+                              className='h-8'
+                              onClick={() =>
+                                updateBlock(selectedBlock.id, {
+                                  href: '',
+                                  openInNewTab: true,
+                                })
+                              }
+                            >
+                              Remove link
+                            </Button>
+                          )}
+                        </div>
+                      </>
+                    )}
                     <div className='space-y-1.5'>
                       <Label htmlFor='image-alt'>Image description</Label>
                       <Input
@@ -670,7 +868,22 @@ export function TemplateBuilder({
             <TemplateEmailPreviewFrame blocks={blocks} className='h-full' />
           </main>
         ) : (
-          <main className='min-h-0 overflow-auto p-4 sm:p-8'>
+          <main className='flex min-h-0 flex-col'>
+            {selectedTextBlock && (
+              <div className='shrink-0 border-b bg-background px-4 py-2'>
+                <div className='mx-auto w-full max-w-[760px]'>
+                  <TextFormatToolbar
+                    value={selectedTextBlock}
+                    defaultBold={selectedTextBlock.type === 'heading'}
+                    onChange={(patch) =>
+                      updateTextStyle(selectedTextBlock.id, patch)
+                    }
+                    className='mb-0'
+                  />
+                </div>
+              </div>
+            )}
+            <div className='min-h-0 flex-1 overflow-auto p-4 sm:p-8'>
             <div
               className='mx-auto min-h-full max-w-[760px] rounded-lg bg-white shadow-sm'
               onDragOver={(event) => {
@@ -757,14 +970,14 @@ export function TemplateBuilder({
                           updateBlock(block.id, { content: event.target.value })
                         }
                         className={cn(
-                          'min-h-12 w-full border-0 bg-transparent py-2 font-bold outline-none',
+                          'min-h-12 w-full border-0 bg-transparent py-2 font-bold text-slate-900 outline-none dark:bg-transparent',
                           block.level === 1
                             ? 'text-3xl'
                             : block.level === 2
                               ? 'text-2xl'
                               : 'text-xl'
                         )}
-                        style={{ textAlign: block.align }}
+                        style={{ textAlign: block.align, ...textStyleCss(block) }}
                       />
                     )}
                     {block.type === 'paragraph' && (
@@ -777,8 +990,8 @@ export function TemplateBuilder({
                         onChange={(event) =>
                           updateBlock(block.id, { content: event.target.value })
                         }
-                        className='min-h-24 resize-none border-0 bg-transparent leading-7 shadow-none focus-visible:ring-0'
-                        style={{ textAlign: block.align }}
+                        className='min-h-24 resize-none border-0 bg-transparent text-slate-700 leading-7 shadow-none focus-visible:ring-0 dark:bg-transparent'
+                        style={{ textAlign: block.align, ...textStyleCss(block) }}
                       />
                     )}
                     {block.type === 'footer' && (
@@ -795,8 +1008,11 @@ export function TemplateBuilder({
                               content: event.target.value,
                             })
                           }
-                          className='min-h-20 resize-none border-0 bg-transparent text-xs leading-5 text-slate-500 shadow-none focus-visible:ring-0'
-                          style={{ textAlign: block.align }}
+                          className='min-h-20 resize-none border-0 bg-transparent text-xs leading-5 text-slate-500 shadow-none focus-visible:ring-0 dark:bg-transparent'
+                          style={{
+                            textAlign: block.align,
+                            ...textStyleCss(block),
+                          }}
                         />
                       </div>
                     )}
@@ -817,11 +1033,57 @@ export function TemplateBuilder({
                         }}
                       >
                         {block.src ? (
-                          <img
-                            src={block.src}
-                            alt={block.alt}
-                            className='max-h-[520px] w-full rounded-lg object-contain'
-                          />
+                          <div className='flex justify-center'>
+                            <div
+                              className='relative'
+                              style={imageSizing(block).wrapper}
+                            >
+                              <img
+                                src={block.src}
+                                alt={block.alt}
+                                style={imageSizing(block).image}
+                                className='max-h-[520px] rounded-lg object-contain'
+                              />
+                              {selectedBlockId === block.id &&
+                                (block.sizeMode ?? 'scale') === 'scale' && (
+                                <>
+                                  <button
+                                    type='button'
+                                    aria-label='Resize image width'
+                                    className='absolute top-1/2 -left-1 h-12 w-3 -translate-y-1/2 cursor-ew-resize touch-none rounded-full border bg-white shadow-sm'
+                                    onPointerDown={(event) =>
+                                      startImageResize(event, block.id)
+                                    }
+                                    onPointerMove={moveImageResize}
+                                    onPointerUp={endImageResize}
+                                    onPointerCancel={endImageResize}
+                                    onClick={(event) => {
+                                      event.preventDefault()
+                                      event.stopPropagation()
+                                    }}
+                                  />
+                                  <button
+                                    type='button'
+                                    aria-label='Resize image width'
+                                    className='absolute top-1/2 -right-1 h-12 w-3 -translate-y-1/2 cursor-ew-resize touch-none rounded-full border bg-white shadow-sm'
+                                    onPointerDown={(event) =>
+                                      startImageResize(event, block.id)
+                                    }
+                                    onPointerMove={moveImageResize}
+                                    onPointerUp={endImageResize}
+                                    onPointerCancel={endImageResize}
+                                    onClick={(event) => {
+                                      event.preventDefault()
+                                      event.stopPropagation()
+                                    }}
+                                  />
+                                  <span className='pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 rounded bg-slate-900/70 px-2 py-0.5 text-[11px] font-medium text-white'>
+                                    {block.width ?? 100}%
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
                         ) : (
                           <div className='grid h-52 place-items-center rounded-lg border-2 border-dashed border-slate-200 bg-slate-50 text-center text-slate-500'>
                             <div>
@@ -858,7 +1120,7 @@ export function TemplateBuilder({
                           onChange={(event) =>
                             updateBlock(block.id, { label: event.target.value })
                           }
-                          className='min-h-11 min-w-36 rounded-md bg-teal-700 px-5 py-3 text-center font-semibold text-white outline-none'
+                          className='min-h-11 min-w-36 rounded-md bg-teal-700 px-5 py-3 text-center font-semibold text-white outline-none dark:bg-teal-700'
                         />
                       </div>
                     )}
@@ -871,6 +1133,7 @@ export function TemplateBuilder({
                   </div>
                 ))}
               </div>
+            </div>
             </div>
           </main>
         )}
@@ -890,7 +1153,7 @@ export function TemplateBuilder({
                   Send a test email
                 </h2>
                 <p className='mt-1 text-sm text-muted-foreground'>
-                  Send the current email design to one address.
+                  Send the current email design to one or more addresses.
                 </p>
               </div>
               <Button
@@ -903,44 +1166,25 @@ export function TemplateBuilder({
                 <span className='sr-only'>Close</span>
               </Button>
             </div>
-            <div className='mt-5 space-y-1.5'>
-              <Label htmlFor='template-test-email'>Email address</Label>
-              <Input
-                id='template-test-email'
-                type='email'
-                value={testEmail}
-                autoFocus
-                onChange={(event) => setTestEmail(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && isEmail(testEmail)) {
-                    void sendTest()
-                  }
-                }}
-                disabled={!onSendTest}
+            <div className='mt-5'>
+              <TestEmailForm
+                emailTitle={name.trim()}
+                onSend={
+                  onSendTest
+                    ? async (emails) => {
+                        if (!validateDraft()) return
+                        await onSendTest(buildDraft(), emails)
+                        setTestOpen(false)
+                      }
+                    : undefined
+                }
+                onClose={() => setTestOpen(false)}
+                disabledMessage={
+                  onSendTest
+                    ? undefined
+                    : 'Open this template from a campaign to send it. The Murika API currently provides test sending for campaigns only.'
+                }
               />
-              {!onSendTest && (
-                <p className='text-sm text-muted-foreground'>
-                  Open this template from a campaign to send it. The Murika API
-                  currently provides test sending for campaigns only.
-                </p>
-              )}
-            </div>
-            <div className='mt-6 flex justify-end gap-2'>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setTestOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type='button'
-                disabled={testing || !onSendTest || !isEmail(testEmail)}
-                onClick={() => void sendTest()}
-              >
-                {testing && <LoaderCircle className='animate-spin' />}
-                Send test
-              </Button>
             </div>
           </div>
         </div>
@@ -975,6 +1219,160 @@ function AlignmentField({
         <option value='center'>Center</option>
         <option value='right'>Right</option>
       </select>
+    </div>
+  )
+}
+
+const TEXT_STYLE_TOGGLES = [
+  { key: 'bold', label: 'Bold', icon: Bold },
+  { key: 'italic', label: 'Italic', icon: Italic },
+  { key: 'underline', label: 'Underline', icon: Underline },
+  { key: 'strikethrough', label: 'Strikethrough', icon: Strikethrough },
+] as const
+
+const EMPTY_TEXT_STYLE: EmailTextStyle = {
+  fontFamily: undefined,
+  fontSize: undefined,
+  color: undefined,
+  highlight: undefined,
+  bold: undefined,
+  italic: undefined,
+  underline: undefined,
+  strikethrough: undefined,
+}
+
+function TextFormatToolbar({
+  value,
+  onChange,
+  defaultBold = false,
+  className,
+}: {
+  value: EmailTextStyle
+  onChange: (patch: EmailTextStyle) => void
+  defaultBold?: boolean
+  className?: string
+}) {
+  const hasFormatting =
+    !!value.fontFamily ||
+    !!value.fontSize ||
+    !!value.color ||
+    !!value.highlight ||
+    value.bold !== undefined ||
+    value.italic !== undefined ||
+    value.underline !== undefined ||
+    value.strikethrough !== undefined
+
+  return (
+    <div
+      role='toolbar'
+      aria-label='Text formatting'
+      onClick={(event) => event.stopPropagation()}
+      className={cn(
+        'flex flex-wrap items-center gap-1 rounded-lg border bg-white p-1 shadow-sm',
+        className ?? 'mb-3'
+      )}
+    >
+      <select
+        aria-label='Font family'
+        value={value.fontFamily ?? ''}
+        onChange={(event) =>
+          onChange({ fontFamily: event.target.value || undefined })
+        }
+        className='h-8 max-w-32 rounded-md border bg-white px-2 text-xs text-slate-700'
+      >
+        <option value=''>Default font</option>
+        {FONT_FAMILIES.map((font) => (
+          <option key={font.value} value={font.value}>
+            {font.label}
+          </option>
+        ))}
+      </select>
+      <Input
+        aria-label='Font size'
+        type='number'
+        min={10}
+        max={60}
+        placeholder='Size'
+        value={value.fontSize ?? ''}
+        onChange={(event) =>
+          onChange({
+            fontSize: event.target.value
+              ? Number(event.target.value)
+              : undefined,
+          })
+        }
+        className='h-8 w-16 text-xs'
+      />
+      <span className='mx-1 h-5 w-px bg-slate-200' />
+      {TEXT_STYLE_TOGGLES.map((toggle) => {
+        const Icon = toggle.icon
+        const active =
+          toggle.key === 'bold'
+            ? (value.bold ?? defaultBold)
+            : value[toggle.key] === true
+        return (
+          <button
+            key={toggle.key}
+            type='button'
+            aria-label={toggle.label}
+            aria-pressed={active}
+            onClick={() =>
+              onChange(
+                toggle.key === 'bold'
+                  ? { bold: !active }
+                  : ({ [toggle.key]: active ? undefined : true } as EmailTextStyle)
+              )
+            }
+            className={cn(
+              'grid size-8 place-items-center rounded-md transition-colors',
+              active
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:bg-slate-100'
+            )}
+          >
+            <Icon className='size-4' />
+          </button>
+        )
+      })}
+      <span className='mx-1 h-5 w-px bg-slate-200' />
+      <label
+        className='flex items-center gap-1 text-[11px] text-slate-500'
+        title='Text color'
+      >
+        Color
+        <input
+          type='color'
+          aria-label='Text color'
+          value={value.color ?? '#38464d'}
+          onChange={(event) => onChange({ color: event.target.value })}
+          className='h-7 w-8 cursor-pointer rounded border bg-white p-0.5'
+        />
+      </label>
+      <label
+        className='flex items-center gap-1 text-[11px] text-slate-500'
+        title='Highlight color'
+      >
+        Highlight
+        <input
+          type='color'
+          aria-label='Text highlight'
+          value={value.highlight ?? '#fff59d'}
+          onChange={(event) => onChange({ highlight: event.target.value })}
+          className='h-7 w-8 cursor-pointer rounded border bg-white p-0.5'
+        />
+      </label>
+      {hasFormatting && (
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
+          className='ml-auto h-7 gap-1 px-2 text-xs text-slate-500'
+          onClick={() => onChange(EMPTY_TEXT_STYLE)}
+        >
+          <RotateCcw className='size-3.5' />
+          Reset
+        </Button>
+      )}
     </div>
   )
 }

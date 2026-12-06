@@ -41,7 +41,6 @@ import {
   deleteTemplate,
   duplicateCampaign,
   getCampaign,
-  getCampaignAnalytics,
   getCampaignReport,
   getTemplate,
   listCampaigns,
@@ -109,6 +108,7 @@ import {
 import { CampaignAnalytics } from './components/campaign-analytics'
 import { CampaignCreatePage } from './components/campaign-create-page'
 import { CampaignDetailPage } from './components/campaign-detail-page'
+import { CampaignReportPage } from './components/campaign-report-page'
 import { CampaignEditor } from './components/campaign-editor'
 import { CampaignsPage } from './components/campaigns-page'
 import { TemplateLibrary } from './components/template-library'
@@ -1013,7 +1013,9 @@ export function MailchimpHome() {
   const requiresCampaign = search.page === 'editor' || search.page === 'details'
   const shouldLoadCampaignDetail =
     Boolean(search.campaignId) &&
-    (requiresCampaign || search.page === 'templates')
+    (requiresCampaign ||
+      search.page === 'templates' ||
+      search.page === 'analytics')
   const campaignDetailQuery = useQuery({
     queryKey: campaignDetailQueryKey(search.campaignId ?? 'none'),
     queryFn: () => getCampaign(search.campaignId!),
@@ -1224,20 +1226,26 @@ export function MailchimpHome() {
   const testMutation = useMutation({
     mutationFn: async ({
       campaign,
-      email,
+      emails,
     }: {
       campaign: Campaign
-      email: string
+      emails: string[]
     }) => {
       await updateCampaignApi(campaign.id, toUpdateCampaignDto(campaign))
-      return sendCampaignTest(campaign.id, { email })
+      for (const email of emails) {
+        await sendCampaignTest(campaign.id, { email })
+      }
     },
     onSuccess: async (_result, variables) => {
       clearCampaignOverride(variables.campaign.id)
       await queryClient.invalidateQueries({
         queryKey: campaignDetailQueryKey(variables.campaign.id),
       })
-      toast.success(`Test email sent to ${variables.email}`)
+      toast.success(
+        variables.emails.length === 1
+          ? `Test email sent to ${variables.emails[0]}`
+          : `Test email sent to ${variables.emails.length} recipients`
+      )
     },
     onError: () => toast.error('Test email could not be sent'),
   })
@@ -1445,20 +1453,7 @@ export function MailchimpHome() {
   }
 
   function openCampaignReport(campaign: Campaign) {
-    void getCampaignAnalytics(campaign.id)
-      .then((analytics) => {
-        queryClient.setQueryData(
-          ['marketing', 'campaign-analytics', campaign.id],
-          analytics
-        )
-        toast.success('Campaign analytics loaded')
-      })
-      .catch(() => {
-        toast.error('Campaign analytics could not be loaded')
-      })
-      .finally(() => {
-        goTo('campaigns', 'analytics')
-      })
+    goTo('campaigns', 'analytics', campaign.id)
   }
 
   function applyTemplate(template: EmailTemplate) {
@@ -1487,7 +1482,10 @@ export function MailchimpHome() {
     if (search.page === 'details')
       return selectedCampaign?.name ?? 'Campaign details'
     if (search.page === 'templates') return 'Email templates'
-    if (search.page === 'analytics') return 'Campaign analytics'
+    if (search.page === 'analytics')
+      return search.campaignId
+        ? selectedCampaign?.name ?? 'Email report'
+        : 'Campaign analytics'
     if (search.tab === 'audience') return 'Audience'
     if (search.tab === 'campaigns') return 'Campaigns'
     return 'Murika mail system'
@@ -1709,10 +1707,10 @@ export function MailchimpHome() {
                   kind: 'schedule',
                 })
               }
-              onSendTest={(email) =>
-                testMutation.mutate({
+              onSendTest={(emails) =>
+                testMutation.mutateAsync({
                   campaign: getCurrentCampaign(selectedCampaign),
-                  email,
+                  emails,
                 })
               }
               onChooseTemplate={() =>
@@ -1748,14 +1746,13 @@ export function MailchimpHome() {
                 deleteTemplateMutation.isPending ||
                 saveMutation.isPending
               }
-              testing={testMutation.isPending}
               onUseTemplate={selectedCampaign ? applyTemplate : undefined}
               onSendTemplateTest={
                 selectedCampaign
-                  ? async (template, email) => {
+                  ? async (template, emails) => {
                       const campaign = getCurrentCampaign(selectedCampaign)
                       await testMutation.mutateAsync({
-                        email,
+                        emails,
                         campaign: {
                           ...campaign,
                           subject: campaign.subject.trim() || template.name,
@@ -1815,17 +1812,30 @@ export function MailchimpHome() {
             />
           )}
 
-        {remoteWorkspaceReady && search.page === 'analytics' && (
-          <CampaignAnalytics
-            campaigns={rangedCampaigns}
-            rangeLabel={dateRangeLabels[dateRange]}
-            onBack={() => goTo('campaigns')}
-          />
-        )}
+        {remoteWorkspaceReady &&
+          search.page === 'analytics' &&
+          search.campaignId &&
+          selectedCampaign && (
+            <CampaignReportPage
+              campaign={selectedCampaign}
+              onBack={() => goTo('campaigns')}
+            />
+          )}
+
+        {remoteWorkspaceReady &&
+          search.page === 'analytics' &&
+          !search.campaignId && (
+            <CampaignAnalytics
+              campaigns={rangedCampaigns}
+              rangeLabel={dateRangeLabels[dateRange]}
+              onBack={() => goTo('campaigns')}
+            />
+          )}
 
         {remoteWorkspaceReady &&
           (search.page === 'editor' ||
             search.page === 'details' ||
+            search.page === 'analytics' ||
             (search.page === 'templates' && Boolean(search.campaignId))) &&
           !selectedCampaign && (
             <div className='flex flex-1 flex-col items-center justify-center rounded-2xl border bg-card px-6 py-20 text-center shadow-sm'>
