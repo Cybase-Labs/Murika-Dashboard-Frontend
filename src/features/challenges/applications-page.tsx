@@ -475,6 +475,39 @@ function ApplicationDetailDialog({
           {/* Public Profile */}
           <ApplicantProfileSection username={application.applicant_username} />
 
+          {/* Links shared by the applicant */}
+          {(application.portfolio_url ||
+            (application.social_links && application.social_links.length > 0)) && (
+            <div>
+              <Label className='text-sm font-medium text-muted-foreground'>
+                Links shared on application
+              </Label>
+              <div className='mt-2 space-y-2'>
+                {application.portfolio_url ? (
+                  <a
+                    href={application.portfolio_url}
+                    target='_blank'
+                    rel='noreferrer'
+                    className='flex items-center gap-1.5 text-sm font-medium text-primary hover:underline'
+                  >
+                    Portfolio / work <ExternalLink className='h-3.5 w-3.5' />
+                  </a>
+                ) : null}
+                {application.social_links?.map((link) => (
+                  <a
+                    key={link}
+                    href={link}
+                    target='_blank'
+                    rel='noreferrer'
+                    className='flex items-center gap-1.5 text-sm font-medium text-primary hover:underline'
+                  >
+                    {link} <ExternalLink className='h-3.5 w-3.5' />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Challenge Information */}
           <div>
             <Label className='text-sm font-medium text-muted-foreground'>

@@ -18,7 +18,6 @@ export interface ProfessionalCategory {
   category_color: string | null
   category_attachment_url?: string | null
   category_attachment_id?: string | null
-  icon_file_url?: string | null
   display_order: number
   category_status: string
   is_active: boolean
@@ -85,6 +84,8 @@ export interface ChallengeApplication {
   applicant_email: string
   applicant_username: string | null
   applicant_phone: string | null
+  portfolio_url?: string | null
+  social_links?: string[] | null
   eligibility_snapshot: {
     services_count: number
     social_links_count: number

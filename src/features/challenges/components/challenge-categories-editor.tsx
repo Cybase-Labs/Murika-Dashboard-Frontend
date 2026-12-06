@@ -21,6 +21,7 @@ import { EFileType } from '@/api/types/files'
 import type { ProfessionalCategory } from '../api'
 import {
   draftForProfessionalCategory,
+  professionalCategoryCoverUrl,
   type CategoryDraft,
 } from './challenge-category-drafts'
 import { ChallengeCoverField } from './challenge-cover-field'
@@ -189,9 +190,7 @@ function CategoryEditor({
     draft.name ||
     (draft.professionalCategoryId ? 'Professional category' : 'New category')
   const image =
-    professionalCategory?.category_attachment_url ||
-    professionalCategory?.icon_file_url ||
-    draft.coverUrl
+    professionalCategoryCoverUrl(professionalCategory) || draft.coverUrl
 
   const updateDraft = (patch: Partial<CategoryDraft>) =>
     onUpdate((current) => ({ ...current, ...patch }))

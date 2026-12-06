@@ -1,3 +1,4 @@
+import { filesBaseURL } from '@/api/client'
 import { uploadFile } from '@/api/files'
 import { addCreativeCategory, updateCreativeCategory } from '@/api/portfolio'
 import { EFileType } from '@/api/types/files'
@@ -28,6 +29,28 @@ export type CategoryDraft = {
   briefs: BriefDraft[]
 }
 
+const FILE_ID_IN_URL = /\/files\/([a-f0-9-]{36})(?:\/|$|\.)/i
+
+/**
+ * Cover image URL for a professional category. The categories API only
+ * guarantees `category_attachment_id`; the stored `category_attachment_url`
+ * can be missing or point at a different environment, so prefer the file
+ * streaming endpoint like the rest of the dashboard does.
+ */
+export function professionalCategoryCoverUrl(
+  category?: Pick<
+    ProfessionalCategory,
+    'category_attachment_url' | 'category_attachment_id'
+  > | null
+): string | null {
+  if (!category) return null
+  const fileId =
+    category.category_attachment_id ||
+    category.category_attachment_url?.match(FILE_ID_IN_URL)?.[1]
+  if (fileId) return `${filesBaseURL}/v1/files/stream/id/${fileId}`
+  return category.category_attachment_url || null
+}
+
 export function getCategoryDrafts(challenge?: Challenge): CategoryDraft[] {
   return [...(challenge?.categories ?? [])]
     .sort((a, b) => a.display_order - b.display_order)
@@ -35,9 +58,7 @@ export function getCategoryDrafts(challenge?: Challenge): CategoryDraft[] {
       key: category.id,
       professionalCategoryId: category.professional_category_id,
       name: category.professional_category?.category_name ?? '',
-      coverUrl:
-        category.professional_category?.category_attachment_url ||
-        category.professional_category?.icon_file_url,
+      coverUrl: professionalCategoryCoverUrl(category.professional_category),
       briefs: [...(category.briefs ?? [])]
         .sort((a, b) => a.display_order - b.display_order)
         .map(({ id, title, description }) => ({ key: id, title, description })),
