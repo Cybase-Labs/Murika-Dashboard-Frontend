@@ -429,6 +429,12 @@ function ApplicationDetailDialog({
     setNote('')
   }
 
+  const workLinks = application.portfolio_links?.length
+    ? application.portfolio_links
+    : application.portfolio_url
+      ? [application.portfolio_url]
+      : []
+
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className='max-h-[90vh] max-w-4xl overflow-y-auto'>
@@ -475,24 +481,38 @@ function ApplicationDetailDialog({
           {/* Public Profile */}
           <ApplicantProfileSection username={application.applicant_username} />
 
+          {/* What the applicant does (application-specific, not the profile bio) */}
+          {application.applicant_about ? (
+            <div>
+              <Label className='text-sm font-medium text-muted-foreground'>
+                What they do
+              </Label>
+              <p className='mt-1 whitespace-pre-wrap text-sm'>
+                {application.applicant_about}
+              </p>
+            </div>
+          ) : null}
+
           {/* Links shared by the applicant */}
-          {(application.portfolio_url ||
+          {(workLinks.length > 0 ||
             (application.social_links && application.social_links.length > 0)) && (
             <div>
               <Label className='text-sm font-medium text-muted-foreground'>
                 Links shared on application
               </Label>
               <div className='mt-2 space-y-2'>
-                {application.portfolio_url ? (
+                {workLinks.map((link, index) => (
                   <a
-                    href={application.portfolio_url}
+                    key={`work-${index}`}
+                    href={link}
                     target='_blank'
                     rel='noreferrer'
                     className='flex items-center gap-1.5 text-sm font-medium text-primary hover:underline'
                   >
-                    Portfolio / work <ExternalLink className='h-3.5 w-3.5' />
+                    {workLinks.length > 1 ? `Work link ${index + 1}` : 'Portfolio / work'}{' '}
+                    <ExternalLink className='h-3.5 w-3.5' />
                   </a>
-                ) : null}
+                ))}
                 {application.social_links?.map((link) => (
                   <a
                     key={link}

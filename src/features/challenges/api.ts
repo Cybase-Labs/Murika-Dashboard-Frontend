@@ -84,7 +84,9 @@ export interface ChallengeApplication {
   applicant_email: string
   applicant_username: string | null
   applicant_phone: string | null
+  applicant_about?: string | null
   portfolio_url?: string | null
+  portfolio_links?: string[] | null
   social_links?: string[] | null
   eligibility_snapshot: {
     services_count: number
