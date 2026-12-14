@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Cross2Icon } from '@radix-ui/react-icons'
 import { type Table } from '@tanstack/react-table'
 import { Button } from '@/components/ui/button'
@@ -19,6 +20,9 @@ type DataTableToolbarProps<TData> = {
       icon?: React.ComponentType<{ className?: string }>
     }[]
   }[]
+  extraFilters?: ReactNode
+  extraFiltered?: boolean
+  onReset?: () => void
 }
 
 export function DataTableToolbar<TData>({
@@ -26,10 +30,15 @@ export function DataTableToolbar<TData>({
   searchPlaceholder = 'Filter...',
   searchKey,
   filters = [],
+  extraFilters,
+  extraFiltered = false,
+  onReset,
   viewOptions = true,
 }: DataTableToolbarProps<TData>) {
   const isFiltered =
-    table.getState().columnFilters.length > 0 || table.getState().globalFilter
+    table.getState().columnFilters.length > 0 ||
+    Boolean(table.getState().globalFilter) ||
+    extraFiltered
 
   return (
     <div className='flex items-center justify-between'>
@@ -53,7 +62,7 @@ export function DataTableToolbar<TData>({
             className='h-8 w-37.5 lg:w-62.5'
           />
         )}
-        <div className='flex gap-x-2'>
+        <div className='flex flex-wrap items-center gap-2'>
           {filters.map((filter) => {
             const column = table.getColumn(filter.columnId)
             if (!column) return null
@@ -66,6 +75,7 @@ export function DataTableToolbar<TData>({
               />
             )
           })}
+          {extraFilters}
         </div>
         {isFiltered && (
           <Button
@@ -73,6 +83,7 @@ export function DataTableToolbar<TData>({
             onClick={() => {
               table.resetColumnFilters()
               table.setGlobalFilter('')
+              onReset?.()
             }}
             className='h-8 px-2 lg:px-3'
           >
