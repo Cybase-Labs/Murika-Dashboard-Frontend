@@ -3,8 +3,32 @@ import { EAIStatus, EStatus } from "./types/common";
 import { AddCreativeCategoryDTO, AddCreativeSupporterCategoryDTO, AddSkillDTO, CreativeCategoryDTO, CreativeCategoryWithSkillsDTO, CreativeSupporterCategoryDTO, ProfileDTO, SkillDTO, UpdateCreativeCategoryDTO, UpdateCreativeSupporterCategoryDTO, UpdateSkillDTO } from "./types/portfolio";
 import { PaginatedResBodyDTO, ResBodyDTO } from "./types/response";
 
-export async function getPaginatedProfiles(page: number, limit: number, search?: string): Promise<PaginatedResBodyDTO<ProfileDTO>> {
-    return apiClient.get('/v1/profiles/all', { params: { page, limit, search } })
+export type ProfileListFilters = {
+    userTypes?: string[];
+    profileStatuses?: string[];
+    profileCompleted?: boolean;
+    startDate?: string;
+    endDate?: string;
+};
+
+export async function getPaginatedProfiles(
+    page: number,
+    limit: number,
+    search?: string,
+    filters?: ProfileListFilters
+): Promise<PaginatedResBodyDTO<ProfileDTO>> {
+    const params = new URLSearchParams();
+    params.set('page', String(page));
+    params.set('limit', String(limit));
+    if (search?.trim()) params.set('search', search.trim());
+    filters?.userTypes?.forEach(value => params.append('user_type', value));
+    filters?.profileStatuses?.forEach(value => params.append('profile_status', value));
+    if (filters?.profileCompleted !== undefined) {
+        params.set('profile_completed', String(filters.profileCompleted));
+    }
+    if (filters?.startDate) params.set('start_date', filters.startDate);
+    if (filters?.endDate) params.set('end_date', filters.endDate);
+    return apiClient.get(`/v1/profiles/all?${params.toString()}`)
         .then(response => {
             return response.data;
         })
