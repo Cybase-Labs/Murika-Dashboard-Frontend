@@ -370,6 +370,37 @@ export const profilesColumns: ColumnDef<ProfileDTO>[] = [
     enableSorting: false,
   },
   {
+    id: 'profile_completed',
+    accessorFn: (row) =>
+      Number(row.profile_completeness_score || 0) >= 100 ? 'true' : 'false',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title='Profile Completion' />
+    ),
+    cell: ({ row }) => {
+      const score = Math.round(Number(row.original.profile_completeness_score || 0))
+      const completed = score >= 100
+      return (
+        <div className='flex items-center gap-2 whitespace-nowrap'>
+          <Badge
+            variant='outline'
+            className={
+              completed
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                : 'border-amber-200 bg-amber-50 text-amber-700'
+            }
+          >
+            {completed ? 'Completed' : 'Incomplete'}
+          </Badge>
+          <span className='text-xs text-muted-foreground'>{score}%</span>
+        </div>
+      )
+    },
+    filterFn: (row, id, value: string[]) => {
+      return value.includes(row.getValue(id))
+    },
+    enableSorting: false,
+  },
+  {
     accessorKey: 'user_type',
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title='Profile Type' />

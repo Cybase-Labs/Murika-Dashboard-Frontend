@@ -28,6 +28,7 @@ import { PaginatedResBodyDTO } from '@/api/types/response'
 import { EStatus } from '@/api/types/common'
 import { EProfileUserType, ProfileDTO } from '@/api/types/portfolio'
 import { getPaginatedProfiles } from '@/api/portfolio'
+import { ProfileDateFilter } from './profile-date-filter'
 
 type DataTableProps = {
     search: Record<string, unknown>
@@ -55,24 +56,53 @@ export function ProfilesTable({ search, navigate }: DataTableProps) {
         pagination: { defaultPage: 1, defaultPageSize: 20 },
         globalFilter: { enabled: true, key: 'search' },
         columnFilters: [
-            // username per-column text filter
             { columnId: 'email', searchKey: 'email', type: 'string' },
+            { columnId: 'profile_completed', searchKey: 'profile_completed', type: 'array' },
             { columnId: 'profile_status', searchKey: 'profile_status', type: 'array' },
             { columnId: 'user_type', searchKey: 'user_type', type: 'array' },
         ],
     })
 
+    const startDate = typeof search.start_date === 'string' ? search.start_date : undefined
+    const endDate = typeof search.end_date === 'string' ? search.end_date : undefined
+    const profileStatuses = (columnFilters.find(filter => filter.id === 'profile_status')?.value as string[] | undefined) ?? []
+    const userTypes = (columnFilters.find(filter => filter.id === 'user_type')?.value as string[] | undefined) ?? []
+    const completedValues = (columnFilters.find(filter => filter.id === 'profile_completed')?.value as string[] | undefined) ?? []
+    const profileCompleted = completedValues.length === 1 ? completedValues[0] === 'true' : undefined
+
+    const updateDateRange = (range: { from?: string; to?: string }) => {
+        navigate({
+            search: prev => ({
+                ...(prev as Record<string, unknown>),
+                start_date: range.from || undefined,
+                end_date: range.to || undefined,
+                page: undefined,
+            }),
+        })
+    }
+
     const [prevData, setPrevData] = useState<PaginatedResBodyDTO<ProfileDTO> | undefined>(undefined)
     const dataQuery = useQuery<PaginatedResBodyDTO<ProfileDTO>>({
-        queryKey: ['data', 'profiles', pagination, globalFilter],
+        queryKey: ['data', 'profiles', pagination, globalFilter, profileStatuses, userTypes, profileCompleted, startDate, endDate],
         queryFn: () => getPaginatedProfiles(
-            pagination.pageIndex + 1, pagination.pageSize, globalFilter
+            pagination.pageIndex + 1,
+            pagination.pageSize,
+            globalFilter,
+            {
+                userTypes,
+                profileStatuses,
+                profileCompleted,
+                startDate,
+                endDate,
+            }
         ).then(resBody => { // API is 1-indexed, table is 0-indexed
             setPrevData(resBody);
             return resBody;
         }),
         placeholderData: prevData, // use prev data so you don't have 0 rows flash while changing pages/loading next page
     })
+    const totalProfiles = dataQuery.data?.total ?? 0
+    const totalPages = Math.max(1, dataQuery.data?.totalPages ?? Math.ceil(totalProfiles / pagination.pageSize))
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
@@ -120,6 +150,14 @@ export function ProfilesTable({ search, navigate }: DataTableProps) {
                 viewOptions={true}
                 filters={[
                     {
+                        columnId: 'profile_completed',
+                        title: 'Profile Completion',
+                        options: [
+                            { label: 'Completed', value: 'true' },
+                            { label: 'Incomplete', value: 'false' },
+                        ],
+                    },
+                    {
                         columnId: 'profile_status',
                         title: 'Profile Status',
                         options: [
@@ -137,7 +175,20 @@ export function ProfilesTable({ search, navigate }: DataTableProps) {
                         })),
                     },
                 ]}
+                extraFilters={
+                    <ProfileDateFilter
+                        from={startDate}
+                        to={endDate}
+                        onChange={updateDateRange}
+                    />
+                }
+                extraFiltered={Boolean(startDate || endDate)}
+                onReset={() => updateDateRange({})}
             />
+            <p className='text-muted-foreground text-sm'>
+                Showing page {pagination.pageIndex + 1} of {totalPages}. Total{' '}
+                {totalProfiles.toLocaleString()} profiles.
+            </p>
             <div className='overflow-hidden rounded-md border'>
                 <Table className='bg-card'>
                     <TableHeader>
